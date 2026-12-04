@@ -12,7 +12,7 @@ use App\Http\Controllers\Api\DeclaracionController;
 use App\Http\Controllers\Api\ContactoController;
 use App\Http\Controllers\Api\BibliotecaController;
 use App\Http\Controllers\Api\MembresiaController;
-
+use App\Http\Controllers\Api\ConsultaTributariaController;
 use App\Http\Controllers\Api\ContactController;
 use App\Http\Controllers\Api\ObligacionController;
 use App\Http\Controllers\Api\PasswordResetController;
@@ -25,6 +25,7 @@ use App\Http\Controllers\Api\LeadController;
 use App\Http\Controllers\Api\ImapController;
 use App\Http\Controllers\Api\CampaignController;
 use App\Http\Controllers\Api\RemitenteController;
+use App\Http\Controllers\Api\ConsultaTributariaAdminController;
 
 
 Route::get('/track/open', [TrackingController::class, 'trackOpen']);
@@ -42,6 +43,10 @@ Route::post('/auth/reset-password', [PasswordResetController::class, 'resetPassw
 
 // Formulario público de la calculadora: es lo único de este bloque que sigue abierto
 Route::post('/correoC', [CorreoCalculadoraController::class, 'store']);
+Route::middleware('throttle:10,1')->group(function () {
+    Route::post('/consulta-tributaria/verificar', [ConsultaTributariaController::class, 'verificar']);
+    Route::post('/consulta-tributaria', [ConsultaTributariaController::class, 'store']);
+});
 
 // Usuarios, clientes, roles y correos de la calculadora: antes estaban abiertos a cualquiera.
 // Ahora piden sesión y, según la acción, el rol (1 colaborador, 2 cliente, 3 administrador)
@@ -57,7 +62,13 @@ Route::middleware('auth:sanctum')->group(function () {
 
         Route::get('/cliente', [ClienteController::class, 'index']);
         Route::delete('/cliente/{id}', [ClienteController::class, 'destroy']);
-
+         Route::get('/consultas-tributarias', [ConsultaTributariaAdminController::class, 'index']);
+        Route::get('/consultas-tributarias/{id}', [ConsultaTributariaAdminController::class, 'show']);
+        Route::put('/consultas-tributarias/{id}', [ConsultaTributariaAdminController::class, 'guardar']);
+        Route::get('/consultas-tributarias/{id}/archivo/{indice}', [ConsultaTributariaAdminController::class, 'archivo']);
+        Route::get('/consultas-tributarias/{id}/documento', [ConsultaTributariaAdminController::class, 'documento']);
+        Route::post('/consultas-tributarias/{id}/vista-previa', [ConsultaTributariaAdminController::class, 'vistaPrevia']);
+        Route::post('/consultas-tributarias/{id}/enviar', [ConsultaTributariaAdminController::class, 'enviar']);
         Route::get('/usuario', [UsuarioController::class, 'index']);
     });
 

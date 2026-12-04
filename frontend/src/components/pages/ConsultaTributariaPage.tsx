@@ -191,10 +191,11 @@ export const ConsultaTributariaPage = () => {
       setArchivos([]);
       setRestantes(data.restantes);
       await decir(
-        `Recibimos su consulta (N.º ${data.consulta_id}). Le enviaremos la respuesta a ${datos.correo}. ` +
-          (data.restantes > 0
-            ? `Le queda ${textoRestantes(data.restantes)}.`
-            : "Con esta usó todas sus consultas gratuitas.")
+        `Gracias, ${primerNombre(datos.nombres)}. Recibimos su consulta (N.º ${data.consulta_id}). ` +
+        `Su consulta será respondida en breve mediante su correo electrónico ${datos.correo}. ` +
+        (data.restantes > 0
+          ? `Le queda ${textoRestantes(data.restantes)}.`
+          : "Con esta usó todas sus consultas gratuitas.")
       );
       setPaso(PASO_FIN);
     } catch (e) {
@@ -277,11 +278,10 @@ export const ConsultaTributariaPage = () => {
               {mensajes.map((m, i) => (
                 <div key={i} className={`flex ${m.de === "usuario" ? "justify-end" : "justify-start"}`}>
                   <div
-                    className={`max-w-[85%] whitespace-pre-wrap rounded-2xl px-4 py-3 text-sm leading-relaxed shadow-sm ${
-                      m.de === "usuario"
+                    className={`max-w-[85%] whitespace-pre-wrap rounded-2xl px-4 py-3 text-sm leading-relaxed shadow-sm ${m.de === "usuario"
                         ? "rounded-br-sm bg-brand-600 text-white"
                         : "rounded-bl-sm bg-white text-navy-900"
-                    }`}
+                      }`}
                   >
                     {m.texto}
                     {m.archivos && m.archivos.length > 0 && (

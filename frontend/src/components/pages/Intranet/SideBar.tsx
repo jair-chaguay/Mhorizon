@@ -85,6 +85,15 @@ const Sidebar: React.FC<SidebarProps> = ({ activeView, onViewChange, isOpen, set
             onClick={() => onViewChange('view-noticias', 'Gestor de Noticias')}
             icon={<path d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9" />}
           />
+
+          <NavButton
+            label="Consultorías"
+            isActive={activeView === 'view-consultas'}
+            onClick={()=> onViewChange('view-consultas', 'Consultorías')}
+            icon={<path d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />}
+          />
+
+          
           <NavButton
             label="Web Mail"
             isActive={false}
