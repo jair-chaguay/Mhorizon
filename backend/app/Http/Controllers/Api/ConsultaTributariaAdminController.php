@@ -19,7 +19,9 @@ class ConsultaTributariaAdminController extends Controller
         return response()->json(
             ConsultaTributaria::with('consultante:id,nombres,correo,empresa')
                 ->latest()
-                ->get(['id', 'consultante_id', 'tipo', 'asunto', 'estado', 'requiere_especialista', 'created_at', 'respondida_at'])
+                ->get(['id', 'consultante_id', 'tipo', 'asunto', 'consulta', 'estado', 'requiere_especialista', 'created_at', 'respondida_at'])
+                // En la lista basta un extracto de la consulta
+                ->each(fn ($c) => $c->consulta = \Illuminate\Support\Str::limit($c->consulta, 160))
         );
     }
 

@@ -73,7 +73,13 @@ const ModalRedactarInformativo: React.FC<Props> = ({ isOpen, onClose, onSuccess,
       resetForm();
     } catch (error) {
       console.error("Error al subir informativo:", error);
-      alert("Error al publicar el informativo. Verifique los campos.");
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const data = (error as any)?.response?.data;
+      const errores = data?.errors ?? data;
+      const detalle = errores && typeof errores === 'object'
+        ? Object.values(errores).flat().join('\n')
+        : '';
+      alert("Error al publicar el informativo." + (detalle ? "\n\n" + detalle : " Verifique los campos."));
     } finally {
       setLoading(false);
     }
