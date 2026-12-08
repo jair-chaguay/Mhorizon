@@ -62,14 +62,6 @@ const fecha = (iso: string | null, conHora = false) =>
 const tamano = (b: number | null) =>
   !b ? '' : b < 1024 * 1024 ? `${Math.max(1, Math.round(b / 1024))} KB` : `${(b / 1024 / 1024).toFixed(1)} MB`;
 
-const iniciales = (n: string) =>
-  n
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((p) => p[0]?.toUpperCase())
-    .join('');
-
 const titulo = (c: ConsultaCliente) => c.asunto || (c.consulta.length > 110 ? `${c.consulta.slice(0, 110).trim()}…` : c.consulta);
 
 const nombreInforme = (c: ConsultaCliente) => `Informe_Consulta_${c.numero}.pdf`;
@@ -115,17 +107,6 @@ const Insignia = ({ estado }: { estado: Estado }) =>
       <Clock3 size={13} /> En revisión
     </span>
   );
-
-const Avatar = ({ nombre, chico = false }: { nombre: string; chico?: boolean }) => (
-  <span
-    className={`flex shrink-0 items-center justify-center rounded-full bg-navy-900 font-bold text-white ${
-      chico ? 'h-7 w-7 text-[11px]' : 'h-11 w-11 text-sm'
-    }`}
-    aria-hidden="true"
-  >
-    {iniciales(nombre) || 'MH'}
-  </span>
-);
 
 const BotonInforme = ({
   c,
@@ -283,13 +264,8 @@ const PanelDetalle = ({
           {lista && (
             <section>
               <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-400">Resuelta por</h3>
-              <div className="flex items-center gap-3">
-                <Avatar nombre={c.resuelta_por?.nombre ?? 'MHORIZON'} />
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-slate-900">{c.resuelta_por?.nombre ?? 'Equipo MHORIZON'}</p>
-                  <p className="truncate text-xs text-slate-500">{c.resuelta_por?.cargo || 'Especialista MHORIZON'}</p>
-                </div>
-              </div>
+              <p className="text-sm font-semibold text-slate-900">{c.resuelta_por?.nombre ?? 'Equipo MHORIZON'}</p>
+              <p className="text-xs text-slate-500">{c.resuelta_por?.cargo || 'Especialista MHORIZON'}</p>
             </section>
           )}
 
@@ -568,14 +544,11 @@ const ConsultasCliente: React.FC = () => {
                       </div>
 
                       {/* Resuelta por */}
-                      <div className="hidden min-w-0 items-center gap-2 lg:flex">
+                      <div className="hidden min-w-0 lg:block">
                         {c.estado === 'respondida' ? (
                           <>
-                            <Avatar chico nombre={c.resuelta_por?.nombre ?? 'MHORIZON'} />
-                            <span className="min-w-0">
-                              <span className="block truncate text-sm text-slate-800">{c.resuelta_por?.nombre ?? 'Equipo MHORIZON'}</span>
-                              <span className="block truncate text-xs text-slate-400">{fecha(c.respondida)}</span>
-                            </span>
+                            <span className="block truncate text-sm text-slate-800">{c.resuelta_por?.nombre ?? 'Equipo MHORIZON'}</span>
+                            <span className="block truncate text-xs text-slate-400">{fecha(c.respondida)}</span>
                           </>
                         ) : (
                           <span className="text-sm text-slate-400">Asignando especialista</span>
