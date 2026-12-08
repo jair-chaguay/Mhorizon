@@ -13,6 +13,8 @@ use App\Http\Controllers\Api\ContactoController;
 use App\Http\Controllers\Api\BibliotecaController;
 use App\Http\Controllers\Api\MembresiaController;
 use App\Http\Controllers\Api\ConsultaTributariaController;
+use App\Http\Controllers\Api\ConsultaTributariaClienteController;
+use App\Http\Controllers\Api\MailController;
 use App\Http\Controllers\Api\ContactController;
 use App\Http\Controllers\Api\ObligacionController;
 use App\Http\Controllers\Api\MiembroController;
@@ -90,6 +92,13 @@ Route::middleware('auth:sanctum')->group(function () {
 
         Route::post('/usuario', [UsuarioController::class, 'store']);
         Route::delete('/usuario/{id}', [UsuarioController::class, 'destroy']);
+    });
+
+    // Portal del cliente: sus consultas de consultoría tributaria y contable
+    Route::middleware('rol:2')->group(function () {
+        Route::get('/mis-consultas', [ConsultaTributariaClienteController::class, 'index']);
+        Route::get('/mis-consultas/{id}/documento', [ConsultaTributariaClienteController::class, 'documento']);
+        Route::get('/mis-consultas/{id}/archivo/{indice}', [ConsultaTributariaClienteController::class, 'archivo']);
     });
 
     // Personal, o el propio cliente / usuario: el controlador revisa a quién pertenece

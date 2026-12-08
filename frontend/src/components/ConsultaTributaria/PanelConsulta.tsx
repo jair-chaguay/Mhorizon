@@ -7,7 +7,7 @@ const PASOS_PROCESO = [
   {
     icono: MessagesSquare,
     titulo: "Cuéntenos su caso",
-    texto: "Responda las preguntas del asistente y describa su duda. Puede adjuntar sus documentos en PDF.",
+    texto: "Complete sus datos en el chat y luego escriba su consulta. Puede adjuntar sus documentos en PDF.",
   },
   {
     icono: UserRoundCheck,

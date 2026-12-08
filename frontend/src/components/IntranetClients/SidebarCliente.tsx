@@ -75,6 +75,15 @@ const SidebarCliente: React.FC<Props> = ({ activeView, onViewChange, isOpen, set
         </svg>
       )
     },
+    {
+      id: 'consultas-view',
+      label: 'Mis Consultas',
+      icon: (className: string) => (
+        <svg className={className} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 10h8M8 14h5m-9 6l2.6-2.6A2 2 0 018 17h10a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v14z" />
+        </svg>
+      )
+    },
     { 
       id: 'informativos-view', 
       label: 'Informativos', 

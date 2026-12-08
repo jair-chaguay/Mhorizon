@@ -1,4 +1,6 @@
-import { Calculadora, Clients, Eslogan, Footer, Frase, Header, Hero, InfoRelaci, Leaders, Soluciones } from '../../components'
+import { Calculadora, Eslogan, Footer, Frase, Header, Hero, InfoRelaci, Leaders, Soluciones } from '../../components'
+import { LogosClientes } from '../Home/LogosClientes'
+import { ConsultoriaHome } from '../Home/ConsultoriaHome'
 import { Radar } from '../Radar/Radar'
 import { useState, useEffect } from 'react'
 import { useSearchParams } from 'react-router-dom'
@@ -68,7 +70,8 @@ return (
 
     <Hero />
     <Eslogan />
-    <Clients />
+    <LogosClientes />
+    <ConsultoriaHome />
 
     <Soluciones />
 

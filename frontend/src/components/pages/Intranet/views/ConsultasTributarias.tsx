@@ -568,7 +568,7 @@ const ConsultasTributarias: React.FC = () => {
                     )}
                   </div>
                   <div className="p-3">
-                    <EditorRichText value={texto} onChange={setTexto} />
+                    <EditorRichText value={texto} onChange={setTexto} imagenes={false} alto={360} placeholder="Redacte aquí la respuesta para el cliente." />
                   </div>
                 </div>
 

@@ -155,6 +155,7 @@ const ModalRedactarInformativo: React.FC<Props> = ({ isOpen, onClose, onSuccess,
               <EditorRichText
                 value={contenido}
                 onChange={setContenido}
+                placeholder="Escriba el informativo. Use títulos, listas y tablas para que se lea fácil."
               />
             </div>
 

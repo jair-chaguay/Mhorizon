@@ -36,6 +36,7 @@ import {
   fechaLarga,
   guardarDatos,
   leerGuardados,
+  limpiar,
   numeroConsulta,
   primerNombre,
   sugerirCorreo,
@@ -43,21 +44,21 @@ import {
   textoRestantes,
   type Campo,
   type Datos,
-  type DefCampo,
   type Tipo,
 } from "./datos";
 
 type Adjunto = { nombre: string; tamano: number };
 type Variante = "agotada" | "vencida";
-type Pregunta = Campo | "tipo";
+type Errores = Partial<Record<Campo, string>>;
 type Mensaje =
   | { id: number; de: "bot"; texto: string }
-  | { id: number; de: "usuario"; texto: string; campo?: Pregunta; archivos?: Adjunto[] }
+  | { id: number; de: "formulario" }
+  | { id: number; de: "usuario"; texto: string; tipo?: Tipo; archivos?: Adjunto[] }
   | { id: number; de: "datos"; datos: Datos }
   | { id: number; de: "exito"; numero: string; correo: string }
   | { id: number; de: "limite"; correo: string; variante: Variante; vence: string | null };
 
-// datos = el asistente pregunta un dato · espera = está respondiendo y no hay nada que llenar
+// datos = el formulario de datos está abierto en el chat · espera = el asistente está respondiendo
 type Fase = "retorno" | "datos" | "espera" | "consulta" | "fin";
 type Prueba = { restantes: number; limite: number; vence: string | null };
 type Estado = Prueba & { estado: "nuevo" | "activa" | "agotada" | "vencida" | "conflicto"; message?: string };
@@ -69,20 +70,16 @@ const sinMovimiento = () =>
   typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
 const ETAPAS = ["Sus datos", "Su consulta", "Enviada"];
-const PASO_TIPO = CAMPOS.length; // después de los datos se pregunta el tipo de consulta
-const TOTAL_PREGUNTAS = CAMPOS.length + 1;
 
-const DEF_TIPO: DefCampo = {
-  campo: "ingresos", // no se usa: el tipo va aparte
-  etiqueta: "Tipo de consulta",
-  pregunta: "¿Su consulta es tributaria, contable o ambas?",
-  falta: "Debe elegir el tipo de consulta para continuar.",
-  opciones: TIPOS.map((t) => t.texto),
-};
+const SALUDO =
+  "Hola, soy el asistente de MHORIZON. Para preparar su consultoría necesito algunos datos de usted y de su empresa. " +
+  "Complete los campos y presione «Aceptar datos».";
 
 const PREGUNTA_CONSULTA =
-  "Ahora cuéntenos su consulta con el mayor detalle posible: qué pasó, fechas, montos y qué necesita decidir. " +
+  "¿Cuál es su consulta? Elija si es tributaria, contable o ambas y cuéntenos con el mayor detalle posible: qué pasó, fechas, montos y qué necesita decidir. " +
   `Si tiene documentos, adjunte hasta ${MAX_ARCHIVOS} PDF de ${MAX_MB} MB cada uno.`;
+
+const FALTA_TIPO = "Debe elegir si su consulta es tributaria, contable o ambas para continuar.";
 
 const ETIQUETA_CORTA: Record<Campo, string> = {
   nombres: "Nombre",
@@ -94,11 +91,14 @@ const ETIQUETA_CORTA: Record<Campo, string> = {
   ingresos: "Ingresos",
 };
 
-const textoTipo = (t: Tipo) => (t === "tributaria_contable" ? "Consulta tributaria y contable" : `Consulta ${t}`);
+// Campos que ocupan las dos columnas del formulario
+const ANCHO_COMPLETO: Campo[] = ["nombres", "actividad_economica", "ingresos"];
+
+const textoTipo = (t: Tipo) => (t === "tributaria_contable" ? "Tributaria y contable" : t === "tributaria" ? "Tributaria" : "Contable");
 const textoPrueba = (r: Estado, nombre: string) =>
   r.estado === "activa"
-    ? `Perfecto, ${nombre}. Le quedan ${r.restantes} de ${r.limite} consultas de su prueba${r.vence ? `, hasta el ${fechaLarga(r.vence)}` : ""}.`
-    : `Perfecto, ${nombre}. Su prueba incluye ${LIMITE} consultas durante ${DIAS_PRUEBA} días, contados desde su primera consulta.`;
+    ? `Gracias, ${nombre}. Sus datos están listos. Le quedan ${r.restantes} de ${r.limite} consultas de su prueba${r.vence ? `, hasta el ${fechaLarga(r.vence)}` : ""}.`
+    : `Gracias, ${nombre}. Sus datos están listos. Su prueba incluye ${LIMITE} consultas durante ${DIAS_PRUEBA} días, contados desde su primera consulta.`;
 
 // ------------------------------------------------------------------ Piezas visuales
 
@@ -133,33 +133,220 @@ const BotonPrincipal = ({ children, className = "", ...props }: React.ButtonHTML
 const claseSecundario =
   "inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-3 text-sm font-semibold text-navy-900 transition hover:border-brand-500 hover:text-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 disabled:cursor-not-allowed disabled:opacity-50";
 
-const claseOpcion =
-  "cursor-pointer rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-left text-sm font-medium text-navy-900 transition hover:border-brand-500 hover:bg-brand-50 hover:text-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 disabled:cursor-not-allowed disabled:opacity-50";
+const claseOpcion = (activa: boolean) =>
+  `cursor-pointer rounded-xl border px-3 py-2.5 text-left text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 disabled:cursor-not-allowed disabled:opacity-50 ${
+    activa
+      ? "border-brand-600 bg-brand-50 text-brand-700 ring-1 ring-brand-600"
+      : "border-slate-200 bg-white text-navy-900 hover:border-brand-500 hover:bg-brand-50 hover:text-brand-700"
+  }`;
+
+// ------------------------------------------------------------------ Formulario de datos dentro del chat
+
+type PropsFormulario = {
+  valores: Datos;
+  errores: Errores;
+  aviso: string | null;
+  sugerencia: string | null;
+  ocupado: boolean;
+  corrigiendo: boolean;
+  onCambio: (campo: Campo, valor: string) => void;
+  onSalir: (campo: Campo) => void;
+  onAceptar: () => void;
+  onCancelar?: () => void;
+  onSugerencia: (usar: boolean) => void;
+};
+
+const FormularioDatos = ({
+  valores,
+  errores,
+  aviso,
+  sugerencia,
+  ocupado,
+  corrigiendo,
+  onCambio,
+  onSalir,
+  onAceptar,
+  onCancelar,
+  onSugerencia,
+}: PropsFormulario) => {
+  const completos = CAMPOS.filter((c) => !errorDe(c, valores[c.campo])).length;
+
+  return (
+    <form
+      noValidate
+      aria-label="Sus datos para la consultoría"
+      onSubmit={(e) => {
+        e.preventDefault();
+        onAceptar();
+      }}
+      className="w-full overflow-hidden rounded-2xl rounded-tl-md border border-slate-200 bg-white shadow-[0_6px_24px_-12px_rgba(23,30,39,0.25)]"
+    >
+      <div className="flex items-center justify-between gap-3 border-b border-slate-100 bg-slate-50/80 px-4 py-2.5">
+        <p className="text-xs font-semibold text-navy-900">
+          {corrigiendo ? "Corrija sus datos" : "Sus datos"}
+          <span className="font-normal text-slate-500"> · todos los campos son obligatorios</span>
+        </p>
+        <span className="shrink-0 rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold text-navy-800 ring-1 ring-slate-200">
+          {completos}/{CAMPOS.length}
+        </span>
+      </div>
+
+      <div className="grid grid-cols-1 gap-x-3 gap-y-3.5 px-4 py-4 sm:grid-cols-2">
+        {CAMPOS.map((c) => {
+          const id = `dato-${c.campo}`;
+          const err = errores[c.campo];
+          const ok = !err && !!valores[c.campo] && !errorDe(c, valores[c.campo]);
+          return (
+            <div key={c.campo} className={ANCHO_COMPLETO.includes(c.campo) ? "sm:col-span-2" : ""}>
+              <label htmlFor={c.opciones ? undefined : id} id={`${id}-etiqueta`} className="mb-1 flex items-center gap-1 text-xs font-semibold text-navy-800">
+                {c.etiqueta}
+                <span className="text-brand-600" aria-hidden>
+                  *
+                </span>
+                {ok && <CircleCheck size={13} className="ml-auto text-emerald-600" aria-label="Completo" />}
+              </label>
+
+              {c.opciones ? (
+                <div role="radiogroup" aria-labelledby={`${id}-etiqueta`} aria-invalid={!!err} className="grid grid-cols-2 gap-2">
+                  {c.opciones.map((o, i) => (
+                    <button
+                      key={o}
+                      id={i === 0 ? id : undefined}
+                      type="button"
+                      role="radio"
+                      aria-checked={valores[c.campo] === o}
+                      disabled={ocupado}
+                      onClick={() => onCambio(c.campo, o)}
+                      className={`${claseOpcion(valores[c.campo] === o)} ${err ? "border-rose-300" : ""}`}
+                    >
+                      {o}
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <>
+                  <input
+                    id={id}
+                    name={c.campo}
+                    type={c.tipo ?? "text"}
+                    inputMode={c.inputMode}
+                    autoComplete={c.autoComplete}
+                    autoCapitalize={c.campo === "correo" ? "none" : "sentences"}
+                    spellCheck={c.campo !== "correo"}
+                    list={c.sugerencias ? `${id}-lista` : undefined}
+                    value={valores[c.campo]}
+                    placeholder={c.placeholder}
+                    disabled={ocupado}
+                    aria-required
+                    aria-invalid={!!err}
+                    aria-describedby={err ? `${id}-error` : undefined}
+                    onChange={(e) => onCambio(c.campo, e.target.value)}
+                    onBlur={() => onSalir(c.campo)}
+                    className="block w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-base text-navy-900 outline-none transition placeholder:text-slate-400 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15 disabled:bg-slate-50 aria-invalid:border-rose-400 aria-invalid:bg-rose-50/40 sm:text-sm"
+                  />
+                  {c.sugerencias && (
+                    <datalist id={`${id}-lista`}>
+                      {c.sugerencias.map((s) => (
+                        <option key={s} value={s} />
+                      ))}
+                    </datalist>
+                  )}
+                </>
+              )}
+
+              {err && (
+                <p id={`${id}-error`} role="alert" className="mt-1 flex items-start gap-1 text-xs text-rose-700">
+                  <CircleAlert size={13} className="mt-px shrink-0" />
+                  {err}
+                </p>
+              )}
+
+              {c.campo === "correo" && sugerencia && (
+                <div className="mt-1.5 flex flex-wrap items-center gap-2 rounded-lg bg-amber-50 px-2.5 py-1.5 text-xs text-amber-800">
+                  ¿Quiso decir <span className="font-semibold">{sugerencia}</span>?
+                  <button
+                    type="button"
+                    onClick={() => onSugerencia(true)}
+                    className="cursor-pointer rounded-md bg-white px-2 py-0.5 font-semibold text-amber-900 ring-1 ring-amber-200 hover:bg-amber-100"
+                  >
+                    Sí, corregir
+                  </button>
+                  <button type="button" onClick={() => onSugerencia(false)} className="cursor-pointer font-medium underline">
+                    No, está bien
+                  </button>
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="border-t border-slate-100 px-4 py-3">
+        {aviso && (
+          <p role="alert" className="mb-2.5 flex items-start gap-2 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">
+            <CircleAlert size={16} className="mt-0.5 shrink-0" />
+            {aviso}
+          </p>
+        )}
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <p className="flex items-start gap-1.5 text-[11px] leading-snug text-slate-400">
+            <Lock size={12} className="mt-px shrink-0" />
+            Sus datos solo los usa MHORIZON para atender su consulta.
+          </p>
+          <div className="flex gap-2">
+            {onCancelar && (
+              <button type="button" onClick={onCancelar} disabled={ocupado} className={`${claseSecundario} flex-1 sm:flex-none`}>
+                Cancelar
+              </button>
+            )}
+            <BotonPrincipal type="submit" disabled={ocupado} className="flex-1 sm:flex-none">
+              {ocupado ? (
+                <>
+                  <LoaderCircle size={16} className="animate-spin" /> Revisando…
+                </>
+              ) : (
+                <>
+                  Aceptar datos <ArrowRight size={16} />
+                </>
+              )}
+            </BotonPrincipal>
+          </div>
+        </div>
+      </div>
+    </form>
+  );
+};
 
 // ------------------------------------------------------------------ Componente
 
 export const ChatConsulta = () => {
   const guardados = useRef<Datos | null>(leerGuardados());
 
-  const [mensajes, setMensajes] = useState<Mensaje[]>(() => [
-    {
-      id: nuevoId(),
-      de: "bot",
-      texto: guardados.current
-        ? `Hola de nuevo, ${primerNombre(guardados.current.nombres)}. Tenemos guardados sus datos (${guardados.current.correo}). ¿Continuamos con ellos?`
-        : CAMPOS[0].pregunta,
-    },
-  ]);
+  const [mensajes, setMensajes] = useState<Mensaje[]>(() =>
+    guardados.current
+      ? [
+          {
+            id: nuevoId(),
+            de: "bot",
+            texto: `Hola de nuevo, ${primerNombre(guardados.current.nombres)}. Tenemos guardados sus datos (${guardados.current.correo}). ¿Continuamos con ellos?`,
+          },
+        ]
+      : [
+          { id: nuevoId(), de: "bot", texto: SALUDO },
+          { id: nuevoId(), de: "formulario" },
+        ],
+  );
   const [fase, setFase] = useState<Fase>(guardados.current ? "retorno" : "datos");
-  const [paso, setPaso] = useState(0);
-  const [editando, setEditando] = useState<Pregunta | null>(null);
   const [datos, setDatos] = useState<Datos>(VACIO);
+  const [borrador, setBorrador] = useState<Datos>(VACIO);
+  const [errores, setErrores] = useState<Errores>({});
+  const [aviso, setAviso] = useState<string | null>(null);
+  const [sugerencia, setSugerencia] = useState<string | null>(null);
   const [tipo, setTipo] = useState<Tipo | null>(null);
   const [prueba, setPrueba] = useState<Prueba | null>(null);
   const [agotado, setAgotado] = useState(false);
 
   const [entrada, setEntrada] = useState("");
-  const [sugerencia, setSugerencia] = useState<string | null>(null);
   const [archivos, setArchivos] = useState<File[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
@@ -168,30 +355,37 @@ export const ChatConsulta = () => {
   const [arrastrando, setArrastrando] = useState(false);
 
   const chatRef = useRef<HTMLDivElement>(null);
-  const campoRef = useRef<HTMLInputElement | HTMLTextAreaElement | null>(null);
+  const consultaRef = useRef<HTMLTextAreaElement | null>(null);
   const archivoRef = useRef<HTMLInputElement>(null);
   const interactuo = useRef(false);
   const sugerenciaVista = useRef(false);
-  // Tras resolver un conflicto de correo/celular, falta repetir la pregunta en la que iba
-  const preguntaPendiente = useRef(false);
+  // Ya se aceptaron datos una vez: una corrección vuelve a la consulta sin repetir la pregunta
+  const datosAceptados = useRef(false);
 
   const bloqueado = ocupado || escribiendo;
-  const actual: Pregunta = editando ?? (paso < PASO_TIPO ? CAMPOS[paso].campo : "tipo");
-  const def: DefCampo = actual === "tipo" ? DEF_TIPO : CAMPOS.find((c) => c.campo === actual)!;
-  const preguntando = (fase === "datos" || editando !== null) && fase !== "espera";
+  const ultimo = mensajes[mensajes.length - 1];
 
-  // Baja el chat (solo el chat, no la página) cuando llega un mensaje
+  // Baja el chat (solo el chat, no la página). Si aparece el formulario, se muestra desde su inicio.
   useEffect(() => {
     const el = chatRef.current;
-    if (el) el.scrollTo({ top: el.scrollHeight, behavior: sinMovimiento() ? "auto" : "smooth" });
-  }, [mensajes, escribiendo]);
+    if (!el) return;
+    const comportamiento = sinMovimiento() ? "auto" : "smooth";
+    if (ultimo?.de === "formulario") {
+      const f = el.querySelector<HTMLElement>(`[data-mensaje="${ultimo.id}"]`);
+      if (f) {
+        el.scrollTo({ top: Math.max(0, f.offsetTop - el.offsetTop - 64), behavior: comportamiento });
+        return;
+      }
+    }
+    el.scrollTo({ top: el.scrollHeight, behavior: comportamiento });
+  }, [mensajes, escribiendo, ultimo]);
 
-  // Devuelve el foco al campo cuando el asistente termina (no al cargar, para no abrir el teclado del celular)
+  // Lleva el foco a la consulta cuando el asistente la pide (no al cargar, para no abrir el teclado del celular)
   useEffect(() => {
-    if (interactuo.current && !bloqueado) campoRef.current?.focus({ preventScroll: true });
-  }, [bloqueado, fase, paso, editando]);
+    if (interactuo.current && !bloqueado && fase === "consulta") consultaRef.current?.focus({ preventScroll: true });
+  }, [bloqueado, fase]);
 
-  const agregar = (m: Mensaje) => setMensajes((prev) => [...prev, m]);
+  const agregar = (...m: Mensaje[]) => setMensajes((prev) => [...prev, ...m]);
   const pausa = (ms: number) => new Promise((r) => setTimeout(r, sinMovimiento() ? 150 : ms));
 
   const decir = async (texto: string) => {
@@ -199,12 +393,6 @@ export const ChatConsulta = () => {
     await pausa(550);
     setEscribiendo(false);
     agregar({ id: nuevoId(), de: "bot", texto });
-  };
-
-  const preguntar = async (n: number, d: Datos) => {
-    if (n < PASO_TIPO) await decir(CAMPOS[n].pregunta.replace("{nombre}", primerNombre(d.nombres)));
-    else await decir(DEF_TIPO.pregunta);
-    setPaso(n);
   };
 
   // Estado de la prueba (el servidor reconoce a la persona por correo o por celular)
@@ -220,7 +408,6 @@ export const ChatConsulta = () => {
   const mostrarLimite = async (correo: string, variante: Variante, vence: string | null) => {
     setPrueba((p) => (p ? { ...p, restantes: 0 } : { restantes: 0, limite: LIMITE, vence }));
     setAgotado(true);
-    setEditando(null);
     setFase("espera");
     setEscribiendo(true);
     await pausa(600);
@@ -229,123 +416,128 @@ export const ChatConsulta = () => {
     setFase("fin");
   };
 
-  // Revisa la prueba con correo y celular. Devuelve false si no se puede seguir.
-  const revisarPrueba = async (d: Datos, anunciar: boolean): Promise<boolean> => {
-    const r = await verificar(d);
-    if (!r) return true;
-    if (r.estado === "conflicto") {
-      await decir(`${r.message ?? "Este celular ya está registrado con otro correo."} Escriba ese correo o corrija su celular.`);
-      preguntaPendiente.current = true;
-      setEditando("correo");
-      setEntrada("");
-      return false;
-    }
-    if (r.estado === "agotada" || r.estado === "vencida") {
-      await mostrarLimite(d.correo, r.estado, r.vence);
-      return false;
-    }
-    setPrueba({ restantes: r.restantes, limite: r.limite, vence: r.vence });
-    if (anunciar) await decir(textoPrueba(r, primerNombre(d.nombres)));
-    return true;
+  // Abre el formulario al final del chat (para corregir datos o tras un conflicto)
+  const abrirFormulario = async (inicial: Datos, texto: string, erroresIniciales: Errores = {}, avisoInicial: string | null = null) => {
+    interactuo.current = true;
+    setMensajes((prev) => prev.filter((m) => m.de !== "formulario"));
+    setBorrador(inicial);
+    setErrores(erroresIniciales);
+    setAviso(avisoInicial);
+    setSugerencia(null);
+    sugerenciaVista.current = false;
+    setFase("espera");
+    await decir(texto);
+    agregar({ id: nuevoId(), de: "formulario" });
+    setFase("datos");
   };
 
-  // ---------------------------------------------------------------- Respuestas a las preguntas
+  // ---------------------------------------------------------------- Formulario de datos
 
-  const responder = async (crudo: string) => {
+  const cambiarCampo = (campo: Campo, valor: string) => {
+    interactuo.current = true;
+    setBorrador((b) => ({ ...b, [campo]: valor }));
+    if (errores[campo]) setErrores((e) => ({ ...e, [campo]: undefined }));
+    if (aviso) setAviso(null);
+    if (campo === "correo" && sugerencia) {
+      setSugerencia(null);
+      sugerenciaVista.current = false;
+    }
+  };
+
+  // Al salir de un campo con algo escrito se revisa su formato (el "falta" se muestra al aceptar)
+  const salirCampo = (campo: Campo) => {
+    const def = CAMPOS.find((c) => c.campo === campo)!;
+    const v = borrador[campo].trim();
+    if (!v) return;
+    const err = errorDe(def, campo === "correo" ? v.toLowerCase() : v);
+    setErrores((e) => ({ ...e, [campo]: err ?? undefined }));
+  };
+
+  const aceptarDatos = async (ignorarSugerencia = false) => {
     interactuo.current = true;
     if (bloqueado) return;
+    const d = limpiar(borrador);
+    setBorrador(d);
 
-    // Tipo de consulta (se elige con un botón)
-    if (actual === "tipo") {
-      const t = TIPOS.find((x) => x.texto === crudo);
-      if (!t) return setError(DEF_TIPO.falta);
-      setError(null);
-      setTipo(t.id);
-      if (editando) {
-        setMensajes((prev) => prev.map((m) => (m.de === "usuario" && m.campo === "tipo" ? { ...m, texto: textoTipo(t.id) } : m)));
-        setEditando(null);
-        return;
-      }
-      agregar({ id: nuevoId(), de: "usuario", texto: textoTipo(t.id), campo: "tipo" });
-      setFase("espera");
-      await decir(PREGUNTA_CONSULTA);
-      setFase("consulta");
+    const nuevos: Errores = {};
+    CAMPOS.forEach((c) => {
+      const err = errorDe(c, d[c.campo]);
+      if (err) nuevos[c.campo] = err;
+    });
+    const faltan = Object.keys(nuevos).length;
+    if (faltan) {
+      setErrores(nuevos);
+      setAviso(
+        faltan === 1
+          ? "Debe completar el campo marcado para continuar."
+          : `Debe completar los ${faltan} campos marcados para continuar.`,
+      );
+      const primero = CAMPOS.find((c) => nuevos[c.campo])!;
+      document.getElementById(`dato-${primero.campo}`)?.focus();
       return;
     }
 
-    const campo = actual as Campo;
-    const valor = campo === "correo" ? crudo.trim().toLowerCase() : crudo.trim().replace(/\s+/g, " ");
-    const err = errorDe(def, valor);
-    if (err) return setError(err);
-
     // Aviso amable para dominios mal escritos; si insiste, se acepta tal cual
-    if (campo === "correo" && !sugerenciaVista.current) {
-      const s = sugerirCorreo(valor);
+    if (!ignorarSugerencia && !sugerenciaVista.current) {
+      const s = sugerirCorreo(d.correo);
       if (s) {
         sugerenciaVista.current = true;
-        return setSugerencia(s);
+        setSugerencia(s);
+        return;
       }
     }
 
-    setError(null);
+    setErrores({});
+    setAviso(null);
     setSugerencia(null);
-    sugerenciaVista.current = false;
-    setEntrada("");
-    const nuevos = { ...datos, [campo]: valor };
-    setDatos(nuevos);
     setOcupado(true);
 
     try {
-      // Corrección de un dato ya dado: se cambia la burbuja y se sigue donde iba
-      if (editando) {
-        setMensajes((prev) => prev.map((m) => (m.de === "usuario" && m.campo === campo ? { ...m, texto: valor } : m)));
-        setEditando(null);
-        const yaTieneAmbos = paso > CAMPOS.findIndex((c) => c.campo === "telefono");
-        if ((campo === "correo" || campo === "telefono") && yaTieneAmbos) {
-          const ok = await revisarPrueba(nuevos, preguntaPendiente.current);
-          if (!ok) return;
-        }
-        if (preguntaPendiente.current) {
-          preguntaPendiente.current = false;
-          if (fase === "datos") await preguntar(paso, nuevos);
-        }
+      const r = await verificar(d);
+
+      // El celular ya está registrado con otro correo: se corrige en el mismo formulario
+      if (r?.estado === "conflicto") {
+        setErrores({
+          correo: `${r.message ?? "Este celular ya está registrado con otro correo."} Escriba ese correo o corrija su celular.`,
+          telefono: "Este celular ya tiene una prueba registrada.",
+        });
+        document.getElementById("dato-correo")?.focus();
         return;
       }
 
-      agregar({ id: nuevoId(), de: "usuario", texto: valor, campo });
+      // Los datos quedan aceptados: el formulario se convierte en el resumen
+      setDatos(d);
+      setMensajes((prev) => [...prev.filter((m) => m.de !== "formulario" && m.de !== "datos"), { id: nuevoId(), de: "datos", datos: d }]);
+
+      if (r?.estado === "agotada" || r?.estado === "vencida") return mostrarLimite(d.correo, r.estado, r.vence);
+      if (r) setPrueba({ restantes: r.restantes, limite: r.limite, vence: r.vence });
+
       setFase("espera");
-
-      // Con correo y celular ya se sabe si puede usar la prueba
-      if (campo === "telefono") {
-        const ok = await revisarPrueba(nuevos, true);
-        if (!ok) {
-          setPaso(paso + 1);
-          setFase((f) => (f === "fin" ? f : "datos"));
-          return;
-        }
+      if (datosAceptados.current) {
+        await decir("Listo, actualicé sus datos. Puede continuar con su consulta.");
+      } else {
+        datosAceptados.current = true;
+        if (r) await decir(textoPrueba(r, primerNombre(d.nombres)));
+        await decir(PREGUNTA_CONSULTA);
       }
-
-      await preguntar(paso + 1, nuevos);
-      setFase("datos");
+      setFase("consulta");
     } finally {
       setOcupado(false);
     }
   };
 
-  const empezarEdicion = (campo: Pregunta) => {
-    interactuo.current = true;
+  const editarDatos = () => {
+    if (bloqueado) return;
     setError(null);
-    setSugerencia(null);
-    sugerenciaVista.current = false;
-    setEditando(campo);
-    setEntrada(campo === "tipo" ? "" : datos[campo]);
+    abrirFormulario(datos, "Claro. Corrija lo que necesite y presione «Aceptar datos».");
   };
 
   const cancelarEdicion = () => {
-    setEditando(null);
-    setError(null);
+    setMensajes((prev) => [...prev.filter((m) => m.de !== "formulario"), { id: nuevoId(), de: "datos", datos }]);
+    setErrores({});
+    setAviso(null);
     setSugerencia(null);
-    setEntrada("");
+    setFase("consulta");
   };
 
   // ---------------------------------------------------------------- Persona que vuelve
@@ -355,36 +547,33 @@ export const ChatConsulta = () => {
     if (!d) return;
     interactuo.current = true;
     setOcupado(true);
-    setDatos(d);
-    agregar({ id: nuevoId(), de: "datos", datos: d });
     setFase("espera");
     try {
       const r = await verificar(d);
       if (r?.estado === "conflicto") {
-        await decir(`${r.message} Revisemos sus datos.`);
-        return usarOtrosDatos(false);
+        setOcupado(false);
+        return abrirFormulario(d, `${r.message} Revisemos sus datos.`, { correo: r.message ?? "Revise su correo." });
       }
+      setDatos(d);
+      datosAceptados.current = true;
+      agregar({ id: nuevoId(), de: "datos", datos: d });
       if (r?.estado === "agotada" || r?.estado === "vencida") return mostrarLimite(d.correo, r.estado, r.vence);
       if (r) {
         setPrueba({ restantes: r.restantes, limite: r.limite, vence: r.vence });
         await decir(textoPrueba(r, primerNombre(d.nombres)));
       }
-      await preguntar(PASO_TIPO, d);
-      setFase("datos");
+      await decir(PREGUNTA_CONSULTA);
+      setFase("consulta");
     } finally {
       setOcupado(false);
     }
   };
 
-  const usarOtrosDatos = async (conBurbuja = true) => {
-    interactuo.current = true;
+  const revisarGuardados = () => {
+    const d = guardados.current ?? VACIO;
     guardados.current = null;
-    if (conBurbuja) agregar({ id: nuevoId(), de: "usuario", texto: "Usar otros datos" });
-    setDatos(VACIO);
-    setFase("espera");
-    await decir("Claro. ¿Cuáles son sus nombres y apellidos?");
-    setPaso(0);
-    setFase("datos");
+    agregar({ id: nuevoId(), de: "usuario", texto: "Revisar mis datos" });
+    abrirFormulario(d, "Claro. Revise sus datos, corrija lo que haga falta y presione «Aceptar datos».");
   };
 
   // ---------------------------------------------------------------- Archivos
@@ -418,10 +607,10 @@ export const ChatConsulta = () => {
     interactuo.current = true;
     if (bloqueado) return;
     const valor = entrada.trim();
+    if (!tipo) return setError(FALTA_TIPO);
     if (!valor) return setError("Debe escribir su consulta para continuar.");
     if (valor.length < MIN_CONSULTA)
       return setError(`Describa su consulta con más detalle para que el especialista pueda analizarla (mínimo ${MIN_CONSULTA} caracteres).`);
-    if (!tipo) return setError(DEF_TIPO.falta);
 
     setError(null);
     setOcupado(true);
@@ -440,7 +629,7 @@ export const ChatConsulta = () => {
           if (archivos.length && e.total) setProgresoEnvio(Math.round((e.loaded / e.total) * 100));
         },
       });
-      agregar({ id: nuevoId(), de: "usuario", texto: valor, archivos: archivos.map((a) => ({ nombre: a.name, tamano: a.size })) });
+      agregar({ id: nuevoId(), de: "usuario", texto: valor, tipo, archivos: archivos.map((a) => ({ nombre: a.name, tamano: a.size })) });
       setEntrada("");
       setArchivos([]);
       if (typeof data.restantes === "number") setPrueba({ restantes: data.restantes, limite: data.limite ?? LIMITE, vence: data.vence ?? null });
@@ -456,8 +645,12 @@ export const ChatConsulta = () => {
         const { status, data } = e.response;
         if (status === 403) return mostrarLimite(datos.correo, data?.codigo === "PRUEBA_VENCIDA" ? "vencida" : "agotada", data?.vence ?? null);
         if (status === 409) {
-          setError(`${data?.message ?? "Estos datos ya están registrados con otro correo."} Corrija su correo arriba y vuelva a enviar.`);
-          return;
+          setOcupado(false);
+          return abrirFormulario(
+            datos,
+            "Antes de enviar, revisemos sus datos: su texto sigue guardado.",
+            { correo: `${data?.message ?? "Estos datos ya están registrados con otro correo."} Escriba ese correo o corrija su celular.` },
+          );
         }
         if (status === 422 && data?.errors) setError(String(Object.values(data.errors).flat()[0]));
         else if (status === 413) setError("Los archivos pesan demasiado en total. Quite alguno o adjunte versiones más livianas.");
@@ -476,19 +669,18 @@ export const ChatConsulta = () => {
     interactuo.current = true;
     setTipo(null);
     setFase("espera");
-    await decir("Claro. Usaremos los mismos datos.");
-    await preguntar(PASO_TIPO, datos);
-    setFase("datos");
+    await decir("Claro, usaremos los mismos datos. ¿Cuál es su nueva consulta? Elija el tipo y cuéntenos el caso.");
+    setFase("consulta");
   };
 
   // ---------------------------------------------------------------- Progreso
 
-  const etapa = fase === "fin" ? 2 : fase === "consulta" || paso >= PASO_TIPO ? 1 : 0;
-  const avance = fase === "fin" ? 100 : etapa === 1 ? 70 : Math.round((paso / TOTAL_PREGUNTAS) * 60) + 4;
+  const completos = CAMPOS.filter((c) => !errorDe(c, borrador[c.campo])).length;
+  const etapa = fase === "fin" ? 2 : datosAceptados.current && fase !== "datos" ? 1 : 0;
+  const avance = fase === "fin" ? 100 : etapa === 1 ? 70 : Math.round((completos / CAMPOS.length) * 56) + 4;
   const largo = entrada.trim().length;
-  const editables = (fase === "datos" || fase === "consulta") && !bloqueado;
-  const sinCaja = fase === "espera" || (fase === "fin" && agotado);
-  const conOpciones = !!def.opciones;
+  const sinCaja = fase === "espera" || fase === "datos" || (fase === "fin" && agotado);
+  const puedeEditar = fase === "consulta" && !bloqueado;
 
   // ---------------------------------------------------------------- Render
 
@@ -539,11 +731,6 @@ export const ChatConsulta = () => {
               >
                 {i < etapa && <CircleCheck size={12} className="mr-1 inline -translate-y-px" />}
                 {e}
-                {i === 0 && etapa === 0 && fase !== "retorno" && (
-                  <span className="ml-1 font-normal text-slate-400">
-                    ({Math.min(paso + 1, CAMPOS.length)}/{CAMPOS.length})
-                  </span>
-                )}
               </li>
             ))}
           </ol>
@@ -556,7 +743,7 @@ export const ChatConsulta = () => {
         role="log"
         aria-live="polite"
         aria-label="Conversación con el asistente"
-        className="h-[min(56vh,500px)] min-h-[320px] space-y-3 overflow-y-auto bg-slate-50/70 px-3 py-5 sm:px-5"
+        className="relative h-[min(64vh,580px)] min-h-[360px] space-y-3 overflow-y-auto bg-slate-50/70 px-3 py-5 sm:px-5"
       >
         {mensajes.map((m, i) => {
           const anterior = mensajes[i - 1];
@@ -569,11 +756,42 @@ export const ChatConsulta = () => {
               </BurbujaBot>
             );
 
+          if (m.de === "formulario")
+            return (
+              <div key={m.id} data-mensaje={m.id} className="flex gap-2.5 animate-[aparecer_.3s_ease-out]">
+                <div className="w-8 shrink-0 max-sm:hidden" />
+                <FormularioDatos
+                  valores={borrador}
+                  errores={errores}
+                  aviso={aviso}
+                  sugerencia={sugerencia}
+                  ocupado={bloqueado}
+                  corrigiendo={datosAceptados.current}
+                  onCambio={cambiarCampo}
+                  onSalir={salirCampo}
+                  onAceptar={() => aceptarDatos()}
+                  onCancelar={datosAceptados.current ? cancelarEdicion : undefined}
+                  onSugerencia={(usar) => {
+                    if (usar && sugerencia) {
+                      setBorrador((b) => ({ ...b, correo: sugerencia }));
+                      setSugerencia(null);
+                    } else {
+                      setSugerencia(null);
+                      aceptarDatos(true);
+                    }
+                  }}
+                />
+              </div>
+            );
+
           if (m.de === "datos")
             return (
               <div key={m.id} className="flex flex-col items-end animate-[aparecer_.25s_ease-out]">
                 <div className="w-full max-w-[88%] rounded-2xl rounded-br-md bg-navy-900 px-4 py-3 text-white sm:max-w-md">
-                  <p className="text-[0.92rem] font-semibold">{m.datos.nombres}</p>
+                  <p className="flex items-center gap-2 text-[0.92rem] font-semibold">
+                    <CircleCheck size={16} className="text-brand-500" />
+                    {m.datos.nombres}
+                  </p>
                   <dl className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-xs">
                     {CAMPOS.filter((c) => c.campo !== "nombres").map((c) => (
                       <div key={c.campo} className="contents">
@@ -583,13 +801,28 @@ export const ChatConsulta = () => {
                     ))}
                   </dl>
                 </div>
+                {puedeEditar && m.id === mensajes.filter((x) => x.de === "datos").at(-1)?.id && (
+                  <button
+                    type="button"
+                    onClick={editarDatos}
+                    className="mt-1 inline-flex cursor-pointer items-center gap-1 rounded px-1 text-[11px] font-medium text-slate-500 hover:text-brand-700 focus-visible:outline-2 focus-visible:outline-brand-500"
+                  >
+                    <Pencil size={11} /> Editar datos
+                  </button>
+                )}
               </div>
             );
 
           if (m.de === "usuario")
             return (
-              <div key={m.id} className="group flex flex-col items-end animate-[aparecer_.25s_ease-out]">
+              <div key={m.id} className="flex flex-col items-end animate-[aparecer_.25s_ease-out]">
                 <div className="max-w-[88%] whitespace-pre-wrap break-words rounded-2xl rounded-br-md bg-navy-900 px-4 py-3 text-[0.92rem] leading-relaxed text-white sm:max-w-[80%]">
+                  {m.tipo && (
+                    <span className="mb-1.5 inline-block rounded-md bg-white/10 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-brand-500">
+                      Consulta {textoTipo(m.tipo).toLowerCase()}
+                    </span>
+                  )}
+                  {m.tipo && <br />}
                   {m.texto}
                   {m.archivos && m.archivos.length > 0 && (
                     <ul className="mt-3 space-y-1.5 border-t border-white/15 pt-3">
@@ -603,15 +836,6 @@ export const ChatConsulta = () => {
                     </ul>
                   )}
                 </div>
-                {m.campo && editables && editando !== m.campo && (
-                  <button
-                    type="button"
-                    onClick={() => empezarEdicion(m.campo!)}
-                    className="mt-1 inline-flex cursor-pointer items-center gap-1 rounded px-1 text-[11px] font-medium text-slate-500 transition-opacity hover:text-brand-700 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-brand-500 sm:opacity-0 sm:group-hover:opacity-100"
-                  >
-                    <Pencil size={11} /> Corregir
-                  </button>
-                )}
               </div>
             );
 
@@ -711,13 +935,13 @@ export const ChatConsulta = () => {
       <div
         className={`relative border-t border-slate-200 bg-white p-3 sm:p-4 ${arrastrando ? "bg-brand-50" : ""} ${sinCaja ? "hidden" : ""}`}
         onDragOver={(e) => {
-          if (fase !== "consulta" || editando) return;
+          if (fase !== "consulta") return;
           e.preventDefault();
           setArrastrando(true);
         }}
         onDragLeave={() => setArrastrando(false)}
         onDrop={(e) => {
-          if (fase !== "consulta" || editando) return;
+          if (fase !== "consulta") return;
           e.preventDefault();
           setArrastrando(false);
           agregarArchivos(e.dataTransfer.files);
@@ -742,126 +966,39 @@ export const ChatConsulta = () => {
             <BotonPrincipal onClick={continuarGuardados} disabled={bloqueado} className="flex-1">
               Sí, continuar con mis datos
             </BotonPrincipal>
-            <button type="button" onClick={() => usarOtrosDatos()} disabled={bloqueado} className={`${claseSecundario} flex-1`}>
-              Usar otros datos
+            <button type="button" onClick={revisarGuardados} disabled={bloqueado} className={`${claseSecundario} flex-1`}>
+              Revisar mis datos
             </button>
           </div>
         )}
 
-        {/* Una pregunta a la vez (o la corrección de una respuesta) */}
-        {preguntando && (
-          <div>
-            <div className="mb-1.5 flex items-center justify-between gap-2">
-              <p id="etiqueta-chat" className="text-xs font-semibold text-navy-800">
-                {editando ? `Corregir: ${def.etiqueta.toLowerCase()}` : def.etiqueta}{" "}
-                <span className="font-normal text-slate-400">· obligatorio</span>
+        {/* La consulta, como respuesta en el chat */}
+        {fase === "consulta" && (
+          <div className="space-y-3">
+            <div>
+              <p id="tipo-chat" className="mb-1.5 text-xs font-semibold text-navy-800">
+                Tipo de consulta <span className="font-normal text-slate-400">· obligatorio</span>
               </p>
-              {editando && !preguntaPendiente.current && (
-                <button type="button" onClick={cancelarEdicion} className="cursor-pointer text-xs font-medium text-slate-500 hover:text-navy-900">
-                  Cancelar
-                </button>
-              )}
-            </div>
-
-            {conOpciones ? (
-              <div role="group" aria-labelledby="etiqueta-chat" className={`grid gap-2 ${def.opciones!.length > 3 ? "sm:grid-cols-2" : "grid-cols-3"}`}>
-                {def.opciones!.map((o) => (
-                  <button key={o} type="button" disabled={bloqueado} onClick={() => responder(o)} className={claseOpcion}>
-                    {o}
+              <div role="radiogroup" aria-labelledby="tipo-chat" className="grid grid-cols-3 gap-2">
+                {TIPOS.map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={tipo === t.id}
+                    disabled={ocupado}
+                    onClick={() => {
+                      setTipo(t.id);
+                      if (error === FALTA_TIPO) setError(null);
+                    }}
+                    className={`${claseOpcion(tipo === t.id)} text-center`}
+                  >
+                    {t.texto}
                   </button>
                 ))}
               </div>
-            ) : (
-              <form
-                noValidate
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  responder(entrada);
-                }}
-              >
-                <div className="flex gap-2">
-                  <input
-                    id="campo-chat"
-                    key={actual}
-                    ref={(el) => {
-                      campoRef.current = el;
-                    }}
-                    type={def.tipo ?? "text"}
-                    inputMode={def.inputMode}
-                    autoComplete={def.autoComplete}
-                    autoCapitalize={actual === "correo" ? "none" : "sentences"}
-                    spellCheck={actual !== "correo"}
-                    enterKeyHint="send"
-                    aria-labelledby="etiqueta-chat"
-                    aria-required
-                    value={entrada}
-                    onChange={(e) => {
-                      setEntrada(e.target.value);
-                      if (error) setError(null);
-                      if (sugerencia) {
-                        setSugerencia(null);
-                        sugerenciaVista.current = false;
-                      }
-                    }}
-                    placeholder={def.placeholder}
-                    disabled={bloqueado}
-                    aria-invalid={!!error}
-                    aria-describedby={error ? "error-chat" : undefined}
-                    className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-4 py-3 text-base text-navy-900 outline-none transition placeholder:text-slate-400 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15 disabled:bg-slate-50 aria-invalid:border-rose-400 sm:text-sm"
-                  />
-                  <button
-                    type="submit"
-                    disabled={bloqueado}
-                    aria-label={editando ? "Guardar corrección" : "Enviar respuesta"}
-                    className="flex w-12 shrink-0 cursor-pointer items-center justify-center rounded-xl bg-brand-600 text-white transition hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 disabled:cursor-not-allowed disabled:bg-slate-300"
-                  >
-                    {ocupado ? <LoaderCircle size={18} className="animate-spin" /> : <SendHorizontal size={18} />}
-                  </button>
-                </div>
+            </div>
 
-                {sugerencia && (
-                  <div className="mt-2 flex flex-wrap items-center gap-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
-                    ¿Quiso decir <span className="font-semibold">{sugerencia}</span>?
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setEntrada(sugerencia);
-                        setSugerencia(null);
-                        campoRef.current?.focus();
-                      }}
-                      className="cursor-pointer rounded-md bg-white px-2 py-0.5 text-xs font-semibold text-amber-900 ring-1 ring-amber-200 hover:bg-amber-100"
-                    >
-                      Sí, corregir
-                    </button>
-                    <button type="button" onClick={() => responder(entrada)} className="cursor-pointer text-xs font-medium underline">
-                      No, está bien así
-                    </button>
-                  </div>
-                )}
-
-                {def.sugerencias && !entrada && (
-                  <div className="mt-2.5 flex flex-wrap gap-1.5">
-                    {def.sugerencias.map((s) => (
-                      <button
-                        key={s}
-                        type="button"
-                        disabled={bloqueado}
-                        onClick={() => responder(s)}
-                        className="cursor-pointer rounded-full border border-slate-200 px-3 py-1 text-xs font-medium text-navy-800 transition hover:border-brand-500 hover:bg-brand-50 hover:text-brand-700 disabled:opacity-50"
-                      >
-                        {s}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </form>
-            )}
-          </div>
-        )}
-
-        {/* La consulta */}
-        {fase === "consulta" && !editando && (
-          <div className="space-y-3">
             <div>
               <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-x-3">
                 <label htmlFor="consulta-chat" className="text-xs font-semibold text-navy-800">
@@ -871,14 +1008,12 @@ export const ChatConsulta = () => {
               </div>
               <textarea
                 id="consulta-chat"
-                ref={(el) => {
-                  campoRef.current = el;
-                }}
-                rows={4}
+                ref={consultaRef}
+                rows={3}
                 value={entrada}
                 onChange={(e) => {
                   setEntrada(e.target.value);
-                  if (error) setError(null);
+                  if (error && error !== FALTA_TIPO) setError(null);
                 }}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
@@ -886,13 +1021,13 @@ export const ChatConsulta = () => {
                     enviarConsulta();
                   }
                 }}
-                placeholder="Ej.: Somos una PYME de servicios y en marzo recibimos una notificación del SRI por diferencias en el IVA de 2025. ¿Qué debemos revisar y cómo respondemos?"
+                placeholder="Escriba aquí su consulta. Ej.: Somos una PYME de servicios y en marzo recibimos una notificación del SRI por diferencias en el IVA de 2025. ¿Qué debemos revisar y cómo respondemos?"
                 disabled={ocupado}
                 maxLength={MAX_CONSULTA}
                 aria-required
-                aria-invalid={!!error}
+                aria-invalid={!!error && error !== FALTA_TIPO}
                 aria-describedby={error ? "error-chat" : "ayuda-consulta"}
-                className="block max-h-56 min-h-28 w-full resize-y rounded-xl border border-slate-200 bg-white px-4 py-3 text-base leading-relaxed text-navy-900 outline-none transition [field-sizing:content] placeholder:text-slate-400 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15 disabled:bg-slate-50 sm:text-sm"
+                className="block max-h-56 min-h-24 w-full resize-y rounded-xl border border-slate-200 bg-white px-4 py-3 text-base leading-relaxed text-navy-900 outline-none transition [field-sizing:content] placeholder:text-slate-400 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15 disabled:bg-slate-50 sm:text-sm"
               />
             </div>
 

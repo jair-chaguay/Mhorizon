@@ -3,6 +3,7 @@ export type ViewClienteID =
   | 'biblioteca-view' 
   | 'historial-view' 
   | 'informativos-view' 
+  | 'consultas-view'
   | 'ajustes-view';
 
 export interface DocumentoCliente {
