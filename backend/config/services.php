@@ -35,4 +35,11 @@ return [
         ],
     ],
 
+    'payphone' => [
+        'token' => env('PAYPHONE_TOKEN'),
+        'store_id' => env('PAYPHONE_STORE_ID'),
+        'precio_centavos' => (int) env('MEMBRESIA_PRECIO_CENTAVOS', 11000),
+        'iva'=> (int) env('MEMBRESIA_IVA', 15),
+    ]
+
 ];

@@ -26,6 +26,7 @@ use App\Http\Controllers\Api\ImapController;
 use App\Http\Controllers\Api\CampaignController;
 use App\Http\Controllers\Api\RemitenteController;
 use App\Http\Controllers\Api\ConsultaTributariaAdminController;
+use App\Http\Controllers\Api\PagoMembresiaController;
 
 
 Route::get('/track/open', [TrackingController::class, 'trackOpen']);
@@ -186,7 +187,10 @@ Route::post('/correo-informativo', [CorreoInformativoController::class, 'store']
 Route::get('/correo-informativo', [CorreoInformativoController::class, 'index']);
 
 Route::post('/membresia/solicitar', [MembresiaController::class, 'solicitar']);
-
+Route::middleware('throttle:10,1')->group(function () {
+    Route::post('/membresia/pago/iniciar', [PagoMembresiaController::class, 'iniciar']);
+    Route::post('/membresia/pago/confirmar', [PagoMembresiaController::class, 'confirmar']);
+});
 Route::post('/contacto', [ContactoController::class, 'store']);
 
 

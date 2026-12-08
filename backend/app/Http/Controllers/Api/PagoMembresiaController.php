@@ -1,0 +1,128 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Mail\PagoMembresiaMail;
+use App\Models\PagoMembresia;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
+
+class PagoMembresiaController extends Controller
+{
+    private const URL_CONFIRMAR = 'https://paymentbox.payphonetodoesposible.com/api/confirm';
+
+    public function iniciar(Request $request)
+    {
+        $data = $request->validate([
+            'nombre'   => 'required|string|max:255',
+            'empresa'  => 'required|string|max:255',
+            'correo'   => 'required|email|max:255',
+            'telefono' => 'required|string|max:50',
+            'ciudad'   => 'required|string|max:100',
+            'perfil'   => 'required|string|max:100',
+            'mensaje'  => 'nullable|string|max:2000',
+        ]);
+
+        $base = (int) config('services.payphone.precio_centavos');
+        $iva  = (int) round($base * config('services.payphone.iva') / 100);
+
+        $pago = PagoMembresia::create($data + [
+            'client_transaction_id' => 'MEM-' . now()->format('ymdHis') . '-' . Str::upper(Str::random(6)),
+            'monto_base'            => $base,
+            'iva'                   => $iva,
+            'monto'                 => $base + $iva,
+            'estado'                => 'pendiente',
+        ]);
+
+        return response()->json([
+            'token'               => config('services.payphone.token'),
+            'storeId'             => config('services.payphone.store_id'),
+            'clientTransactionId' => $pago->client_transaction_id,
+            'amount'              => $pago->monto,
+            'amountWithTax'       => $pago->monto_base,
+            'tax'                 => $pago->iva,
+            'currency'            => 'USD',
+            'reference'           => 'Membresía MHORIZON - primer mes',
+            'iva'                 => (int) config('services.payphone.iva'),
+        ]);
+    }
+
+    public function confirmar(Request $request)
+    {
+        $data = $request->validate([
+            'id' => 'required|integer',
+            'clientTransactionId' => 'required|string|max:50',
+        ]);
+
+        $pago = PagoMembresia::where('client_transaction_id', $data['clientTransactionId'])->first();
+        if(!pago){
+            return response()->json(['estado'=>'error', 'mensaje'=> 'No encontramos este pago.'], 404);
+        }
+        
+        if($pago->estado !== 'pendiente') {
+            return response()->json($this->resultado($pago));
+        }
+
+        $respuesta = Http::withToken(config('services.payphone.token'))
+            ->acceptJson()
+            ->timeout(30)
+            ->post(self::URL_CONFIRMAR, [
+                'id' => (int) $data['id'],
+                'clientTxId' => $pago->client_transaction_id,
+            ]);
+
+        if ($respuesta->failed()){
+            Log::warning('PayPhone confirm falló', ['pago' => $pago->id, 'body' => $respuesta->body()]);
+            $pago->update(['estado' => 'error', 'respuesta_payphone' => $respuesta->json() ?? ['raw' => $respuesta->body()]]);
+            return response()->json(['estado' => 'error', 'mensaje' => 'No pudimos verificar el pago con PayPhone.'], 502);
+        }
+
+        $r = $respuesta->json();
+        $aprobadoEnPayPhone = (int) ($r['statusCode'] ?? 0) === 3;
+        $montoCorrecto = (int) ($r['amount'] ?? -1) === (int) $pago->monto
+            && ($r['clientTransactionId'] ?? null) === $pago->client_transaction_id;
+
+        $estado = match (true) {
+            $aprobadoEnPayPhone && $montoCorrecto => 'aprobado',
+            $aprobadoEnPayPhone                   => 'revisar',   // pagó, pero algo no cuadra: lo revisa el equipo
+            (int) ($r['statusCode'] ?? 0) === 2   => 'cancelado',
+            default                               => 'rechazado',
+        };
+
+        $pago->update([
+            'estado'                  => $estado,
+            'payphone_transaction_id' => $r['transactionId'] ?? $data['id'],
+            'codigo_autorizacion'     => $r['authorizationCode'] ?? null,
+            'tarjeta'                 => $r['cardBrand'] ?? null,
+            'ultimos_digitos'         => $r['lastDigits'] ?? null,
+            'respuesta_payphone'      => $r,
+            'pagado_at'               => $aprobadoEnPayPhone ? now() : null,
+        ]);
+
+        if ($aprobadoEnPayPhone) {
+            try {
+                Mail::to('consultores@mhorizon.com.ec')->send(new PagoMembresiaMail($pago, false));
+                Mail::to($pago->correo)->send(new PagoMembresiaMail($pago, true));
+            } catch (\Throwable $e) {
+                // El pago ya quedó registrado; un correo fallido no debe mostrar error al cliente
+                Log::error('No se pudieron enviar los correos del pago de membresía', ['pago' => $pago->id, 'error' => $e->getMessage()]);
+            }
+        }
+
+        return response()->json($this->resultado($pago));
+    }
+
+    private function resultado(PagoMembresia $pago): array
+    {
+        return [
+            'estado'      => $pago->estado,
+            'monto'       => $pago->montoTexto(),
+            'autorizacion'=> $pago->codigo_autorizacion,
+            'referencia'  => $pago->client_transaction_id,
+        ];
+    }
+}
