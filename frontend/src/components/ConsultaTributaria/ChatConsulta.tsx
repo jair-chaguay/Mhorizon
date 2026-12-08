@@ -1067,7 +1067,7 @@ export const ChatConsulta = () => {
                     enviarConsulta();
                   }
                 }}
-                placeholder="Escriba aquí su consulta. Ej.: Somos una PYME de servicios y en marzo recibimos una notificación del SRI por diferencias en el IVA de 2025. ¿Qué debemos revisar y cómo respondemos?"
+                placeholder="Escriba aquí su consulta: qué pasó, fechas, montos y qué necesita decidir."
                 disabled={ocupado}
                 maxLength={MAX_CONSULTA}
                 aria-required

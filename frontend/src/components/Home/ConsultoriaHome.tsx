@@ -12,8 +12,8 @@ const PASOS = [
     { icono: FileText, titulo: "Reciba su informe", texto: "Respuesta escrita en su correo, en PDF." },
 ]
 
-// Ilustración del servicio: un chat de ejemplo que se arma al aparecer la sección
-const ChatEjemplo = () => (
+// Ilustración del servicio: una conversación que se arma al aparecer la sección
+const ChatMuestra = () => (
     <div className="mh-demo reveal-element delay-200 relative">
         <div aria-hidden className="absolute -inset-6 rounded-[2rem] bg-orange-500/10 blur-2xl" />
         <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-white shadow-2xl shadow-black/30">
@@ -26,7 +26,6 @@ const ChatEjemplo = () => (
                     <p className="text-sm font-semibold text-blue-200">Asistente MHORIZON</p>
                     <p className="text-xs text-slate-500">Consultoría tributaria y contable</p>
                 </div>
-                <span className="ml-auto rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-500">Ejemplo</span>
             </div>
 
             <div aria-hidden className="space-y-3 bg-slate-50 px-4 py-5 text-[0.84rem] leading-relaxed">
@@ -87,7 +86,7 @@ export const ConsultoriaHome = () => (
                     <span className="h-1.5 w-1.5 rounded-full bg-orange-500" /> Nuevo servicio
                 </span>
                 <h2 id="titulo-consultoria" className="mt-4 text-[2rem] font-extrabold uppercase leading-[1.08] tracking-tight text-white sm:text-[2.5rem] md:text-[2.8rem]">
-                    Consultoría tributaria y contable <span className="text-orange-500">resuelta por especialistas</span>
+                    Consultoría tributaria y contable resuelta por especialistas
                 </h2>
                 <p className="mt-5 max-w-xl text-[1.08rem] font-light leading-relaxed text-white/75">
                     Envíe su caso desde nuestro chat, adjunte sus documentos y reciba en su correo una respuesta escrita, con informe en
@@ -95,16 +94,15 @@ export const ConsultoriaHome = () => (
                 </p>
 
                 <ol className="mt-8 grid gap-3 sm:grid-cols-3">
-                    {PASOS.map(({ icono: Icono, titulo, texto }, i) => (
-                        <li key={titulo} className="rounded-xl border border-white/10 bg-white/[0.04] p-4">
-                            <div className="flex items-center gap-2">
-                                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-orange-500/15 text-orange-500">
-                                    <Icono size={17} />
-                                </span>
-                                <span className="text-xs font-bold text-white/40">0{i + 1}</span>
+                    {PASOS.map(({ icono: Icono, titulo, texto }) => (
+                        <li key={titulo} className="flex items-start gap-3 rounded-xl border border-white/10 bg-white/[0.04] p-4 sm:block">
+                            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-orange-500/15 text-orange-500">
+                                <Icono size={17} />
+                            </span>
+                            <div>
+                                <p className="text-sm font-semibold text-white sm:mt-3">{titulo}</p>
+                                <p className="mt-0.5 text-[0.8rem] leading-snug text-white/60">{texto}</p>
                             </div>
-                            <p className="mt-3 text-sm font-semibold text-white">{titulo}</p>
-                            <p className="mt-0.5 text-[0.8rem] leading-snug text-white/60">{texto}</p>
                         </li>
                     ))}
                 </ol>
@@ -134,7 +132,7 @@ export const ConsultoriaHome = () => (
                 </div>
             </div>
 
-            <ChatEjemplo />
+            <ChatMuestra />
         </div>
     </ScrollReveal>
 )

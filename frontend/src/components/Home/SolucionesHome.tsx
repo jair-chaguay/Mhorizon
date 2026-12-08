@@ -108,14 +108,13 @@ export const SolucionesHome = () => {
   const actual = SERVICIOS[activo]
 
   return (
-    <section className="overflow-hidden border-b border-gray-200 bg-gray-800 py-20 md:py-24" aria-labelledby="soluciones-home-titulo">
+    <section className="overflow-hidden bg-white py-20 md:py-24" aria-labelledby="soluciones-home-titulo">
       <ScrollReveal className="mx-auto max-w-350 px-5 sm:px-8 md:px-12">
-        <div className="reveal-element mx-auto mb-12 max-w-3xl text-center md:mb-16">
-          <span className="mb-2 block text-[0.85rem] font-bold uppercase tracking-[0.2em] text-orange-500">Soluciones integrales</span>
-          <h2 id="soluciones-home-titulo" className="text-[2rem] font-extrabold leading-tight tracking-tight text-blue-200 sm:text-[2.5rem] md:text-[2.9rem]">
-            ¿Qué necesita resolver su empresa?
+        <div className="reveal-element mb-10 grid gap-4 md:mb-14 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-end lg:gap-8 xl:gap-8">
+          <h2 id="soluciones-home-titulo" className="text-[2rem] font-extrabold uppercase leading-[1.08] tracking-tight text-blue-200 sm:text-[2.5rem] md:text-[2.8rem]">
+            Soluciones integrales
           </h2>
-          <p className="mt-4 text-[1.05rem] font-light leading-relaxed text-blue-200/70 sm:text-[1.1rem]">
+          <p className="max-w-2xl text-[1.05rem] font-light leading-relaxed text-blue-200/70 sm:text-[1.1rem] lg:pb-1.5">
             Combinamos experiencia tributaria, financiera, contable y de control para resolver problemas concretos, reducir riesgos y
             acompañar las decisiones de su empresa.
           </p>
@@ -148,22 +147,19 @@ export const SolucionesHome = () => {
                   className={`group relative flex flex-1 cursor-pointer items-center gap-4 overflow-hidden rounded-2xl border px-5 py-5 text-left transition-all duration-300 xl:px-6 ${
                     sel
                       ? "border-blue-200 bg-blue-200 text-white shadow-xl shadow-blue-200/20"
-                      : "border-slate-200 bg-white text-blue-200 hover:border-blue-200/30 hover:shadow-md"
+                      : "border-transparent bg-gray-800 text-blue-200 hover:border-blue-200/20"
                   }`}
                 >
                   <span className={`absolute inset-y-0 left-0 w-1 transition-colors ${sel ? "bg-orange-500" : "bg-transparent"}`} />
                   <span
                     className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl transition-colors ${
-                      sel ? "bg-white/10 text-orange-500" : "bg-gray-800 text-blue-200 group-hover:text-orange-500"
+                      sel ? "bg-white/10 text-orange-500" : "bg-white text-blue-200 group-hover:text-orange-500"
                     }`}
                   >
                     {s.icono}
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className={`block text-[0.7rem] font-bold tracking-[0.18em] ${sel ? "text-orange-500" : "text-blue-200/40"}`}>
-                      0{i + 1}
-                    </span>
-                    <span className="mt-0.5 block text-[1.02rem] font-bold uppercase leading-snug tracking-tight">{s.titulo}</span>
+                    <span className="block text-[1.02rem] font-bold uppercase leading-snug tracking-tight">{s.titulo}</span>
                     <span className={`mt-1 block text-sm leading-snug ${sel ? "text-white/70" : "text-blue-200/60"}`}>{s.pregunta}</span>
                   </span>
                   <ArrowRight size={18} className={`shrink-0 transition-all ${sel ? "translate-x-0 text-orange-500" : "-translate-x-1 text-blue-200/25"}`} />
@@ -176,7 +172,7 @@ export const SolucionesHome = () => {
             id="panel-servicio"
             role="tabpanel"
             aria-labelledby={`tab-${actual.id}`}
-            className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl shadow-blue-200/5"
+            className="overflow-hidden rounded-2xl border border-slate-200 bg-white"
           >
             <Detalle s={actual} />
           </div>
@@ -215,7 +211,7 @@ export const SolucionesHome = () => {
         </div>
 
         {/* Si no sabe por dónde empezar */}
-        <div className="reveal-element delay-200 mt-8 flex flex-col items-start gap-4 rounded-2xl border border-dashed border-blue-200/20 bg-white/60 px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-7">
+        <div className="reveal-element delay-200 mt-8 flex flex-col items-start gap-4 rounded-2xl bg-gray-800 px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-7">
           <div className="flex items-center gap-4">
             <span className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-full bg-orange-500/15 text-orange-500 sm:flex">
               <MessagesSquare size={20} />

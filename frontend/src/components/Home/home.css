@@ -24,7 +24,7 @@
   .mh-logos-fila { overflow-x: auto; -webkit-mask-image: none; mask-image: none; }
 }
 
-/* Chat de ejemplo de la consultoría: los mensajes entran uno tras otro al aparecer la sección */
+/* Conversación de la consultoría en el home: los mensajes entran uno tras otro al aparecer la sección */
 @keyframes mh-entra {
   from { opacity: 0; transform: translateY(10px) scale(0.98); }
   to { opacity: 1; transform: none; }
@@ -46,13 +46,6 @@
 }
 .mh-servicio-detalle { animation: mh-aparece 0.35s ease-out; }
 
-/* Calculadora: las cifras se insinúan sin mostrar valores inventados */
-@keyframes mh-brillo {
-  0%, 100% { opacity: 0.45; }
-  50% { opacity: 1; }
-}
-.mh-cifra-oculta { animation: mh-brillo 1.8s ease-in-out infinite; }
-
 @media (prefers-reduced-motion: reduce) {
-  .mh-servicio-detalle, .mh-cifra-oculta { animation: none; }
+  .mh-servicio-detalle { animation: none; }
 }
