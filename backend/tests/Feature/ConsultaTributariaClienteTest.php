@@ -99,7 +99,7 @@ class ConsultaTributariaClienteTest extends TestCase
         $this->assertNotContains('otra@otra.com', collect($r->json())->pluck('solicitante.correo'));
     }
 
-    public function test_muestra_quien_la_resolvio_y_la_respuesta_solo_si_se_envio(): void
+    public function test_muestra_quien_la_resolvio_solo_si_se_envio_y_nunca_el_texto_de_la_respuesta(): void
     {
         $especialista = $this->usuario(1, null, 'especialista@mhorizon.com', ['nombre' => 'Ana', 'apellido' => 'Torres', 'cargo' => 'Especialista tributaria']);
         $yo = $this->usuario(2, 1, 'portal@andina.com');
@@ -113,11 +113,11 @@ class ConsultaTributariaClienteTest extends TestCase
         Sanctum::actingAs($yo);
         $lista = collect($this->getJson('/api/mis-consultas')->assertOk()->json())->keyBy('estado');
 
-        $this->assertNull($lista['en_revision']['respuesta']);
+        $this->assertArrayNotHasKey('respuesta', $lista['en_revision']);
         $this->assertNull($lista['en_revision']['resuelta_por']);
         $this->assertFalse($lista['en_revision']['tiene_informe']);
 
-        $this->assertSame('<p>Respuesta final</p>', $lista['respondida']['respuesta']);
+        $this->assertArrayNotHasKey('respuesta', $lista['respondida']);
         $this->assertSame('Ana Torres', $lista['respondida']['resuelta_por']['nombre']);
         $this->assertTrue($lista['respondida']['tiene_informe']);
     }

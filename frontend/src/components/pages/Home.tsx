@@ -1,6 +1,8 @@
-import { Calculadora, Eslogan, Footer, Frase, Header, Hero, InfoRelaci, Leaders, Soluciones } from '../../components'
+import { Eslogan, Footer, Frase, Header, Hero, InfoRelaci, Leaders } from '../../components'
 import { LogosClientes } from '../Home/LogosClientes'
 import { ConsultoriaHome } from '../Home/ConsultoriaHome'
+import { SolucionesHome } from '../Home/SolucionesHome'
+import { CalculadoraHome } from '../Home/CalculadoraHome'
 import { Radar } from '../Radar/Radar'
 import { useState, useEffect } from 'react'
 import { useSearchParams } from 'react-router-dom'
@@ -73,9 +75,9 @@ return (
     <LogosClientes />
     <ConsultoriaHome />
 
-    <Soluciones />
+    <SolucionesHome />
 
-    <Calculadora />
+    <CalculadoraHome />
 
     <Leaders />
     <Radar />

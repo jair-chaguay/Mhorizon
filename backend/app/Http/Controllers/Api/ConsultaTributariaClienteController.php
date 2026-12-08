@@ -103,8 +103,6 @@ class ConsultaTributariaClienteController extends Controller
                 'cargo'   => $c->consultante->cargo,
             ] : null,
             'resuelta_por'   => $resolvio ? ['nombre' => $resolvio, 'cargo' => $c->enviadaPor->cargo] : null,
-            // La respuesta solo se muestra cuando MHORIZON ya la envió (antes es un borrador interno)
-            'respuesta'      => $enviada ? $c->respuesta : null,
             'tiene_informe'  => $enviada && (bool) $c->documento,
             'archivos'       => collect($c->archivos ?? [])
                 ->map(fn ($a, $i) => ['indice' => $i, 'nombre' => $a['nombre'] ?? "Archivo {$i}", 'tamano' => $a['tamano'] ?? null])

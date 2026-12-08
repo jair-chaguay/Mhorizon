@@ -1,7 +1,8 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { Mail, Loader2 } from 'lucide-react'
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import api from '../../api/axios';
 
 interface FormCalculadoraProps {
@@ -40,7 +41,17 @@ export const FormCalculadora = ({ onResultadosUpdate }: FormCalculadoraProps) =>
     const maxGastos = [5752.60, 7396.20, 9039.80, 11505.20, 13970.60, 16436.00];
 
     // Estados principales
-    const [tipoPersona, setTipoPersona] = useState('natural');
+    // Desde el home se llega con ?tipo=natural|juridica: se marca esa opción y se baja al formulario
+    const [searchParams] = useSearchParams();
+    const tipoInicial = searchParams.get('tipo');
+    const formularioRef = useRef<HTMLDivElement>(null);
+    const [tipoPersona, setTipoPersona] = useState(tipoInicial === 'juridica' ? 'juridica' : 'natural');
+    useEffect(() => {
+        if (tipoInicial === 'natural' || tipoInicial === 'juridica') {
+            const t = setTimeout(() => formularioRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 300);
+            return () => clearTimeout(t);
+        }
+    }, [tipoInicial]);
     const [isRimpe, setIsRimpe] = useState(false);
     const [tipoRimpe, setTipoRimpe] = useState('popular'); // Nuevo estado
     const [correo, setCorreo] = useState('');
@@ -172,7 +183,7 @@ export const FormCalculadora = ({ onResultadosUpdate }: FormCalculadoraProps) =>
     const showCreditosInValores = !(tipoPersona === 'juridica' && !isRimpe) && !(tipoPersona === 'natural' && isRimpe && tipoRimpe === 'popular');
 
     return (
-        <div className="p-8 md:p-12 md:py-20">
+        <div ref={formularioRef} className="p-8 md:p-12 md:py-20 scroll-mt-28">
             <div className="mb-10">
                 <h2 className="text-blue-200 font-bold text-[1.8rem] md:text-[2rem] tracking-tight leading-tight">
                     Ingrese sus Parámetros

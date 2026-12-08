@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import axios from "axios";
 import {
+  ArrowLeft,
   ArrowRight,
   CircleAlert,
   CircleCheck,
@@ -72,8 +73,8 @@ const sinMovimiento = () =>
 const ETAPAS = ["Sus datos", "Su consulta", "Enviada"];
 
 const SALUDO =
-  "Hola, soy el asistente de MHORIZON. Para preparar su consultoría necesito algunos datos de usted y de su empresa. " +
-  "Complete los campos y presione «Aceptar datos».";
+  "Hola, soy el asistente de MHORIZON. Para preparar su consultoría necesito algunos datos en dos pasos cortos: " +
+  "primero su contacto y luego su empresa.";
 
 const PREGUNTA_CONSULTA =
   "¿Cuál es su consulta? Elija si es tributaria, contable o ambas y cuéntenos con el mayor detalle posible: qué pasó, fechas, montos y qué necesita decidir. " +
@@ -91,8 +92,14 @@ const ETIQUETA_CORTA: Record<Campo, string> = {
   ingresos: "Ingresos",
 };
 
-// Campos que ocupan las dos columnas del formulario
-const ANCHO_COMPLETO: Campo[] = ["nombres", "actividad_economica", "ingresos"];
+// El formulario va en dos partes para que cada una se vea completa sin bajar
+const PARTES: { titulo: string; campos: Campo[] }[] = [
+  { titulo: "Sus datos de contacto", campos: ["nombres", "correo", "telefono"] },
+  { titulo: "Datos de su empresa", campos: ["empresa", "cargo", "actividad_economica", "ingresos"] },
+];
+// Campos que ocupan las dos columnas
+const ANCHO_COMPLETO: Campo[] = ["nombres", "correo", "telefono", "actividad_economica", "ingresos"];
+const DEF = (c: Campo) => CAMPOS.find((x) => x.campo === c)!;
 
 const textoTipo = (t: Tipo) => (t === "tributaria_contable" ? "Tributaria y contable" : t === "tributaria" ? "Tributaria" : "Contable");
 const textoPrueba = (r: Estado, nombre: string) =>
@@ -143,38 +150,40 @@ const claseOpcion = (activa: boolean) =>
 // ------------------------------------------------------------------ Formulario de datos dentro del chat
 
 type PropsFormulario = {
+  parte: 0 | 1;
   valores: Datos;
   errores: Errores;
   aviso: string | null;
   sugerencia: string | null;
   ocupado: boolean;
-  corrigiendo: boolean;
   onCambio: (campo: Campo, valor: string) => void;
   onSalir: (campo: Campo) => void;
   onAceptar: () => void;
+  onAtras?: () => void;
   onCancelar?: () => void;
   onSugerencia: (usar: boolean) => void;
 };
 
 const FormularioDatos = ({
+  parte,
   valores,
   errores,
   aviso,
   sugerencia,
   ocupado,
-  corrigiendo,
   onCambio,
   onSalir,
   onAceptar,
+  onAtras,
   onCancelar,
   onSugerencia,
 }: PropsFormulario) => {
-  const completos = CAMPOS.filter((c) => !errorDe(c, valores[c.campo])).length;
+  const { titulo, campos } = PARTES[parte];
 
   return (
     <form
       noValidate
-      aria-label="Sus datos para la consultoría"
+      aria-label={titulo}
       onSubmit={(e) => {
         e.preventDefault();
         onAceptar();
@@ -182,22 +191,25 @@ const FormularioDatos = ({
       className="w-full overflow-hidden rounded-2xl rounded-tl-md border border-slate-200 bg-white shadow-[0_6px_24px_-12px_rgba(23,30,39,0.25)]"
     >
       <div className="flex items-center justify-between gap-3 border-b border-slate-100 bg-slate-50/80 px-4 py-2.5">
-        <p className="text-xs font-semibold text-navy-900">
-          {corrigiendo ? "Corrija sus datos" : "Sus datos"}
-          <span className="font-normal text-slate-500"> · todos los campos son obligatorios</span>
-        </p>
-        <span className="shrink-0 rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold text-navy-800 ring-1 ring-slate-200">
-          {completos}/{CAMPOS.length}
-        </span>
+        <div className="min-w-0">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-brand-700">Paso {parte + 1} de 2</p>
+          <p className="truncate text-sm font-semibold text-navy-900">{titulo}</p>
+        </div>
+        <ol aria-hidden className="flex shrink-0 items-center gap-1.5">
+          {PARTES.map((_, i) => (
+            <li key={i} className={`h-1.5 rounded-full transition-all ${i === parte ? "w-6 bg-brand-600" : i < parte ? "w-3 bg-brand-600/50" : "w-3 bg-slate-200"}`} />
+          ))}
+        </ol>
       </div>
 
-      <div className="grid grid-cols-1 gap-x-3 gap-y-3.5 px-4 py-4 sm:grid-cols-2">
-        {CAMPOS.map((c) => {
+      <div className="grid grid-cols-2 gap-x-3 gap-y-3 px-4 py-3.5">
+        {campos.map((campo) => {
+          const c = DEF(campo);
           const id = `dato-${c.campo}`;
           const err = errores[c.campo];
           const ok = !err && !!valores[c.campo] && !errorDe(c, valores[c.campo]);
           return (
-            <div key={c.campo} className={ANCHO_COMPLETO.includes(c.campo) ? "sm:col-span-2" : ""}>
+            <div key={c.campo} className={ANCHO_COMPLETO.includes(c.campo) ? "col-span-2" : "col-span-2 min-[420px]:col-span-1"}>
               <label htmlFor={c.opciones ? undefined : id} id={`${id}-etiqueta`} className="mb-1 flex items-center gap-1 text-xs font-semibold text-navy-800">
                 {c.etiqueta}
                 <span className="text-brand-600" aria-hidden>
@@ -217,7 +229,7 @@ const FormularioDatos = ({
                       aria-checked={valores[c.campo] === o}
                       disabled={ocupado}
                       onClick={() => onCambio(c.campo, o)}
-                      className={`${claseOpcion(valores[c.campo] === o)} ${err ? "border-rose-300" : ""}`}
+                      className={`${claseOpcion(valores[c.campo] === o)} !py-2 text-[13px] ${err ? "border-rose-300" : ""}`}
                     >
                       {o}
                     </button>
@@ -242,12 +254,12 @@ const FormularioDatos = ({
                     aria-describedby={err ? `${id}-error` : undefined}
                     onChange={(e) => onCambio(c.campo, e.target.value)}
                     onBlur={() => onSalir(c.campo)}
-                    className="block w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-base text-navy-900 outline-none transition placeholder:text-slate-400 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15 disabled:bg-slate-50 aria-invalid:border-rose-400 aria-invalid:bg-rose-50/40 sm:text-sm"
+                    className="block w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-base text-navy-900 outline-none transition placeholder:text-slate-400 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15 disabled:bg-slate-50 aria-invalid:border-rose-400 aria-invalid:bg-rose-50/40 sm:text-sm"
                   />
                   {c.sugerencias && (
                     <datalist id={`${id}-lista`}>
-                      {c.sugerencias.map((s) => (
-                        <option key={s} value={s} />
+                      {c.sugerencias.map((sug) => (
+                        <option key={sug} value={sug} />
                       ))}
                     </datalist>
                   )}
@@ -288,25 +300,35 @@ const FormularioDatos = ({
             {aviso}
           </p>
         )}
-        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <p className="flex items-start gap-1.5 text-[11px] leading-snug text-slate-400">
+        <div className="flex items-center justify-between gap-2">
+          <p className="hidden items-start gap-1.5 text-[11px] leading-snug text-slate-400 sm:flex">
             <Lock size={12} className="mt-px shrink-0" />
-            Sus datos solo los usa MHORIZON para atender su consulta.
+            Todos los campos son obligatorios.
           </p>
-          <div className="flex gap-2">
-            {onCancelar && (
-              <button type="button" onClick={onCancelar} disabled={ocupado} className={`${claseSecundario} flex-1 sm:flex-none`}>
-                Cancelar
+          <div className="flex flex-1 justify-end gap-2 sm:flex-none">
+            {onAtras ? (
+              <button type="button" onClick={onAtras} disabled={ocupado} className={`${claseSecundario} !px-4`}>
+                <ArrowLeft size={16} /> Atrás
               </button>
+            ) : (
+              onCancelar && (
+                <button type="button" onClick={onCancelar} disabled={ocupado} className={`${claseSecundario} !px-4`}>
+                  Cancelar
+                </button>
+              )
             )}
             <BotonPrincipal type="submit" disabled={ocupado} className="flex-1 sm:flex-none">
               {ocupado ? (
                 <>
                   <LoaderCircle size={16} className="animate-spin" /> Revisando…
                 </>
+              ) : parte === 0 ? (
+                <>
+                  Continuar <ArrowRight size={16} />
+                </>
               ) : (
                 <>
-                  Aceptar datos <ArrowRight size={16} />
+                  Aceptar datos <CircleCheck size={16} />
                 </>
               )}
             </BotonPrincipal>
@@ -339,6 +361,9 @@ export const ChatConsulta = () => {
   const [fase, setFase] = useState<Fase>(guardados.current ? "retorno" : "datos");
   const [datos, setDatos] = useState<Datos>(VACIO);
   const [borrador, setBorrador] = useState<Datos>(VACIO);
+  const [parte, setParte] = useState<0 | 1>(0);
+  // Resultado de revisar la prueba al terminar el paso 1 (se anuncia al aceptar el paso 2)
+  const estadoPrueba = useRef<Estado | null>(null);
   const [errores, setErrores] = useState<Errores>({});
   const [aviso, setAviso] = useState<string | null>(null);
   const [sugerencia, setSugerencia] = useState<string | null>(null);
@@ -373,12 +398,14 @@ export const ChatConsulta = () => {
     if (ultimo?.de === "formulario") {
       const f = el.querySelector<HTMLElement>(`[data-mensaje="${ultimo.id}"]`);
       if (f) {
-        el.scrollTo({ top: Math.max(0, f.offsetTop - el.offsetTop - 64), behavior: comportamiento });
+        // Muestra el formulario desde su inicio; si cabe completo, también se ve el botón sin bajar
+        const arriba = el.scrollTop + f.getBoundingClientRect().top - el.getBoundingClientRect().top - 12;
+        el.scrollTo({ top: Math.max(0, arriba), behavior: comportamiento });
         return;
       }
     }
     el.scrollTo({ top: el.scrollHeight, behavior: comportamiento });
-  }, [mensajes, escribiendo, ultimo]);
+  }, [mensajes, escribiendo, ultimo, parte]);
 
   // Lleva el foco a la consulta cuando el asistente la pide (no al cargar, para no abrir el teclado del celular)
   useEffect(() => {
@@ -421,6 +448,7 @@ export const ChatConsulta = () => {
     interactuo.current = true;
     setMensajes((prev) => prev.filter((m) => m.de !== "formulario"));
     setBorrador(inicial);
+    setParte(0);
     setErrores(erroresIniciales);
     setAviso(avisoInicial);
     setSugerencia(null);
@@ -453,83 +481,100 @@ export const ChatConsulta = () => {
     setErrores((e) => ({ ...e, [campo]: err ?? undefined }));
   };
 
+  // Valida los campos de una parte; marca los que faltan y devuelve false si hay alguno
+  const validarParte = (d: Datos, n: 0 | 1): boolean => {
+    const nuevos: Errores = {};
+    PARTES[n].campos.forEach((campo) => {
+      const err = errorDe(DEF(campo), d[campo]);
+      if (err) nuevos[campo] = err;
+    });
+    const faltan = Object.keys(nuevos).length;
+    if (!faltan) return true;
+    setErrores(nuevos);
+    setAviso(faltan === 1 ? "Debe completar el campo marcado para continuar." : `Debe completar los ${faltan} campos marcados para continuar.`);
+    const primero = PARTES[n].campos.find((c) => nuevos[c])!;
+    document.getElementById(`dato-${primero}`)?.focus();
+    return false;
+  };
+
+  const enfocar = (campo: Campo) => setTimeout(() => document.getElementById(`dato-${campo}`)?.focus({ preventScroll: true }), 30);
+
   const aceptarDatos = async (ignorarSugerencia = false) => {
     interactuo.current = true;
     if (bloqueado) return;
     const d = limpiar(borrador);
     setBorrador(d);
+    if (!validarParte(d, parte)) return;
 
-    const nuevos: Errores = {};
-    CAMPOS.forEach((c) => {
-      const err = errorDe(c, d[c.campo]);
-      if (err) nuevos[c.campo] = err;
-    });
-    const faltan = Object.keys(nuevos).length;
-    if (faltan) {
-      setErrores(nuevos);
-      setAviso(
-        faltan === 1
-          ? "Debe completar el campo marcado para continuar."
-          : `Debe completar los ${faltan} campos marcados para continuar.`,
-      );
-      const primero = CAMPOS.find((c) => nuevos[c.campo])!;
-      document.getElementById(`dato-${primero.campo}`)?.focus();
+    // ---- Paso 1: contacto. Aquí ya se sabe si la persona puede usar la prueba.
+    if (parte === 0) {
+      // Aviso amable para dominios mal escritos; si insiste, se acepta tal cual
+      if (!ignorarSugerencia && !sugerenciaVista.current) {
+        const s = sugerirCorreo(d.correo);
+        if (s) {
+          sugerenciaVista.current = true;
+          setSugerencia(s);
+          return;
+        }
+      }
+      setErrores({});
+      setAviso(null);
+      setSugerencia(null);
+      setOcupado(true);
+      try {
+        const r = await verificar(d);
+        if (r?.estado === "conflicto") {
+          setErrores({
+            correo: `${r.message ?? "Este celular ya está registrado con otro correo."} Escriba ese correo o corrija su celular.`,
+            telefono: "Este celular ya tiene una prueba registrada.",
+          });
+          document.getElementById("dato-correo")?.focus();
+          return;
+        }
+        if (r?.estado === "agotada" || r?.estado === "vencida") {
+          setDatos(d);
+          setMensajes((prev) => [...prev.filter((m) => m.de !== "formulario"), { id: nuevoId(), de: "usuario", texto: `${d.nombres}\n${d.correo} · ${d.telefono}` }]);
+          return mostrarLimite(d.correo, r.estado, r.vence);
+        }
+        estadoPrueba.current = r;
+        setParte(1);
+        enfocar("empresa");
+      } finally {
+        setOcupado(false);
+      }
       return;
     }
 
-    // Aviso amable para dominios mal escritos; si insiste, se acepta tal cual
-    if (!ignorarSugerencia && !sugerenciaVista.current) {
-      const s = sugerirCorreo(d.correo);
-      if (s) {
-        sugerenciaVista.current = true;
-        setSugerencia(s);
-        return;
-      }
-    }
-
+    // ---- Paso 2: empresa. Los datos quedan aceptados y el formulario se convierte en el resumen.
     setErrores({});
     setAviso(null);
-    setSugerencia(null);
-    setOcupado(true);
+    const r = estadoPrueba.current;
+    setDatos(d);
+    setMensajes((prev) => [...prev.filter((m) => m.de !== "formulario" && m.de !== "datos"), { id: nuevoId(), de: "datos", datos: d }]);
+    if (r) setPrueba({ restantes: r.restantes, limite: r.limite, vence: r.vence });
 
-    try {
-      const r = await verificar(d);
-
-      // El celular ya está registrado con otro correo: se corrige en el mismo formulario
-      if (r?.estado === "conflicto") {
-        setErrores({
-          correo: `${r.message ?? "Este celular ya está registrado con otro correo."} Escriba ese correo o corrija su celular.`,
-          telefono: "Este celular ya tiene una prueba registrada.",
-        });
-        document.getElementById("dato-correo")?.focus();
-        return;
-      }
-
-      // Los datos quedan aceptados: el formulario se convierte en el resumen
-      setDatos(d);
-      setMensajes((prev) => [...prev.filter((m) => m.de !== "formulario" && m.de !== "datos"), { id: nuevoId(), de: "datos", datos: d }]);
-
-      if (r?.estado === "agotada" || r?.estado === "vencida") return mostrarLimite(d.correo, r.estado, r.vence);
-      if (r) setPrueba({ restantes: r.restantes, limite: r.limite, vence: r.vence });
-
-      setFase("espera");
-      if (datosAceptados.current) {
-        await decir("Listo, actualicé sus datos. Puede continuar con su consulta.");
-      } else {
-        datosAceptados.current = true;
-        if (r) await decir(textoPrueba(r, primerNombre(d.nombres)));
-        await decir(PREGUNTA_CONSULTA);
-      }
-      setFase("consulta");
-    } finally {
-      setOcupado(false);
+    setFase("espera");
+    if (datosAceptados.current) {
+      await decir("Listo, actualicé sus datos. Puede continuar con su consulta.");
+    } else {
+      datosAceptados.current = true;
+      if (r) await decir(textoPrueba(r, primerNombre(d.nombres)));
+      await decir(PREGUNTA_CONSULTA);
     }
+    setFase("consulta");
+  };
+
+  const volverParte1 = () => {
+    setErrores({});
+    setAviso(null);
+    setParte(0);
+    enfocar("nombres");
   };
 
   const editarDatos = () => {
     if (bloqueado) return;
     setError(null);
-    abrirFormulario(datos, "Claro. Corrija lo que necesite y presione «Aceptar datos».");
+    abrirFormulario(datos, "Claro. Corrija lo que necesite; son los mismos dos pasos.");
   };
 
   const cancelarEdicion = () => {
@@ -573,7 +618,7 @@ export const ChatConsulta = () => {
     const d = guardados.current ?? VACIO;
     guardados.current = null;
     agregar({ id: nuevoId(), de: "usuario", texto: "Revisar mis datos" });
-    abrirFormulario(d, "Claro. Revise sus datos, corrija lo que haga falta y presione «Aceptar datos».");
+    abrirFormulario(d, "Claro. Revise sus datos y corrija lo que haga falta; son dos pasos cortos.");
   };
 
   // ---------------------------------------------------------------- Archivos
@@ -675,7 +720,7 @@ export const ChatConsulta = () => {
 
   // ---------------------------------------------------------------- Progreso
 
-  const completos = CAMPOS.filter((c) => !errorDe(c, borrador[c.campo])).length;
+  const completos = parte === 1 ? 3 + PARTES[1].campos.filter((c) => !errorDe(DEF(c), borrador[c])).length : PARTES[0].campos.filter((c) => !errorDe(DEF(c), borrador[c])).length;
   const etapa = fase === "fin" ? 2 : datosAceptados.current && fase !== "datos" ? 1 : 0;
   const avance = fase === "fin" ? 100 : etapa === 1 ? 70 : Math.round((completos / CAMPOS.length) * 56) + 4;
   const largo = entrada.trim().length;
@@ -743,7 +788,7 @@ export const ChatConsulta = () => {
         role="log"
         aria-live="polite"
         aria-label="Conversación con el asistente"
-        className="relative h-[min(64vh,580px)] min-h-[360px] space-y-3 overflow-y-auto bg-slate-50/70 px-3 py-5 sm:px-5"
+        className="relative h-[min(68vh,600px)] min-h-[380px] space-y-3 overflow-y-auto bg-slate-50/70 px-3 py-5 sm:px-5"
       >
         {mensajes.map((m, i) => {
           const anterior = mensajes[i - 1];
@@ -761,15 +806,16 @@ export const ChatConsulta = () => {
               <div key={m.id} data-mensaje={m.id} className="flex gap-2.5 animate-[aparecer_.3s_ease-out]">
                 <div className="w-8 shrink-0 max-sm:hidden" />
                 <FormularioDatos
+                  parte={parte}
                   valores={borrador}
                   errores={errores}
                   aviso={aviso}
                   sugerencia={sugerencia}
                   ocupado={bloqueado}
-                  corrigiendo={datosAceptados.current}
                   onCambio={cambiarCampo}
                   onSalir={salirCampo}
                   onAceptar={() => aceptarDatos()}
+                  onAtras={parte === 1 ? volverParte1 : undefined}
                   onCancelar={datosAceptados.current ? cancelarEdicion : undefined}
                   onSugerencia={(usar) => {
                     if (usar && sugerencia) {

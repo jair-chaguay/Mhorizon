@@ -56,6 +56,8 @@ interface EditorProps {
   placeholder?: string;
   /** Alto mínimo del área de escritura, en px */
   alto?: number;
+  /** Alto de otra barra fija que haya arriba del área que hace scroll: la barra del editor se queda justo debajo */
+  barraArriba?: number;
 }
 
 const URL_API = 'https://api.mhorizon.com.ec';
@@ -226,15 +228,31 @@ const BarraHerramientas = ({
   pantallaCompleta,
   setPantallaCompleta,
   onEnlace,
+  arriba,
 }: {
   editor: Editor;
   imagenes: boolean;
   pantallaCompleta: boolean;
   setPantallaCompleta: (v: boolean) => void;
   onEnlace: () => void;
+  arriba: number;
 }) => {
   const archivoRef = useRef<HTMLInputElement>(null);
+  const barraRef = useRef<HTMLDivElement>(null);
   const [subiendo, setSubiendo] = useState(false);
+  // "sticky" se mide desde dentro del relleno del contenedor que hace scroll: se descuenta
+  // para que la barra quede pegada al borde visible (o justo debajo de otra barra fija).
+  const [relleno, setRelleno] = useState(0);
+  useEffect(() => {
+    const medir = () => {
+      let el = barraRef.current?.parentElement ?? null;
+      while (el && !/(auto|scroll)/.test(getComputedStyle(el).overflowY)) el = el.parentElement;
+      setRelleno(el ? parseFloat(getComputedStyle(el).paddingTop) || 0 : 0);
+    };
+    medir();
+    window.addEventListener('resize', medir);
+    return () => window.removeEventListener('resize', medir);
+  }, []);
   const [menu, setMenu] = useState<null | 'bloque' | 'color' | 'resaltado' | 'tabla'>(null);
   const abrir = (m: typeof menu) => (v: boolean) => setMenu(v ? m : null);
 
@@ -291,7 +309,12 @@ const BarraHerramientas = ({
   };
 
   return (
-    <div className="mh-editor-barra sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur">
+    // Fija arriba mientras se baja por el texto: las herramientas siempre quedan a mano
+    <div
+      ref={barraRef}
+      className={`mh-editor-barra sticky z-20 border-b border-slate-200 bg-white/95 backdrop-blur ${pantallaCompleta ? '' : 'rounded-t-xl shadow-[0_6px_12px_-10px_rgba(15,23,42,0.35)]'}`}
+      style={{ top: pantallaCompleta ? 0 : arriba - relleno }}
+    >
       <div role="toolbar" aria-label="Formato del texto" className="flex flex-wrap items-center gap-0.5 px-2 py-1.5">
         <Boton titulo="Deshacer" atajo={`${CTRL}+Z`} disabled={!e.deshacer} onClick={() => c().undo().run()}>
           <Undo2 size={16} />
@@ -458,16 +481,18 @@ const BarraHerramientas = ({
           <Eraser size={16} />
         </Boton>
 
-        <div className="ml-auto">
-          <Boton
-            titulo={pantallaCompleta ? 'Salir de pantalla completa' : 'Pantalla completa'}
-            atajo="Esc"
-            activo={pantallaCompleta}
-            onClick={() => setPantallaCompleta(!pantallaCompleta)}
-          >
-            {pantallaCompleta ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
-          </Boton>
-        </div>
+        <button
+          type="button"
+          title={pantallaCompleta ? 'Volver al tamaño normal (Esc)' : 'Expandir el editor a toda la pantalla'}
+          onMouseDown={(ev) => ev.preventDefault()}
+          onClick={() => setPantallaCompleta(!pantallaCompleta)}
+          className={`ml-auto inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md px-2.5 text-[13px] font-semibold transition-colors ${
+            pantallaCompleta ? 'bg-navy-900 text-white hover:bg-navy-800' : 'bg-brand-600/10 text-brand-700 hover:bg-brand-600/20'
+          }`}
+        >
+          {pantallaCompleta ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
+          {pantallaCompleta ? 'Reducir' : 'Expandir'}
+        </button>
       </div>
 
       {/* Herramientas de tabla: solo cuando el cursor está dentro de una */}
@@ -519,7 +544,7 @@ const normalizarUrl = (v: string) => {
   return `https://${t}`;
 };
 
-const EditorRichText: React.FC<EditorProps> = ({ value, onChange, imagenes = true, placeholder, alto = 320 }) => {
+const EditorRichText: React.FC<EditorProps> = ({ value, onChange, imagenes = true, placeholder, alto = 320, barraArriba = 0 }) => {
   const [pantallaCompleta, setPantallaCompleta] = useState(false);
   const [enlace, setEnlace] = useState<{ abierto: boolean; url: string }>({ abierto: false, url: '' });
   const enlaceRef = useRef<HTMLInputElement>(null);
@@ -613,8 +638,8 @@ const EditorRichText: React.FC<EditorProps> = ({ value, onChange, imagenes = tru
 
   const cuerpo = (
     <div
-      className={`tiptap-editor mh-editor flex flex-col overflow-hidden border border-slate-200 bg-white transition-colors focus-within:border-brand-600/60 focus-within:ring-4 focus-within:ring-brand-600/10 ${
-        pantallaCompleta ? 'fixed inset-3 z-[400] rounded-2xl shadow-2xl sm:inset-6' : 'relative rounded-xl'
+      className={`tiptap-editor mh-editor flex flex-col border border-slate-200 bg-white transition-colors focus-within:border-brand-600/60 focus-within:ring-4 focus-within:ring-brand-600/10 ${
+        pantallaCompleta ? 'fixed inset-3 z-[400] overflow-hidden rounded-2xl shadow-2xl sm:inset-6' : 'relative rounded-xl'
       }`}
     >
       {pantallaCompleta && <div aria-hidden className="fixed inset-0 -z-10 bg-slate-900/50" onClick={() => setPantallaCompleta(false)} />}
@@ -625,6 +650,7 @@ const EditorRichText: React.FC<EditorProps> = ({ value, onChange, imagenes = tru
         pantallaCompleta={pantallaCompleta}
         setPantallaCompleta={setPantallaCompleta}
         onEnlace={abrirEnlace}
+        arriba={barraArriba}
       />
 
       {/* Formato rápido al seleccionar texto */}
@@ -709,7 +735,7 @@ const EditorRichText: React.FC<EditorProps> = ({ value, onChange, imagenes = tru
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-slate-100 bg-slate-50/70 px-3 py-1.5 text-[11px] text-slate-500">
+      <div className={`flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-slate-100 bg-slate-50/70 px-3 py-1.5 text-[11px] text-slate-500 ${pantallaCompleta ? '' : 'rounded-b-xl'}`}>
         <span>
           {(conteo?.palabras ?? 0).toLocaleString('es-EC')} palabras · {(conteo?.caracteres ?? 0).toLocaleString('es-EC')} caracteres · {minutos} min de lectura
         </span>

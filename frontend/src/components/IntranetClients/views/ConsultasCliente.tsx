@@ -1,9 +1,9 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import {
-  ArrowLeft,
-  CalendarDays,
   CheckCircle2,
+  ChevronRight,
   Clock3,
   Download,
   FileText,
@@ -13,12 +13,15 @@ import {
   Paperclip,
   RefreshCw,
   Search,
+  Send,
   UserRound,
+  X,
 } from 'lucide-react';
 import api from '../../../api/axios';
 
-// Portal del cliente: consultas de consultoría tributaria y contable de su empresa,
-// con el informe PDF, los documentos que adjuntó y quién la resolvió.
+// Portal del cliente: consultas de consultoría tributaria y contable de su empresa.
+// Lista tipo tabla (estado, quién la resolvió y el informe PDF a un clic) y un panel
+// lateral con el seguimiento de cada consulta.
 
 type Tipo = 'tributaria' | 'contable' | 'tributaria_contable' | null;
 type Estado = 'respondida' | 'en_revision';
@@ -34,18 +37,11 @@ export interface ConsultaCliente {
   respondida: string | null;
   solicitante: { nombres: string; correo: string; cargo: string | null } | null;
   resuelta_por: { nombre: string; cargo: string | null } | null;
-  respuesta: string | null;
   tiene_informe: boolean;
   archivos: { indice: number; nombre: string; tamano: number | null }[];
 }
 
 type Filtro = 'todas' | Estado;
-
-const FILTROS: { id: Filtro; texto: string }[] = [
-  { id: 'todas', texto: 'Todas' },
-  { id: 'respondida', texto: 'Respondidas' },
-  { id: 'en_revision', texto: 'En revisión' },
-];
 
 const TIPO_TEXTO: Record<string, string> = {
   tributaria: 'Tributaria',
@@ -74,7 +70,9 @@ const iniciales = (n: string) =>
     .map((p) => p[0]?.toUpperCase())
     .join('');
 
-const titulo = (c: ConsultaCliente) => c.asunto || (c.consulta.length > 90 ? `${c.consulta.slice(0, 90).trim()}…` : c.consulta);
+const titulo = (c: ConsultaCliente) => c.asunto || (c.consulta.length > 110 ? `${c.consulta.slice(0, 110).trim()}…` : c.consulta);
+
+const nombreInforme = (c: ConsultaCliente) => `Informe_Consulta_${c.numero}.pdf`;
 
 // Descarga con la sesión del cliente (el enlace directo no lleva el token)
 const descargar = async (url: string, nombre: string) => {
@@ -89,153 +87,278 @@ const descargar = async (url: string, nombre: string) => {
   setTimeout(() => URL.revokeObjectURL(href), 1000);
 };
 
+// Un solo estado de descarga para toda la vista
+const useDescarga = () => {
+  const [bajando, setBajando] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const bajar = useCallback(async (clave: string, url: string, nombre: string) => {
+    setBajando(clave);
+    setError(null);
+    try {
+      await descargar(url, nombre);
+    } catch {
+      setError('No se pudo descargar el archivo. Intente de nuevo en un momento.');
+    } finally {
+      setBajando(null);
+    }
+  }, []);
+  return { bajando, error, bajar, limpiarError: () => setError(null) };
+};
+
 const Insignia = ({ estado }: { estado: Estado }) =>
   estado === 'respondida' ? (
-    <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700 ring-1 ring-emerald-600/15">
-      <CheckCircle2 size={13} /> Respondida
+    <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-600/15">
+      <CheckCircle2 size={13} /> Informe listo
     </span>
   ) : (
-    <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-700 ring-1 ring-amber-600/15">
+    <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700 ring-1 ring-amber-600/15">
       <Clock3 size={13} /> En revisión
     </span>
   );
 
-// ------------------------------------------------------------------ Detalle
+const Avatar = ({ nombre, chico = false }: { nombre: string; chico?: boolean }) => (
+  <span
+    className={`flex shrink-0 items-center justify-center rounded-full bg-navy-900 font-bold text-white ${
+      chico ? 'h-7 w-7 text-[11px]' : 'h-11 w-11 text-sm'
+    }`}
+    aria-hidden="true"
+  >
+    {iniciales(nombre) || 'MH'}
+  </span>
+);
 
-const Detalle = ({ c, onVolver }: { c: ConsultaCliente; onVolver: () => void }) => {
-  const [bajando, setBajando] = useState<string | null>(null);
-  const [errorDescarga, setErrorDescarga] = useState<string | null>(null);
+const BotonInforme = ({
+  c,
+  bajando,
+  onBajar,
+  grande = false,
+}: {
+  c: ConsultaCliente;
+  bajando: boolean;
+  onBajar: () => void;
+  grande?: boolean;
+}) =>
+  c.estado === 'respondida' && c.tiene_informe ? (
+    <button
+      type="button"
+      onClick={(e) => {
+        e.stopPropagation();
+        onBajar();
+      }}
+      disabled={bajando}
+      aria-label={`Descargar informe de la consulta ${c.numero}`}
+      className={`inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg bg-brand-600 font-semibold text-white shadow-sm transition hover:bg-brand-700 disabled:opacity-60 ${
+        grande ? 'w-full px-4 py-3 text-sm sm:w-auto' : 'px-3 py-2 text-xs'
+      }`}
+    >
+      {bajando ? <Loader2 size={grande ? 17 : 14} className="animate-spin" /> : <Download size={grande ? 17 : 14} />}
+      {grande ? 'Descargar informe (PDF)' : 'Informe PDF'}
+    </button>
+  ) : (
+    <span className={`inline-flex items-center gap-1.5 text-slate-400 ${grande ? 'text-sm' : 'text-xs'}`}>
+      <Clock3 size={grande ? 16 : 13} /> En preparación
+    </span>
+  );
 
-  const bajar = async (clave: string, url: string, nombre: string) => {
-    setBajando(clave);
-    setErrorDescarga(null);
-    try {
-      await descargar(url, nombre);
-    } catch {
-      setErrorDescarga('No se pudo descargar el archivo. Intente de nuevo en un momento.');
-    } finally {
-      setBajando(null);
-    }
-  };
+// ------------------------------------------------------------------ Panel lateral
 
-  return (
-    <article className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-      <header className="border-b border-slate-100 px-5 py-4 sm:px-6">
-        <button
-          type="button"
-          onClick={onVolver}
-          className="mb-3 inline-flex cursor-pointer items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-slate-900 lg:hidden"
-        >
-          <ArrowLeft size={16} /> Volver a mis consultas
-        </button>
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-xs font-semibold text-slate-600">{c.numero}</span>
-          {c.tipo && <span className="rounded-md bg-brand-600/10 px-2 py-0.5 text-xs font-semibold text-brand-700">{TIPO_TEXTO[c.tipo]}</span>}
-          <Insignia estado={c.estado} />
-        </div>
-        <h2 className="mt-2.5 text-lg font-semibold leading-snug text-slate-900">{titulo(c)}</h2>
-        <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
-          <span className="inline-flex items-center gap-1">
-            <CalendarDays size={13} /> Enviada el {fecha(c.creada, true)}
-          </span>
-          {c.solicitante && (
-            <span className="inline-flex items-center gap-1">
-              <UserRound size={13} /> {c.solicitante.nombres}
-              {c.solicitante.cargo ? `, ${c.solicitante.cargo}` : ''}
-            </span>
-          )}
-        </p>
-      </header>
+const Paso = ({
+  hecho,
+  actual,
+  ultimo,
+  titulo: t,
+  detalle,
+}: {
+  hecho: boolean;
+  actual?: boolean;
+  ultimo?: boolean;
+  titulo: string;
+  detalle?: string;
+}) => (
+  <li className="relative flex gap-3 pb-5 last:pb-0">
+    {!ultimo && (
+      <span className={`absolute left-[11px] top-6 h-[calc(100%-1.25rem)] w-0.5 ${hecho ? 'bg-emerald-500' : 'bg-slate-200'}`} aria-hidden="true" />
+    )}
+    <span
+      className={`relative z-10 mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${
+        hecho ? 'bg-emerald-500 text-white' : actual ? 'bg-amber-100 text-amber-600 ring-4 ring-amber-50' : 'bg-slate-100 text-slate-400'
+      }`}
+    >
+      {hecho ? <CheckCircle2 size={14} /> : actual ? <Loader2 size={13} className="animate-spin" /> : <span className="h-1.5 w-1.5 rounded-full bg-current" />}
+    </span>
+    <div className="min-w-0">
+      <p className={`text-sm font-semibold ${hecho || actual ? 'text-slate-900' : 'text-slate-400'}`}>{t}</p>
+      {detalle && <p className="mt-0.5 text-xs text-slate-500">{detalle}</p>}
+    </div>
+  </li>
+);
 
-      <div className="space-y-6 px-5 py-5 sm:px-6">
-        {/* Quién la resolvió + informe */}
-        {c.estado === 'respondida' ? (
-          <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
-            <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50/60 p-4">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-navy-900 text-sm font-bold text-white">
-                {c.resuelta_por ? iniciales(c.resuelta_por.nombre) : 'MH'}
-              </span>
-              <div className="min-w-0">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Resuelta por</p>
-                <p className="truncate text-sm font-semibold text-slate-900">{c.resuelta_por?.nombre ?? 'Equipo MHORIZON'}</p>
-                <p className="truncate text-xs text-slate-500">
-                  {c.resuelta_por?.cargo || 'Especialista MHORIZON'} · {fecha(c.respondida)}
-                </p>
-              </div>
+const PanelDetalle = ({
+  c,
+  onCerrar,
+  bajando,
+  errorDescarga,
+  bajar,
+}: {
+  c: ConsultaCliente;
+  onCerrar: () => void;
+  bajando: string | null;
+  errorDescarga: string | null;
+  bajar: (clave: string, url: string, nombre: string) => void;
+}) => {
+  const cerrarRef = useRef<HTMLButtonElement>(null);
+  const lista = c.estado === 'respondida';
+
+  useEffect(() => {
+    cerrarRef.current?.focus();
+    const tecla = (e: KeyboardEvent) => e.key === 'Escape' && onCerrar();
+    document.addEventListener('keydown', tecla);
+    return () => document.removeEventListener('keydown', tecla);
+  }, [onCerrar]);
+
+  return createPortal(
+    <div className="font-intranet fixed inset-0 z-[300] flex justify-end" role="dialog" aria-modal="true" aria-labelledby="detalle-consulta-titulo">
+      <button type="button" aria-label="Cerrar detalle" onClick={onCerrar} className="mh-fondo-panel absolute inset-0 cursor-default bg-slate-900/40 backdrop-blur-[2px]" />
+
+      <aside className="mh-panel-lateral relative flex h-full w-full max-w-xl flex-col bg-white shadow-2xl">
+        <header className="flex items-start gap-3 border-b border-slate-100 px-5 py-4 sm:px-6">
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-xs font-semibold text-slate-600">{c.numero}</span>
+              {c.tipo && <span className="rounded-md bg-brand-600/10 px-2 py-0.5 text-xs font-semibold text-brand-700">{TIPO_TEXTO[c.tipo]}</span>}
+              <Insignia estado={c.estado} />
             </div>
+            <h2 id="detalle-consulta-titulo" className="mt-2.5 text-lg font-semibold leading-snug text-slate-900">
+              {titulo(c)}
+            </h2>
+          </div>
+          <button
+            ref={cerrarRef}
+            type="button"
+            onClick={onCerrar}
+            aria-label="Cerrar"
+            className="-mr-2 flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+          >
+            <X size={19} />
+          </button>
+        </header>
 
-            <div className="flex items-center gap-3 rounded-xl border border-slate-200 p-4">
-              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-rose-50 text-rose-600">
-                <FileText size={20} />
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Informe de la consulta</p>
-                <p className="truncate text-sm font-semibold text-slate-900">Informe_Consulta_{c.numero}.pdf</p>
+        <div className="flex-1 space-y-6 overflow-y-auto px-5 py-5 sm:px-6">
+          {/* Lo primero: el informe */}
+          {lista ? (
+            <section className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-4">
+              <div className="flex items-center gap-3">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-white text-rose-600 ring-1 ring-slate-200">
+                  <FileText size={21} />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-slate-900">Su informe está listo</p>
+                  <p className="truncate text-xs text-slate-500">
+                    {nombreInforme(c)} · entregado el {fecha(c.respondida)}
+                  </p>
+                </div>
               </div>
-              {c.tiene_informe ? (
-                <button
-                  type="button"
-                  onClick={() => bajar('informe', `/mis-consultas/${c.id}/documento`, `Informe_Consulta_${c.numero}.pdf`)}
-                  disabled={bajando === 'informe'}
-                  className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg bg-brand-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-brand-700 disabled:opacity-60"
-                >
-                  {bajando === 'informe' ? <Loader2 size={15} className="animate-spin" /> : <Download size={15} />}
-                  PDF
-                </button>
-              ) : (
-                <span className="text-xs text-slate-400">No disponible</span>
-              )}
-            </div>
-          </div>
-        ) : (
-          <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50/70 p-4 text-sm text-amber-900">
-            <Clock3 size={18} className="mt-0.5 shrink-0 text-amber-600" />
-            <p>
-              Un especialista de MHORIZON está revisando esta consulta. Cuando esté lista verá aquí la respuesta, el informe en PDF y quién
-              la resolvió; también le llegará por correo{c.solicitante ? ` a ${c.solicitante.correo}` : ''}.
-            </p>
-          </div>
-        )}
-
-        {errorDescarga && <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{errorDescarga}</p>}
-
-        {/* Consulta */}
-        <section>
-          <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-400">Consulta</h3>
-          <p className="whitespace-pre-wrap rounded-xl bg-slate-50 px-4 py-3 text-sm leading-relaxed text-slate-700">{c.consulta}</p>
-
-          {c.archivos.length > 0 && (
-            <ul className="mt-3 flex flex-wrap gap-2" aria-label="Documentos adjuntos">
-              {c.archivos.map((a) => (
-                <li key={a.indice}>
-                  <button
-                    type="button"
-                    onClick={() => bajar(`a${a.indice}`, `/mis-consultas/${c.id}/archivo/${a.indice}`, a.nombre)}
-                    disabled={bajando === `a${a.indice}`}
-                    className="inline-flex max-w-full cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-white py-1.5 pl-2.5 pr-3 text-xs text-slate-700 transition hover:border-brand-600 hover:text-brand-700"
-                  >
-                    {bajando === `a${a.indice}` ? <Loader2 size={14} className="animate-spin" /> : <Paperclip size={14} className="text-slate-400" />}
-                    <span className="max-w-[220px] truncate font-medium">{a.nombre}</span>
-                    {a.tamano ? <span className="text-slate-400">{tamano(a.tamano)}</span> : null}
-                  </button>
-                </li>
-              ))}
-            </ul>
+              <div className="mt-3">
+                <BotonInforme
+                  c={c}
+                  grande
+                  bajando={bajando === `i${c.id}`}
+                  onBajar={() => bajar(`i${c.id}`, `/mis-consultas/${c.id}/documento`, nombreInforme(c))}
+                />
+              </div>
+            </section>
+          ) : (
+            <section className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50/70 p-4 text-sm text-amber-900">
+              <Clock3 size={18} className="mt-0.5 shrink-0 text-amber-600" />
+              <p>
+                Un especialista de MHORIZON está revisando su consulta. Cuando el informe esté listo podrá descargarlo aquí
+                {c.solicitante ? ` y también le llegará a ${c.solicitante.correo}` : ''}.
+              </p>
+            </section>
           )}
-        </section>
 
-        {/* Respuesta */}
-        {c.estado === 'respondida' && c.respuesta && (
+          {errorDescarga && <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{errorDescarga}</p>}
+
+          {/* Quién la resolvió */}
+          {lista && (
+            <section>
+              <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-400">Resuelta por</h3>
+              <div className="flex items-center gap-3">
+                <Avatar nombre={c.resuelta_por?.nombre ?? 'MHORIZON'} />
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold text-slate-900">{c.resuelta_por?.nombre ?? 'Equipo MHORIZON'}</p>
+                  <p className="truncate text-xs text-slate-500">{c.resuelta_por?.cargo || 'Especialista MHORIZON'}</p>
+                </div>
+              </div>
+            </section>
+          )}
+
+          {/* Seguimiento */}
           <section>
-            <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-400">Respuesta de MHORIZON</h3>
-            <div
-              className="prose prose-sm max-w-none rounded-xl border border-slate-200 px-5 py-4 text-slate-700 prose-headings:text-slate-900 prose-a:text-brand-700"
-              dangerouslySetInnerHTML={{ __html: c.respuesta }}
-            />
+            <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-400">Seguimiento</h3>
+            <ol>
+              <Paso
+                hecho
+                titulo="Consulta recibida"
+                detalle={`${fecha(c.creada, true)}${c.solicitante ? ` · ${c.solicitante.nombres}` : ''}`}
+              />
+              <Paso hecho={lista} actual={!lista} titulo="Revisión de un especialista" detalle={lista ? undefined : 'En curso'} />
+              <Paso ultimo hecho={lista} titulo="Informe entregado" detalle={lista ? fecha(c.respondida, true) : 'Pendiente'} />
+            </ol>
           </section>
-        )}
-      </div>
-    </article>
+
+          {/* Lo que preguntó */}
+          <section>
+            <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-400">Su consulta</h3>
+            <p className="whitespace-pre-wrap rounded-xl bg-slate-50 px-4 py-3 text-sm leading-relaxed text-slate-700">{c.consulta}</p>
+            {c.solicitante && (
+              <p className="mt-2 flex items-center gap-1.5 text-xs text-slate-500">
+                <UserRound size={13} /> Enviada por {c.solicitante.nombres}
+                {c.solicitante.cargo ? `, ${c.solicitante.cargo}` : ''}
+              </p>
+            )}
+
+            {c.archivos.length > 0 && (
+              <div className="mt-4">
+                <p className="mb-2 text-xs font-medium text-slate-500">Documentos que adjuntó</p>
+                <ul className="space-y-2">
+                  {c.archivos.map((a) => (
+                    <li key={a.indice}>
+                      <button
+                        type="button"
+                        onClick={() => bajar(`a${c.id}-${a.indice}`, `/mis-consultas/${c.id}/archivo/${a.indice}`, a.nombre)}
+                        disabled={bajando === `a${c.id}-${a.indice}`}
+                        className="flex w-full cursor-pointer items-center gap-3 rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-left text-sm text-slate-700 transition hover:border-brand-600 hover:text-brand-700"
+                      >
+                        {bajando === `a${c.id}-${a.indice}` ? (
+                          <Loader2 size={16} className="shrink-0 animate-spin" />
+                        ) : (
+                          <Paperclip size={16} className="shrink-0 text-slate-400" />
+                        )}
+                        <span className="min-w-0 flex-1 truncate font-medium">{a.nombre}</span>
+                        {a.tamano ? <span className="shrink-0 text-xs text-slate-400">{tamano(a.tamano)}</span> : null}
+                        <Download size={15} className="shrink-0 text-slate-400" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </section>
+        </div>
+
+        <footer className="flex items-center justify-between gap-3 border-t border-slate-100 bg-slate-50/70 px-5 py-3 sm:px-6">
+          <p className="text-xs text-slate-500">¿Tiene otra duda?</p>
+          <Link
+            to="/consulta-tributaria"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:border-brand-600 hover:text-brand-700"
+          >
+            <Send size={13} /> Nueva consulta
+          </Link>
+        </footer>
+      </aside>
+    </div>,
+    document.body,
   );
 };
 
@@ -247,8 +370,8 @@ const ConsultasCliente: React.FC = () => {
   const [error, setError] = useState(false);
   const [filtro, setFiltro] = useState<Filtro>('todas');
   const [busqueda, setBusqueda] = useState('');
-  const [elegida, setElegida] = useState<number | null>(null);
-  const [verDetalle, setVerDetalle] = useState(false); // en celular la lista y el detalle se alternan
+  const [abierta, setAbierta] = useState<number | null>(null);
+  const { bajando, error: errorDescarga, bajar, limpiarError } = useDescarga();
 
   const cargar = useCallback(async () => {
     setCargando(true);
@@ -256,7 +379,6 @@ const ConsultasCliente: React.FC = () => {
     try {
       const { data } = await api.get<ConsultaCliente[]>('/mis-consultas');
       setConsultas(Array.isArray(data) ? data : []);
-      setElegida((e) => e ?? (Array.isArray(data) && data.length ? data[0].id : null));
     } catch {
       setError(true);
     } finally {
@@ -280,20 +402,35 @@ const ConsultasCliente: React.FC = () => {
     );
   }, [consultas, filtro, busqueda]);
 
-  const actual = consultas.find((c) => c.id === elegida) ?? null;
+  const actual = consultas.find((c) => c.id === abierta) ?? null;
+  const cerrar = useCallback(() => {
+    setAbierta(null);
+    limpiarError();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
-  const resumen = [
-    { texto: 'Consultas', valor: total, icono: Inbox, clase: 'bg-slate-100 text-slate-600' },
-    { texto: 'Respondidas', valor: respondidas, icono: CheckCircle2, clase: 'bg-emerald-50 text-emerald-600' },
-    { texto: 'En revisión', valor: total - respondidas, icono: Clock3, clase: 'bg-amber-50 text-amber-600' },
+  const tarjetas: { id: Filtro; texto: string; valor: number; icono: typeof Inbox; color: string }[] = [
+    { id: 'todas', texto: 'Todas sus consultas', valor: total, icono: Inbox, color: 'text-slate-600 bg-slate-100' },
+    { id: 'respondida', texto: 'Con informe listo', valor: respondidas, icono: CheckCircle2, color: 'text-emerald-600 bg-emerald-50' },
+    { id: 'en_revision', texto: 'En revisión', valor: total - respondidas, icono: Clock3, color: 'text-amber-600 bg-amber-50' },
   ];
+
+  const abrirInforme = (c: ConsultaCliente) => bajar(`i${c.id}`, `/mis-consultas/${c.id}/documento`, nombreInforme(c));
 
   return (
     <div className="mx-auto max-w-350 space-y-5">
+      <style>{`
+        @keyframes mhPanelEntra { from { transform: translateX(100%); } to { transform: none; } }
+        @keyframes mhFondoEntra { from { opacity: 0; } to { opacity: 1; } }
+        .mh-panel-lateral { animation: mhPanelEntra .28s cubic-bezier(.22,1,.36,1); }
+        .mh-fondo-panel { animation: mhFondoEntra .2s ease-out; }
+        @media (prefers-reduced-motion: reduce) { .mh-panel-lateral, .mh-fondo-panel { animation: none; } }
+      `}</style>
+
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold leading-tight tracking-tight text-slate-900 sm:text-[22px]">Mis consultas</h1>
-          <p className="mt-1 text-sm text-slate-500">Consultas tributarias y contables de su empresa, con la respuesta y el informe de MHORIZON.</p>
+          <p className="mt-1 text-sm text-slate-500">Cada consulta de su empresa, en qué estado está y su informe en PDF cuando esté listo.</p>
         </div>
         <Link
           to="/consulta-tributaria"
@@ -303,19 +440,34 @@ const ConsultasCliente: React.FC = () => {
         </Link>
       </div>
 
-      <div className="grid grid-cols-3 gap-3 sm:gap-4">
-        {resumen.map(({ texto, valor, icono: Icono, clase }) => (
-          <div key={texto} className="flex items-center gap-3 rounded-xl border border-slate-100 bg-white p-3 sm:p-4">
-            <span className={`hidden h-10 w-10 shrink-0 items-center justify-center rounded-lg sm:flex ${clase}`}>
-              <Icono size={19} />
-            </span>
-            <div>
-              <p className="text-xl font-bold leading-none text-slate-900 sm:text-2xl">{cargando ? '–' : valor}</p>
-              <p className="mt-1 text-xs text-slate-500">{texto}</p>
-            </div>
-          </div>
-        ))}
+      {/* Resumen que también filtra */}
+      <div className="grid grid-cols-3 gap-2 sm:gap-4" role="tablist" aria-label="Filtrar consultas">
+        {tarjetas.map(({ id, texto, valor, icono: Icono, color }) => {
+          const activo = filtro === id;
+          return (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={activo}
+              onClick={() => setFiltro(id)}
+              className={`flex cursor-pointer items-center gap-3 rounded-xl border bg-white p-3 text-left transition sm:p-4 ${
+                activo ? 'border-brand-600/60 ring-2 ring-brand-600/15' : 'border-slate-200 hover:border-slate-300'
+              }`}
+            >
+              <span className={`hidden h-10 w-10 shrink-0 items-center justify-center rounded-lg sm:flex ${color}`}>
+                <Icono size={19} />
+              </span>
+              <span className="min-w-0">
+                <span className="block text-xl font-bold leading-none text-slate-900 sm:text-2xl">{cargando ? '–' : valor}</span>
+                <span className="mt-1 block text-[11px] leading-tight text-slate-500 sm:text-xs">{texto}</span>
+              </span>
+            </button>
+          );
+        })}
       </div>
+
+      {errorDescarga && !actual && <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{errorDescarga}</p>}
 
       {error ? (
         <div className="flex flex-col items-center gap-3 rounded-xl border border-slate-200 bg-white px-6 py-14 text-center">
@@ -329,13 +481,10 @@ const ConsultasCliente: React.FC = () => {
           </button>
         </div>
       ) : cargando ? (
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
-          <div className="space-y-2">
-            {[0, 1, 2].map((i) => (
-              <div key={i} className="h-24 animate-pulse rounded-xl bg-slate-200/70" />
-            ))}
-          </div>
-          <div className="hidden h-96 animate-pulse rounded-xl bg-slate-200/70 lg:block" />
+        <div className="space-y-2 rounded-xl border border-slate-200 bg-white p-4">
+          {[0, 1, 2, 3].map((i) => (
+            <div key={i} className="h-14 animate-pulse rounded-lg bg-slate-100" />
+          ))}
         </div>
       ) : total === 0 ? (
         <div className="flex flex-col items-center rounded-xl border border-dashed border-slate-300 bg-white px-6 py-16 text-center">
@@ -344,7 +493,7 @@ const ConsultasCliente: React.FC = () => {
           </span>
           <h2 className="mt-4 text-base font-semibold text-slate-900">Aún no hay consultas de su empresa</h2>
           <p className="mt-1 max-w-md text-sm text-slate-500">
-            Cuando usted o alguien de su empresa envíe una consulta con su correo registrado, aparecerá aquí con su respuesta.
+            Cuando usted o alguien de su empresa envíe una consulta con su correo registrado, aparecerá aquí con su informe.
           </p>
           <Link
             to="/consulta-tributaria"
@@ -354,95 +503,108 @@ const ConsultasCliente: React.FC = () => {
           </Link>
         </div>
       ) : (
-        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)]">
-          {/* Lista */}
-          <section className={`min-w-0 space-y-3 ${verDetalle ? 'hidden lg:block' : ''}`} aria-label="Lista de consultas">
-            <div className="rounded-xl border border-slate-200 bg-white p-2">
-              <label className="relative block">
-                <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-                <input
-                  type="search"
-                  value={busqueda}
-                  onChange={(e) => setBusqueda(e.target.value)}
-                  placeholder="Buscar por número, tema o persona"
-                  aria-label="Buscar consultas"
-                  className="w-full rounded-lg bg-slate-50 py-2 pl-9 pr-3 text-sm text-slate-800 outline-none placeholder:text-slate-400 focus:bg-white focus:ring-2 focus:ring-brand-600/20"
-                />
-              </label>
-              <div role="tablist" aria-label="Filtrar" className="mt-2 grid grid-cols-3 gap-1 rounded-lg bg-slate-100 p-1">
-                {FILTROS.map((f) => (
-                  <button
-                    key={f.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={filtro === f.id}
-                    onClick={() => setFiltro(f.id)}
-                    className={`cursor-pointer rounded-md px-2 py-1.5 text-xs font-semibold transition ${
-                      filtro === f.id ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-800'
-                    }`}
-                  >
-                    {f.texto}
-                  </button>
-                ))}
+        <section className="overflow-hidden rounded-xl border border-slate-200 bg-white" aria-label="Lista de consultas">
+          <div className="border-b border-slate-100 p-3 sm:p-4">
+            <label className="relative block sm:max-w-sm">
+              <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+              <input
+                type="search"
+                value={busqueda}
+                onChange={(e) => setBusqueda(e.target.value)}
+                placeholder="Buscar por número, tema o persona"
+                aria-label="Buscar consultas"
+                className="w-full rounded-lg border border-slate-200 bg-slate-50 py-2 pl-9 pr-3 text-sm text-slate-800 outline-none placeholder:text-slate-400 focus:border-brand-600/50 focus:bg-white focus:ring-2 focus:ring-brand-600/15"
+              />
+            </label>
+          </div>
+
+          {visibles.length === 0 ? (
+            <p className="px-4 py-12 text-center text-sm text-slate-500">No hay consultas que coincidan.</p>
+          ) : (
+            <>
+              {/* Encabezado de columnas (pantallas grandes) */}
+              <div className="hidden grid-cols-[minmax(0,1fr)_150px_200px_150px_24px] items-center gap-4 border-b border-slate-100 bg-slate-50/70 px-5 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400 lg:grid">
+                <span>Consulta</span>
+                <span>Estado</span>
+                <span>Resuelta por</span>
+                <span>Informe</span>
+                <span />
               </div>
-            </div>
 
-            {visibles.length === 0 ? (
-              <p className="rounded-xl border border-dashed border-slate-300 bg-white px-4 py-8 text-center text-sm text-slate-500">
-                No hay consultas con ese filtro.
-              </p>
-            ) : (
-              <ul className="space-y-2">
-                {visibles.map((c) => {
-                  const activa = c.id === elegida;
-                  return (
-                    <li key={c.id}>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setElegida(c.id);
-                          setVerDetalle(true);
-                        }}
-                        aria-current={activa}
-                        className={`w-full cursor-pointer rounded-xl border bg-white p-4 text-left transition ${
-                          activa ? 'border-brand-600/50 ring-2 ring-brand-600/15' : 'border-slate-200 hover:border-slate-300'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between gap-2">
+              <ul className="divide-y divide-slate-100">
+                {visibles.map((c) => (
+                  <li key={c.id}>
+                    <div
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => setAbierta(c.id)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          setAbierta(c.id);
+                        }
+                      }}
+                      aria-label={`Ver detalle de la consulta ${c.numero}`}
+                      className="group grid cursor-pointer grid-cols-1 gap-3 px-4 py-4 transition outline-none hover:bg-slate-50 focus-visible:bg-slate-50 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-600/30 sm:px-5 lg:grid-cols-[minmax(0,1fr)_150px_200px_150px_24px] lg:items-center lg:gap-4"
+                    >
+                      {/* Consulta */}
+                      <div className="min-w-0">
+                        <div className="flex items-center justify-between gap-2 lg:justify-start">
                           <span className="font-mono text-xs font-semibold text-slate-500">{c.numero}</span>
-                          <Insignia estado={c.estado} />
+                          <span className="text-xs text-slate-400">
+                            {fecha(c.creada)}
+                            {c.tipo ? ` · ${TIPO_TEXTO[c.tipo]}` : ''}
+                          </span>
                         </div>
-                        <p className="mt-1.5 line-clamp-2 text-sm font-medium leading-snug text-slate-900">{titulo(c)}</p>
-                        <p className="mt-2 flex flex-wrap items-center gap-x-2 text-xs text-slate-500">
-                          <span>{fecha(c.creada)}</span>
-                          {c.tipo && <span>· {TIPO_TEXTO[c.tipo]}</span>}
-                          {c.resuelta_por && <span className="truncate">· {c.resuelta_por.nombre}</span>}
-                          {c.tiene_informe && (
-                            <span className="inline-flex items-center gap-0.5 text-rose-600">
-                              · <FileText size={12} /> PDF
-                            </span>
-                          )}
-                        </p>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </section>
+                        <p className="mt-1 line-clamp-2 text-sm font-medium leading-snug text-slate-900 group-hover:text-brand-700">{titulo(c)}</p>
+                      </div>
 
-          {/* Detalle */}
-          <section className={`min-w-0 ${verDetalle ? '' : 'hidden lg:block'} lg:sticky lg:top-0`} aria-label="Detalle de la consulta">
-            {actual ? (
-              <Detalle c={actual} onVolver={() => setVerDetalle(false)} />
-            ) : (
-              <p className="rounded-xl border border-dashed border-slate-300 bg-white px-4 py-16 text-center text-sm text-slate-500">
-                Elija una consulta para ver el detalle.
-              </p>
-            )}
-          </section>
-        </div>
+                      {/* Estado */}
+                      <div className="flex items-center justify-between gap-2 lg:block">
+                        <Insignia estado={c.estado} />
+                        <span className="lg:hidden">
+                          <BotonInforme c={c} bajando={bajando === `i${c.id}`} onBajar={() => abrirInforme(c)} />
+                        </span>
+                      </div>
+
+                      {/* Resuelta por */}
+                      <div className="hidden min-w-0 items-center gap-2 lg:flex">
+                        {c.estado === 'respondida' ? (
+                          <>
+                            <Avatar chico nombre={c.resuelta_por?.nombre ?? 'MHORIZON'} />
+                            <span className="min-w-0">
+                              <span className="block truncate text-sm text-slate-800">{c.resuelta_por?.nombre ?? 'Equipo MHORIZON'}</span>
+                              <span className="block truncate text-xs text-slate-400">{fecha(c.respondida)}</span>
+                            </span>
+                          </>
+                        ) : (
+                          <span className="text-sm text-slate-400">Asignando especialista</span>
+                        )}
+                      </div>
+
+                      {/* Informe */}
+                      <div className="hidden lg:block">
+                        <BotonInforme c={c} bajando={bajando === `i${c.id}`} onBajar={() => abrirInforme(c)} />
+                      </div>
+
+                      <ChevronRight size={18} className="hidden text-slate-300 transition group-hover:translate-x-0.5 group-hover:text-slate-500 lg:block" />
+
+                      {/* Resuelta por en celular */}
+                      {c.estado === 'respondida' && (
+                        <p className="-mt-1 flex items-center gap-1.5 text-xs text-slate-500 lg:hidden">
+                          <UserRound size={13} /> Resuelta por {c.resuelta_por?.nombre ?? 'Equipo MHORIZON'}
+                        </p>
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </section>
       )}
+
+      {actual && <PanelDetalle c={actual} onCerrar={cerrar} bajando={bajando} errorDescarga={errorDescarga} bajar={bajar} />}
     </div>
   );
 };

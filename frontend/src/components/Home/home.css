@@ -38,3 +38,21 @@
 @media (prefers-reduced-motion: reduce) {
   .mh-demo .mh-demo-paso { opacity: 1; animation: none !important; }
 }
+
+/* Soluciones: el panel del servicio elegido entra suave al cambiar */
+@keyframes mh-aparece {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+.mh-servicio-detalle { animation: mh-aparece 0.35s ease-out; }
+
+/* Calculadora: las cifras se insinúan sin mostrar valores inventados */
+@keyframes mh-brillo {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 1; }
+}
+.mh-cifra-oculta { animation: mh-brillo 1.8s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .mh-servicio-detalle, .mh-cifra-oculta { animation: none; }
+}
