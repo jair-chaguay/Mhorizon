@@ -1,7 +1,8 @@
 <?php
 
 namespace App\Http\Controllers\Api;
-
+use App\Models\Usuario;
+use Illuminate\Support\Facades\Hash;
 use App\Http\Controllers\Controller;
 use App\Mail\PagoMembresiaMail;
 use App\Models\PagoMembresia;
@@ -14,6 +15,7 @@ use Illuminate\Support\Str;
 class PagoMembresiaController extends Controller
 {
     private const URL_CONFIRMAR = 'https://paymentbox.payphonetodoesposible.com/api/confirm';
+    private const ROL_MIEMBRO = 4;
 
     public function iniciar(Request $request)
     {
@@ -102,13 +104,13 @@ class PagoMembresiaController extends Controller
             'respuesta_payphone'      => $r,
             'pagado_at'               => $aprobadoEnPayPhone ? now() : null,
         ]);
+        $cuenta = $estado === 'aprobado' ? $this->crearCuentaMiembro($pago) : null;
 
         if ($aprobadoEnPayPhone) {
             try {
-                Mail::to('consultores@mhorizon.com.ec')->send(new PagoMembresiaMail($pago, false));
-                Mail::to($pago->correo)->send(new PagoMembresiaMail($pago, true));
+                Mail::to('consultores@mhorizon.com.ec')->send(new PagoMembresiaMail($pago, false, $cuenta));
+                Mail::to($pago->correo)->send(new PagoMembresiaMail($pago, true, $cuenta));
             } catch (\Throwable $e) {
-                // El pago ya quedó registrado; un correo fallido no debe mostrar error al cliente
                 Log::error('No se pudieron enviar los correos del pago de membresía', ['pago' => $pago->id, 'error' => $e->getMessage()]);
             }
         }
@@ -124,5 +126,50 @@ class PagoMembresiaController extends Controller
             'autorizacion'=> $pago->codigo_autorizacion,
             'referencia'  => $pago->client_transaction_id,
         ];
+    }
+
+
+        /**
+     * Crea el usuario del portal de miembros.
+     * Devuelve: 'creada' | 'existente' | 'conflicto' (el correo es de personal o de un cliente) | 'error'
+     */
+    private function crearCuentaMiembro(PagoMembresia $pago): string
+    {
+        try {
+            $correo = mb_strtolower(trim($pago->correo));
+            $existente = Usuario::withTrashed()->where('correo', $correo)->first();
+
+            if ($existente) {
+                // Nunca se toca una cuenta de personal o de cliente
+                if ((int) $existente->rol_id !== self::ROL_MIEMBRO) {
+                    return 'conflicto';
+                }
+                if ($existente->trashed()) {
+                    $existente->restore();
+                }
+                $existente->update(['activo' => true]);
+                $pago->update(['usuario_id' => $existente->id]);
+                return 'existente';
+            }
+
+            $partes = preg_split('/\s+/', trim($pago->nombre), 2);
+            $usuario = Usuario::create([
+                'rol_id'        => self::ROL_MIEMBRO,
+                'cliente_id'    => null,
+                'nombre'        => $partes[0],
+                'apellido'      => $partes[1] ?? '',
+                'correo'        => $correo,
+                // Contraseña aleatoria que nadie conoce: el cliente crea la suya con "Recuperar credenciales"
+                'password_hash' => Hash::make(Str::random(40)),
+                'cargo'         => $pago->perfil,
+                'activo'        => true,
+            ]);
+            $pago->update(['usuario_id' => $usuario->id]);
+
+            return 'creada';
+        } catch (\Throwable $e) {
+            Log::error('No se pudo crear la cuenta del miembro', ['pago' => $pago->id, 'error' => $e->getMessage()]);
+            return 'error';
+        }
     }
 }

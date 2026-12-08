@@ -10,7 +10,7 @@ class PagoMembresia extends Model
 
     protected $fillable = [
         'client_transaction_id', 'nombre', 'empresa', 'correo', 'telefono', 'ciudad', 'perfil', 'mensaje',
-        'monto_base', 'iva', 'monto', 'estado', 'payphone_transaction_id', 'codigo_autorizacion',
+        'monto_base', 'iva', 'monto', 'estado', 'usuario_id', 'payphone_transaction_id', 'codigo_autorizacion',
         'tarjeta', 'ultimos_digitos', 'respuesta_payphone', 'pagado_at',
     ];
 

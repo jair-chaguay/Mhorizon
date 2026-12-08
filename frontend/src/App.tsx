@@ -23,6 +23,8 @@ const GestionPage = lazy(() => import("./components").then(m => ({ default: m.Ge
 const OutsourcingPage = lazy(() => import("./components").then(m => ({ default: m.OutsourcingPage })));
 const FinancieroPage = lazy(() => import("./components").then(m => ({ default: m.FinancieroPage })));
 const LogisticoPage = lazy(() => import("./components").then(m => ({ default: m.LogisticoPage })));
+const PortalMiembro = lazy(() => import("./components/PortalMiembro/PortalMiembro"));
+
 
 const EmpresarialesPage = lazy(() => import("./components/pages/EmpresarialesPage").then(m => ({ default: m.EmpresarialesPage })));
 const NovedadeSubPage = lazy(() => import("./components/pages/NovedadeSubPage").then(m => ({ default: m.NovedadeSubPage })));
@@ -84,6 +86,9 @@ function App() {
 
             <Route element={<ProtectedRoute allowedRoles={[2]} />}>
               <Route path="/intranetClientes" element={<LayoutCliente />} />
+            </Route>
+            <Route element={<ProtectedRoute allowedRoles={[4]} />}>
+              <Route path="/portal-miembro" element={<PortalMiembro />} />
             </Route>
           </Routes>
         </Suspense>

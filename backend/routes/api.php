@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\MembresiaController;
 use App\Http\Controllers\Api\ConsultaTributariaController;
 use App\Http\Controllers\Api\ContactController;
 use App\Http\Controllers\Api\ObligacionController;
+use App\Http\Controllers\Api\MiembroController;
 use App\Http\Controllers\Api\PasswordResetController;
 use App\Http\Controllers\Api\CorreoCalculadoraController;
 use App\Http\Controllers\Api\PreguntaScoreController;
@@ -47,6 +48,14 @@ Route::post('/correoC', [CorreoCalculadoraController::class, 'store']);
 Route::middleware('throttle:10,1')->group(function () {
     Route::post('/consulta-tributaria/verificar', [ConsultaTributariaController::class, 'verificar']);
     Route::post('/consulta-tributaria', [ConsultaTributariaController::class, 'store']);
+});
+
+// Portal de miembros (rol 4)
+Route::middleware(['auth:sanctum', 'rol:4'])->prefix('miembro')->group(function () {
+    Route::get('/perfil', [MiembroController::class, 'perfil']);
+    Route::put('/perfil', [MiembroController::class, 'actualizarPerfil']);
+    Route::put('/password', [MiembroController::class, 'cambiarPassword']);
+    Route::post('/logout', [AuthController::class, 'logout']);
 });
 
 // Usuarios, clientes, roles y correos de la calculadora: antes estaban abiertos a cualquiera.

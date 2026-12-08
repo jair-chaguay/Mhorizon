@@ -11,7 +11,7 @@ class PagoMembresiaMail extends Mailable
 {
     use Queueable, SerializesModels;
 
-    public function __construct(public PagoMembresia $pago, public bool $paraCliente)
+    public function __construct(public PagoMembresia $pago, public bool $paraCliente, public ?string $cuenta = null)
     {
     }
 
