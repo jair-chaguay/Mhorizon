@@ -12,7 +12,8 @@ use Illuminate\Support\Facades\Storage;
 
 class ConsultaTributariaAdminController extends Controller
 {
-    private const ETIQUETAS ='<p><br><strong><b><em><i><u><s><h2><h3><h4><ul><ol><li><blockquote><table><thead><tbody><tr><th><td><hr>';
+    // Etiquetas que admite el editor de la intranet (enlaces, resaltado y color incluidos)
+    private const ETIQUETAS ='<p><br><strong><b><em><i><u><s><h2><h3><h4><ul><ol><li><blockquote><table><thead><tbody><tr><th><td><hr><a><mark><span><colgroup><col>';
 
     public function index()
     {
@@ -123,8 +124,39 @@ class ConsultaTributariaAdminController extends Controller
     private function limpiar(string $html): string
     {
         $html = strip_tags($html, self::ETIQUETAS);
-        // Quita atributos (style, class, on...) para que nadie rompa el formato de la plantilla
-        return preg_replace('/<([a-z0-9]+)\b[^>]*>/i', '<$1>', $html);
+        // Solo se conservan los atributos seguros del editor: alineación, color, resaltado, enlaces y celdas unidas.
+        // Todo lo demás (class, on..., otros estilos) se quita para que nadie rompa el formato de la plantilla.
+        return preg_replace_callback('/<([a-z0-9]+)\b([^>]*)>/i', function ($m) {
+            $tag = strtolower($m[1]);
+            $attrs = [];
+            preg_match_all('/([a-z-]+)\s*=\s*("([^"]*)"|\'([^\']*)\')/i', $m[2], $pares, PREG_SET_ORDER);
+            foreach ($pares as $p) {
+                $nombre = strtolower($p[1]);
+                $valor = html_entity_decode($p[3] !== '' ? $p[3] : ($p[4] ?? ''), ENT_QUOTES);
+
+                if ($nombre === 'style') {
+                    $ok = [];
+                    foreach (explode(';', $valor) as $regla) {
+                        [$prop, $val] = array_map('trim', explode(':', $regla, 2) + [1 => '']);
+                        $prop = strtolower($prop);
+                        if ($prop === 'text-align' && in_array(strtolower($val), ['left', 'center', 'right', 'justify'], true)) {
+                            $ok[] = "text-align: {$val}";
+                        } elseif (in_array($prop, ['color', 'background-color'], true)
+                            && preg_match('/^(#[0-9a-f]{3,8}|rgba?\([0-9.,\s%]+\))$/i', $val)) {
+                            $ok[] = "{$prop}: {$val}";
+                        }
+                    }
+                    if ($ok) $attrs[] = 'style="' . e(implode('; ', $ok)) . '"';
+                } elseif ($nombre === 'href' && $tag === 'a' && preg_match('#^(https?://|mailto:|tel:)#i', $valor)) {
+                    $attrs[] = 'href="' . e($valor) . '" target="_blank" rel="noopener noreferrer"';
+                } elseif ($nombre === 'data-color' && $tag === 'mark' && preg_match('/^#[0-9a-f]{3,8}$/i', $valor)) {
+                    $attrs[] = 'data-color="' . e($valor) . '"';
+                } elseif (in_array($nombre, ['colspan', 'rowspan'], true) && in_array($tag, ['td', 'th'], true) && ctype_digit($valor)) {
+                    $attrs[] = $nombre . '="' . (int) $valor . '"';
+                }
+            }
+            return '<' . $tag . ($attrs ? ' ' . implode(' ', $attrs) : '') . '>';
+        }, $html);
     }
 
     private function generarPdf(ConsultaTributaria $consulta, string $cuerpo): string

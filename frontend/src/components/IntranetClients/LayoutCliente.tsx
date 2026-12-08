@@ -5,6 +5,7 @@ import DashboardCliente from './views/DashboardCliente';
 import BibliotecaCliente from './views/BibliotecaCliente';
 import InformativosCliente from './views/InformativosCliente';
 import AjustesCliente from './views/AjustesCliente';
+import ConsultasCliente from './views/ConsultasCliente';
 import { type ViewClienteID } from './type';
 import { ScrollReveal } from '../ScrollReveal';
 
@@ -40,6 +41,7 @@ const LayoutCliente: React.FC = () => {
                         {activeView === 'dashboard-view' && <DashboardCliente onNavigate={handleViewChange} />}
                         {activeView === 'biblioteca-view' && <BibliotecaCliente />}
                         {activeView === 'informativos-view' && <InformativosCliente />}
+                        {activeView === 'consultas-view' && <ConsultasCliente />}
                         {activeView === 'ajustes-view' && <AjustesCliente />}
                     </div>
 

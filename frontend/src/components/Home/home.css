@@ -1,0 +1,51 @@
+/* Secciones nuevas del home: logos de clientes y consultoría tributaria y contable */
+
+@keyframes mh-desfile {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+.mh-logos-fila {
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+}
+
+.mh-logos-pista {
+  display: flex;
+  width: max-content;
+  animation: mh-desfile var(--duracion, 60s) linear infinite;
+}
+.mh-logos-pista[data-sentido="derecha"] { animation-direction: reverse; }
+.mh-logos-fila:hover .mh-logos-pista,
+.mh-logos-fila:focus-within .mh-logos-pista { animation-play-state: paused; }
+
+@media (prefers-reduced-motion: reduce) {
+  .mh-logos-pista { animation: none; }
+  .mh-logos-fila { overflow-x: auto; -webkit-mask-image: none; mask-image: none; }
+}
+
+/* Conversación de la consultoría en el home: los mensajes entran uno tras otro al aparecer la sección */
+@keyframes mh-entra {
+  from { opacity: 0; transform: translateY(10px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+.mh-demo .mh-demo-paso { opacity: 0; }
+.mh-demo.active .mh-demo-paso { animation: mh-entra 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) forwards; }
+.mh-demo.active .mh-demo-paso:nth-child(1) { animation-delay: 0.15s; }
+.mh-demo.active .mh-demo-paso:nth-child(2) { animation-delay: 0.75s; }
+.mh-demo.active .mh-demo-paso:nth-child(3) { animation-delay: 1.45s; }
+.mh-demo.active .mh-demo-paso:nth-child(4) { animation-delay: 2.2s; }
+@media (prefers-reduced-motion: reduce) {
+  .mh-demo .mh-demo-paso { opacity: 1; animation: none !important; }
+}
+
+/* Soluciones: el panel del servicio elegido entra suave al cambiar */
+@keyframes mh-aparece {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+.mh-servicio-detalle { animation: mh-aparece 0.35s ease-out; }
+
+@media (prefers-reduced-motion: reduce) {
+  .mh-servicio-detalle { animation: none; }
+}

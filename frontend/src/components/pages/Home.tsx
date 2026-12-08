@@ -1,4 +1,9 @@
-import { Calculadora, Clients, Eslogan, Footer, Frase, Header, Hero, InfoRelaci, Leaders, Soluciones } from '../../components'
+import { Eslogan, Footer, Frase, Header, Hero, InfoRelaci } from '../../components'
+import { LogosClientes } from '../Home/LogosClientes'
+import { ConsultoriaHome } from '../Home/ConsultoriaHome'
+import { SolucionesHome } from '../Home/SolucionesHome'
+import { CalculadoraHome } from '../Home/CalculadoraHome'
+import { EquipoHome } from '../Home/EquipoHome'
 import { Radar } from '../Radar/Radar'
 import { useState, useEffect } from 'react'
 import { useSearchParams } from 'react-router-dom'
@@ -66,17 +71,17 @@ return (
   <main className='m-auto'>
     <Header />
 
+    {/* Orden: quiénes somos y prueba (logos), qué hacemos, el servicio nuevo, quién lo hace,
+        la herramienta sin costo y, al final, contenido y contacto */}
     <Hero />
     <Eslogan />
-    <Clients />
-
-    <Soluciones />
-
-    <Calculadora />
-
-    <Leaders />
-    <Radar />
+    <LogosClientes />
+    <SolucionesHome />
+    <ConsultoriaHome />
+    <EquipoHome />
+    <CalculadoraHome />
     <InfoRelaci />
+    <Radar />
 
     <section className='bg-blue-200'>
       <Frase blanco='¿QUÉ DESAFÍO NECESITA ' naranja='RESOLVER SU EMPRESA?' styles='font-extrabold text-[2.2rem] sm:text-[2.8rem] md:text-[3rem] leading-[1.1] mb-6 uppercase' />

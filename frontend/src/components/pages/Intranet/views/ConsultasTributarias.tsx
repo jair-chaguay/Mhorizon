@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import axios from 'axios';
 import DOMPurify from 'dompurify';
 import {
@@ -228,6 +228,17 @@ const Confirmar = ({
 type Pregunta = { tipo: 'enviar' } | { tipo: 'restaurar' } | { tipo: 'salir'; destino: number | null };
 
 const ConsultasTributarias: React.FC = () => {
+  // Alto visible de la barra superior fija: la barra del editor se queda justo debajo al bajar
+  const [altoBarra, setAltoBarra] = useState(0);
+  const observador = useRef<ResizeObserver | null>(null);
+  const barraRef = useCallback((el: HTMLDivElement | null) => {
+    observador.current?.disconnect();
+    if (!el) return;
+    const medir = () => setAltoBarra(el.offsetHeight);
+    medir();
+    observador.current = new ResizeObserver(medir);
+    observador.current.observe(el);
+  }, []);
   const [lista, setLista] = useState<ConsultaResumen[]>([]);
   const [cargando, setCargando] = useState(true);
   const [errorLista, setErrorLista] = useState<string | null>(null);
@@ -410,7 +421,7 @@ const ConsultasTributarias: React.FC = () => {
     return (
       <div className="mx-auto max-w-350 space-y-4">
         {/* Barra superior */}
-        <div className="sticky -top-4 z-20 -mx-4 border-b border-slate-200 bg-[#f4f5f7]/95 px-4 py-3 backdrop-blur lg:-top-8 lg:-mx-8 lg:px-8">
+        <div ref={barraRef} className="sticky -top-4 z-20 -mx-4 border-b border-slate-200 bg-[#f4f5f7]/95 px-4 py-3 backdrop-blur lg:-top-8 lg:-mx-8 lg:px-8">
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
             <Boton variante="texto" onClick={() => irA(null)} className="-ml-2 px-2">
               <ArrowLeft size={16} /> Lista
@@ -552,7 +563,7 @@ const ConsultasTributarias: React.FC = () => {
                   </div>
                 )}
 
-                <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+                <div className="rounded-xl border border-slate-200 bg-white">
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-4 py-2.5">
                     <div>
                       <p className="text-sm font-semibold text-slate-800">Respuesta al cliente</p>
@@ -568,7 +579,7 @@ const ConsultasTributarias: React.FC = () => {
                     )}
                   </div>
                   <div className="p-3">
-                    <EditorRichText value={texto} onChange={setTexto} />
+                    <EditorRichText value={texto} onChange={setTexto} imagenes={false} alto={360} barraArriba={altoBarra} placeholder="Redacte aquí la respuesta para el cliente." />
                   </div>
                 </div>
 

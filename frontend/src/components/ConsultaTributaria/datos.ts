@@ -60,7 +60,7 @@ export const CAMPOS: DefCampo[] = [
       "Hola, soy el asistente de MHORIZON. Le haré unas preguntas para preparar su consultoría; todas son necesarias para analizar su caso. Para empezar, ¿cuáles son sus nombres y apellidos?",
     falta: "Debe ingresar sus nombres y apellidos para continuar.",
     autoComplete: "name",
-    placeholder: "Ej.: María Fernanda López Pérez",
+    placeholder: "María Fernanda López Pérez",
     validar: (v) =>
       v.split(/\s+/).length < 2
         ? "Escriba al menos un nombre y un apellido."
@@ -89,10 +89,10 @@ export const CAMPOS: DefCampo[] = [
     tipo: "tel",
     autoComplete: "tel",
     inputMode: "tel",
-    placeholder: "Ej.: 099 123 4567",
+    placeholder: "099 123 4567",
     validar: (v) => {
       if (!/^[0-9+\s()-]+$/.test(v)) return "Use solo números (puede incluir +, espacios o guiones).";
-      return digitos(v).length < 7 || v.length > 20 ? "Escriba un número válido, por ejemplo 099 123 4567." : null;
+      return digitos(v).length < 7 || v.length > 20 ? "Escriba un número de celular válido, como 099 123 4567." : null;
     },
   },
   {
@@ -101,7 +101,7 @@ export const CAMPOS: DefCampo[] = [
     pregunta: "¿Cuál es el nombre de su empresa o su nombre comercial?",
     falta: "Debe ingresar el nombre de su empresa para continuar.",
     autoComplete: "organization",
-    placeholder: "Ej.: Comercial Andina S.A.",
+    placeholder: "Comercial Andina S.A.",
     validar: (v) => (v.length < 2 ? "Escriba el nombre completo de la empresa." : v.length > 255 ? "El nombre es demasiado largo." : null),
   },
   {
@@ -110,7 +110,7 @@ export const CAMPOS: DefCampo[] = [
     pregunta: "¿Qué cargo ocupa en la empresa?",
     falta: "Debe ingresar su cargo para continuar.",
     autoComplete: "organization-title",
-    placeholder: "Ej.: Gerente financiero",
+    placeholder: "Gerente financiero",
     sugerencias: ["Gerente general", "Propietario/a", "Contador/a", "Gerente financiero", "Asistente contable"],
     validar: (v) => (v.length < 2 ? "Escriba su cargo." : v.length > 150 ? "El cargo es demasiado largo." : null),
   },
@@ -119,7 +119,7 @@ export const CAMPOS: DefCampo[] = [
     etiqueta: "Actividad económica",
     pregunta: "¿A qué se dedica la empresa? Describa brevemente su actividad económica.",
     falta: "Debe ingresar la actividad de su empresa para continuar: cambia el criterio tributario.",
-    placeholder: "Ej.: venta al por mayor de alimentos",
+    placeholder: "Venta al por mayor de alimentos",
     validar: (v) => (v.length < 4 ? "Describa la actividad con un poco más de detalle." : v.length > 255 ? "Es demasiado largo." : null),
   },
   {
