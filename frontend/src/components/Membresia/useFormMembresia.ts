@@ -1,46 +1,61 @@
 import { useState } from 'react';
 import api from '../../api/axios';
 
+export interface DatosPago {
+    token: string;
+    storeId: string;
+    clientTransactionId: string;
+    amount: number;
+    amountWithTax: number;
+    tax: number;
+    currency: string,
+    reference:string,
+    iva: number;
+}
+
 export const useFormMembresia = () => {
     const [isLoading, setIsLoading] = useState(false);
     const [isSuccess, setIsSuccess] = useState(false);
     const [errorMessage, setErrorMessage] = useState('');
+    const [pago, setPago] = useState<DatosPago | null>(null);
 
     const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
+        const form = e.currentTarget;
+        const accion = ((e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null)?.value ?? 'pagar';
         setIsLoading(true);
         setIsSuccess(false);
         setErrorMessage('');
-
-        const formData = new FormData(e.currentTarget);
-        const data: Record<string, FormDataEntryValue> = Object.fromEntries(formData.entries());
-
-        // El backend no tiene campo "plan": lo anteponemos al mensaje para que llegue en el correo.
-        if (data.plan) {
-            data.mensaje = `[${data.plan}] ${data.mensaje ?? ''}`.trim();
-            delete data.plan;
-        }
+        const data: Record<string, FormDataEntryValue> = Object.fromEntries(new FormData(form).entries());
 
         try {
-            await api.post('/membresia/solicitar', data);
-
-            setIsSuccess(true);
-            e.currentTarget.reset(); 
-            
+            if (accion === 'contacto') {
+                if (data.plan) {
+                    data.mensaje = `[${data.plan}] ${data.mensaje ?? ''}`.trim();
+                }
+                delete data.plan;
+                await api.post('/membresia/solicitar', data);
+                setIsSuccess(true);
+                form.reset();
+            } else {
+                delete data.plan;
+                const { data: datosPago } = await api.post('/membresia/pago/iniciar', data);
+                setPago(datosPago);
+            }
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         } catch (error: any) {
-            if (error.response && error.response.data) {
-                setErrorMessage(error.response.data.message || 'Ocurrió un error al enviar la solicitud.');
-            }
+            setErrorMessage(error?.response?.data?.message || 'Ocurrió un error.')
         } finally {
             setIsLoading(false);
         }
     };
+    const volverAlFormulario = () => setPago(null);
 
     const resetForm = () => {
         setIsSuccess(false);
         setErrorMessage('');
+        setPago(null);
     };
 
-    return { isLoading, isSuccess, errorMessage, handleSubmit, resetForm };
+    return { isLoading, isSuccess, errorMessage, pago, handleSubmit, resetForm, volverAlFormulario };
 };

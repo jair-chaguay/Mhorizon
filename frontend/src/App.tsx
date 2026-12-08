@@ -36,6 +36,7 @@ const LayoutCliente = lazy(() => import("./components/IntranetClients/LayoutClie
 const SistemaPage = lazy(() => import("./components/pages/SistemaPage").then(m => ({ default: m.SistemaPage })));
 const PoliticasPage = lazy(() => import("./components/pages/PoliticasPage").then(m => ({ default: m.PoliticasPage })));
 const TerminosPage = lazy(() => import("./components/pages/TerminosPage").then(m => ({ default: m.TerminosPage })));
+const PagoResultadoPage = lazy(() => import("./components/pages/PagoResultadoPage").then(m => ({ default: m.PagoResultadoPage })));
 
 function App() {
   return (
@@ -67,7 +68,7 @@ function App() {
             <Route path="/sectores/logistico-portuario" element={<LogisticoPage />} />
             <Route path="/politicas-de-privacidad" element={<PoliticasPage />} />
             <Route path="/terminos-de-uso" element={<TerminosPage />} />
-
+            <Route path="/membresia/pago-resultado" element={<PagoResultadoPage />} />
             <Route path="/novedades-sub/:id" element={<NovedadeSubPage />} />
             <Route path="/calculadora" element={<CalculadoraPage />} />
             <Route path="/nosotros" element={<NosotrosPage />} />
