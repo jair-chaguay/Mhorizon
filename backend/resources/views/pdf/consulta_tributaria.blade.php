@@ -38,6 +38,8 @@
     .cuerpo th, .cuerpo td { border: 0.75pt solid #000; padding: 2pt 5pt; }
     .cuerpo th { background: #d9d9d9; text-align: center; }
     .cuerpo td p, .cuerpo th p { margin: 0; }
+    .cuerpo { word-wrap: break-word; }
+    .cuerpo a { color: #1f4e79; text-decoration: underline; }
 
     .cierre { page-break-inside: avoid; }
     .firma { margin-top: 36pt; line-height: 1.15; }
