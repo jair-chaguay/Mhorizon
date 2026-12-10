@@ -84,21 +84,23 @@ const FALTA_TIPO = "Debe elegir si su consulta es tributaria, contable o ambas p
 
 const ETIQUETA_CORTA: Record<Campo, string> = {
   nombres: "Nombre",
+  titulo: "Título",
   correo: "Correo",
   telefono: "Celular",
   empresa: "Empresa",
   cargo: "Cargo",
+  ciudad: "Ciudad",
   actividad_economica: "Actividad",
   ingresos: "Ingresos",
 };
 
 // El formulario va en dos partes para que cada una se vea completa sin bajar
 const PARTES: { titulo: string; campos: Campo[] }[] = [
-  { titulo: "Sus datos de contacto", campos: ["nombres", "correo", "telefono"] },
-  { titulo: "Datos de su empresa", campos: ["empresa", "cargo", "actividad_economica", "ingresos"] },
+  { titulo: "Sus datos de contacto", campos: ["nombres", "correo","titulo", "telefono"] },
+  { titulo: "Datos de su empresa", campos: ["empresa", "cargo","ciudad", "actividad_economica", "ingresos"] },
 ];
 // Campos que ocupan las dos columnas
-const ANCHO_COMPLETO: Campo[] = ["nombres", "correo", "telefono", "actividad_economica", "ingresos"];
+const ANCHO_COMPLETO: Campo[] = ["nombres", "correo", "empresa", "actividad_economica", "ingresos"];
 const DEF = (c: Campo) => CAMPOS.find((x) => x.campo === c)!;
 
 const textoTipo = (t: Tipo) => (t === "tributaria_contable" ? "Tributaria y contable" : t === "tributaria" ? "Tributaria" : "Contable");

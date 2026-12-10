@@ -15,11 +15,13 @@ class Consultante extends Model
 
     protected $fillable = [
         'nombres',
+        'titulo',
         'correo',
         'telefono',
         'telefono_normalizado',
         'cargo',
         'empresa',
+        'cidudad',
         'actividad_economica',
         'ingresos',
         'limite_consultas',

@@ -1,7 +1,7 @@
 // Datos y reglas del chat de consultoría tributaria y contable (/consulta-tributaria).
 // Los límites y listas coinciden con ConsultaTributariaController.php y Consultante.php: si cambian allá, cambiarlos aquí.
 
-export type Campo = "nombres" | "correo" | "telefono" | "empresa" | "cargo" | "actividad_economica" | "ingresos";
+export type Campo = "nombres" | "titulo" | "correo" | "telefono" | "empresa" | "ciudad" | "cargo" | "actividad_economica" | "ingresos";
 export type Datos = Record<Campo, string>;
 export type Tipo = "tributaria" | "contable" | "tributaria_contable";
 
@@ -34,10 +34,12 @@ export const WHATSAPP =
 
 export const VACIO: Datos = {
   nombres: "",
+  titulo: "",
   correo: "",
   telefono: "",
   empresa: "",
   cargo: "",
+  ciudad: "",
   actividad_economica: "",
   ingresos: "",
 };
@@ -69,6 +71,16 @@ export const CAMPOS: DefCampo[] = [
           : v.length > 255
             ? "El nombre es demasiado largo."
             : null,
+  },
+  {
+    campo: "titulo",
+    etiqueta: "Titulo o tratamiento",
+    pregunta: "¿Con qué título o tratamiento nos dirigimos a usted? (Ing., CPA., Lcda., Sr., Sra.)",
+    falta: "Debe indicar su título o tratamiento para ocntinuar",
+    autoComplete: "honorific-prefix",
+    placeholder: "CPA",
+    sugerencias: ["Sr.", "Sra.", "Ing.", "CPA.", "Econ.", "Lcdo.", "Lcda.", "Abg.", "Dr.", "Dra.", "MBA."],
+    validar: (v) => (/\d/.test(v) ? "El título no debe llevar números." : v.length > 30 ? "Escriba solo la abreviatura, como Ing. o CPA." : null),
   },
   {
     campo: "correo",
@@ -113,6 +125,17 @@ export const CAMPOS: DefCampo[] = [
     placeholder: "Gerente financiero",
     sugerencias: ["Gerente general", "Propietario/a", "Contador/a", "Gerente financiero", "Asistente contable"],
     validar: (v) => (v.length < 2 ? "Escriba su cargo." : v.length > 150 ? "El cargo es demasiado largo." : null),
+  },
+  {
+    campo: "ciudad",
+    etiqueta: "Ciudad",
+    pregunta: "¿En qué ciudad está la empresa?",
+    falta: "Debe ingresar la ciudad para continuar.",
+    autoComplete: "address-level2",
+    placeholder: "Guayaquil",
+    sugerencias: ["Guayaquil", "Quito", "Cuenca", "Manta", "Machala", "Ambato", "Loja", "Santo Domingo"],
+    validar: (v) =>
+      v.length < 3 ? "Escriba el nombre de la ciudad." : /\d/.test(v) ? "La ciudad no debe llevar números." : v.length > 100 ? "Es demasiado largo." : null,
   },
   {
     campo: "actividad_economica",

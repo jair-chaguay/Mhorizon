@@ -79,10 +79,12 @@ class ConsultaTributariaController extends Controller
     {
         $data = $request->validate([
             'nombres'             => 'required|string|max:255',
+            'titulo'              => 'required|string|max:30',
             'correo'              => 'required|email|max:255',
             'telefono'            => ['required', 'string', 'max:20', 'regex:/^[0-9+\s()\-]{7,20}$/'],
             'cargo'               => 'required|string|max:150',
             'empresa'             => 'required|string|max:255',
+            'ciudad'              => 'required|string|max:100',
             'actividad_economica' => 'required|string|max:255',
             'ingresos'            => ['required', 'string', Rule::in(self::INGRESOS)],
             'tipo'                => ['required', 'string', Rule::in(self::TIPOS)],
@@ -92,6 +94,7 @@ class ConsultaTributariaController extends Controller
         ], [
             'required'              => 'Falta el campo :attribute.',
             'email'                 => 'El correo no es válido.',
+            'titulo'                => 'titulo o tratamiento',
             'telefono.regex'        => 'El celular no es válido.',
             'ingresos.in'           => 'Elija un rango de ingresos de la lista.',
             'tipo.in'               => 'Indique si la consulta es tributaria, contable o ambas.',
@@ -126,6 +129,8 @@ class ConsultaTributariaController extends Controller
             // Se guardan los datos más recientes que dio la persona
             $consultante->fill([
                 'nombres'              => $data['nombres'],
+                'titulo'               => $data['titulo'],
+                'ciudad'               => $data['ciudad'],
                 'telefono'             => $data['telefono'],
                 'telefono_normalizado' => $telefono,
                 'cargo'                => $data['cargo'],

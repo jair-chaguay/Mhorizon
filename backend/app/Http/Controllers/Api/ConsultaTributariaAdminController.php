@@ -163,7 +163,7 @@ class ConsultaTributariaAdminController extends Controller
     {
         $opciones = new Options();
         $opciones->set('isRemoteEnabled', false);
-        $opciones->set('defaultFont', 'DejaVu Sans');
+        $opciones->set('defaultFont', 'Times-Roman');
 
         $dompdf = new Dompdf($opciones);
         $dompdf->loadHtml(view('pdf.consulta_tributaria', [
@@ -173,11 +173,6 @@ class ConsultaTributariaAdminController extends Controller
         ])->render(), 'UTF-8');
         $dompdf->setPaper('A4');
         $dompdf->render();
-
-        $dompdf->getCanvas()->page_text(
-            480, 815, 'Página {PAGE_NUM} de {PAGE_COUNT}',
-            $dompdf->getFontMetrics()->getFont('DejaVu Sans'), 8, [0.42, 0.45, 0.5]
-        );
 
         return $dompdf->output();
     }
