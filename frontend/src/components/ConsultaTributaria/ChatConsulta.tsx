@@ -117,7 +117,7 @@ const Avatar = () => (
     aria-hidden
     className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white shadow-[0_1px_2px_rgba(16,24,40,0.06)]"
   >
-    <Isotipo className="h-[18px] w-[18px]" />
+    <Isotipo className="h-4.5 w-4.5" />
   </div>
 );
 
@@ -232,7 +232,7 @@ const FormularioDatos = ({
                       aria-checked={valores[c.campo] === o}
                       disabled={ocupado}
                       onClick={() => onCambio(c.campo, o)}
-                      className={`${claseOpcion(valores[c.campo] === o)} !py-2 text-[13px] ${err ? "border-rose-300" : ""}`}
+                      className={`${claseOpcion(valores[c.campo] === o)} py-2! text-[13px] ${err ? "border-rose-300" : ""}`}
                     >
                       {o}
                     </button>
@@ -310,12 +310,12 @@ const FormularioDatos = ({
           </p>
           <div className="flex flex-1 justify-end gap-2 sm:flex-none">
             {onAtras ? (
-              <button type="button" onClick={onAtras} disabled={ocupado} className={`${claseSecundario} !px-4`}>
+              <button type="button" onClick={onAtras} disabled={ocupado} className={`${claseSecundario} px-4!`}>
                 <ArrowLeft size={16} /> Atrás
               </button>
             ) : (
               onCancelar && (
-                <button type="button" onClick={onCancelar} disabled={ocupado} className={`${claseSecundario} !px-4`}>
+                <button type="button" onClick={onCancelar} disabled={ocupado} className={`${claseSecundario} px-4!`}>
                   Cancelar
                 </button>
               )
@@ -819,7 +819,7 @@ export const ChatConsulta = () => {
         role="log"
         aria-live="polite"
         aria-label="Conversación con el asistente"
-        className="relative h-[min(68vh,600px)] min-h-[380px] space-y-3 overflow-y-auto bg-slate-50/70 px-3 py-5 sm:px-5"
+        className="relative h-[min(68vh,600px)] min-h-95 space-y-3 overflow-y-auto bg-slate-50/70 px-3 py-5 sm:px-5"
       >
         {mensajes.map((m, i) => {
           const anterior = mensajes[i - 1];
@@ -893,7 +893,7 @@ export const ChatConsulta = () => {
           if (m.de === "usuario")
             return (
               <div key={m.id} className="flex flex-col items-end animate-[aparecer_.25s_ease-out]">
-                <div className="max-w-[88%] whitespace-pre-wrap break-words rounded-2xl rounded-br-md bg-navy-900 px-4 py-3 text-[0.92rem] leading-relaxed text-white sm:max-w-[80%]">
+                <div className="max-w-[88%] whitespace-pre-wrap wrap-break-word rounded-2xl rounded-br-md bg-navy-900 px-4 py-3 text-[0.92rem] leading-relaxed text-white sm:max-w-[80%]">
                   {m.tipo && (
                     <span className="mb-1.5 inline-block rounded-md bg-white/10 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-brand-500">
                       Consulta {textoTipo(m.tipo).toLowerCase()}
@@ -1106,7 +1106,7 @@ export const ChatConsulta = () => {
                 aria-required
                 aria-invalid={!!error && error !== FALTA_TIPO}
                 aria-describedby={error ? "error-chat" : "ayuda-consulta"}
-                className="block max-h-56 min-h-24 w-full resize-y rounded-xl border border-slate-200 bg-white px-4 py-3 text-base leading-relaxed text-navy-900 outline-none transition [field-sizing:content] placeholder:text-slate-400 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15 disabled:bg-slate-50 sm:text-sm"
+                className="block max-h-56 min-h-24 w-full resize-y rounded-xl border border-slate-200 bg-white px-4 py-3 text-base leading-relaxed text-navy-900 outline-none transition field-sizing-content placeholder:text-slate-400 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15 disabled:bg-slate-50 sm:text-sm"
               />
             </div>
 
@@ -1118,7 +1118,7 @@ export const ChatConsulta = () => {
                     className="flex max-w-full items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 py-1.5 pl-2.5 pr-1.5 text-xs text-navy-800"
                   >
                     <FileText size={15} className="shrink-0 text-brand-600" />
-                    <span className="max-w-[150px] truncate font-medium sm:max-w-[200px]">{a.name}</span>
+                    <span className="max-w-37.5 truncate font-medium sm:max-w-50">{a.name}</span>
                     <span className="text-slate-400">{tamanoLegible(a.size)}</span>
                     <button
                       type="button"
