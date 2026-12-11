@@ -22,6 +22,7 @@ import { Isotipo } from "./Isotipo";
 import {
   CAMPOS,
   CONSEJOS,
+  EJEMPLOS_CONSULTA,
   DIAS_PRUEBA,
   LIMITE,
   MAX_ARCHIVOS,
@@ -380,6 +381,8 @@ export const ChatConsulta = () => {
   const [escribiendo, setEscribiendo] = useState(false);
   const [progresoEnvio, setProgresoEnvio] = useState<number | null>(null);
   const [arrastrando, setArrastrando] = useState(false);
+  // Confirmación antes de enviar: 1) ¿está completa? 2) aviso de que una consulta incompleta se repite y descuenta
+  const [confirmar, setConfirmar] = useState<null | "completa" | "uso">(null);
 
   const chatRef = useRef<HTMLDivElement>(null);
   const consultaRef = useRef<HTMLTextAreaElement | null>(null);
@@ -650,16 +653,42 @@ export const ChatConsulta = () => {
 
   // ---------------------------------------------------------------- Envío de la consulta
 
+  const errorConsulta = (): string | null => {
+    const valor = entrada.trim();
+    if (!tipo) return FALTA_TIPO;
+    if (!valor) return "Debe escribir su consulta para continuar.";
+    if (valor.length < MIN_CONSULTA)
+      return `Describa su consulta con más detalle para que el especialista pueda analizarla (mínimo ${MIN_CONSULTA} caracteres).`;
+    return null;
+  };
+
+  // El botón "Enviar consulta" primero pide confirmación
+  const revisarAntesDeEnviar = () => {
+    interactuo.current = true;
+    if (bloqueado) return;
+    const problema = errorConsulta();
+    if (problema) return setError(problema);
+    setError(null);
+    setConfirmar("completa");
+  };
+
+  const volverAConsulta = () => {
+    setConfirmar(null);
+    consultaRef.current?.focus();
+  };
+
   const enviarConsulta = async () => {
     interactuo.current = true;
     if (bloqueado) return;
     const valor = entrada.trim();
-    if (!tipo) return setError(FALTA_TIPO);
-    if (!valor) return setError("Debe escribir su consulta para continuar.");
-    if (valor.length < MIN_CONSULTA)
-      return setError(`Describa su consulta con más detalle para que el especialista pueda analizarla (mínimo ${MIN_CONSULTA} caracteres).`);
+    const problema = errorConsulta();
+    if (problema || !tipo) {
+      setConfirmar(null);
+      return setError(problema ?? FALTA_TIPO);
+    }
 
     setError(null);
+    setConfirmar(null);
     setOcupado(true);
     setProgresoEnvio(archivos.length ? 0 : null);
 
@@ -1037,6 +1066,7 @@ export const ChatConsulta = () => {
                     disabled={ocupado}
                     onClick={() => {
                       setTipo(t.id);
+                      setConfirmar(null);
                       if (error === FALTA_TIPO) setError(null);
                     }}
                     className={`${claseOpcion(tipo === t.id)} text-center`}
@@ -1061,12 +1091,13 @@ export const ChatConsulta = () => {
                 value={entrada}
                 onChange={(e) => {
                   setEntrada(e.target.value);
+                  if (confirmar) setConfirmar(null);
                   if (error && error !== FALTA_TIPO) setError(null);
                 }}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
                     e.preventDefault();
-                    enviarConsulta();
+                    revisarAntesDeEnviar();
                   }
                 }}
                 placeholder="Escriba aquí su consulta: qué pasó, fechas, montos y qué necesita decidir."
@@ -1124,19 +1155,81 @@ export const ChatConsulta = () => {
                     : `${entrada.length.toLocaleString("es-EC")}/${MAX_CONSULTA.toLocaleString("es-EC")}`}
                 </span>
               </div>
-              <BotonPrincipal onClick={enviarConsulta} disabled={bloqueado} className="w-full sm:w-auto">
-                {ocupado ? (
-                  <>
-                    <LoaderCircle size={16} className="animate-spin" />
-                    {progresoEnvio !== null && progresoEnvio < 100 ? `Subiendo archivos ${progresoEnvio}%` : "Enviando…"}
-                  </>
-                ) : (
-                  <>
-                    Enviar consulta <SendHorizontal size={16} />
-                  </>
-                )}
-              </BotonPrincipal>
+              {!confirmar && (
+                <BotonPrincipal onClick={revisarAntesDeEnviar} disabled={bloqueado} className="w-full sm:w-auto">
+                  {ocupado ? (
+                    <>
+                      <LoaderCircle size={16} className="animate-spin" />
+                      {progresoEnvio !== null && progresoEnvio < 100 ? `Subiendo archivos ${progresoEnvio}%` : "Enviando…"}
+                    </>
+                  ) : (
+                    <>
+                      Enviar consulta <SendHorizontal size={16} />
+                    </>
+                  )}
+                </BotonPrincipal>
+              )}
             </div>
+
+            {confirmar === "completa" && tipo && (
+              <div
+                role="alertdialog"
+                aria-labelledby="confirmar-titulo"
+                className="rounded-xl border border-brand-500/30 bg-brand-500/5 p-4 animate-[aparecer_.25s_ease-out]"
+              >
+                <p id="confirmar-titulo" className="text-sm font-semibold text-navy-900">
+                  ¿Su consulta tiene todos los datos necesarios?
+                </p>
+                <p className="mt-1 text-[13px] leading-relaxed text-slate-600">
+                  Para darle una respuesta específica y puntual, revise que haya incluido, si aplican a su caso:
+                </p>
+                <ul className="mt-2 space-y-1.5 text-[13px] leading-snug text-navy-800">
+                  {EJEMPLOS_CONSULTA[tipo].map((ej) => (
+                    <li key={ej} className="flex gap-2">
+                      <CircleCheck size={14} className="mt-0.5 shrink-0 text-brand-600" />
+                      <span>{ej}</span>
+                    </li>
+                  ))}
+                  {archivos.length === 0 && (
+                    <li className="flex gap-2">
+                      <Paperclip size={14} className="mt-0.5 shrink-0 text-brand-600" />
+                      <span>Los documentos de respaldo en PDF, si los tiene (contratos, facturas, notificaciones del SRI).</span>
+                    </li>
+                  )}
+                </ul>
+                <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:justify-end">
+                  <button type="button" onClick={volverAConsulta} className={claseSecundario}>
+                    <Pencil size={15} /> Agregar más detalles
+                  </button>
+                  <BotonPrincipal onClick={() => setConfirmar("uso")}>Sí, está completa</BotonPrincipal>
+                </div>
+              </div>
+            )}
+
+            {confirmar === "uso" && (
+              <div
+                role="alertdialog"
+                aria-labelledby="aviso-uso-titulo"
+                className="rounded-xl border border-amber-300 bg-amber-50 p-4 animate-[aparecer_.25s_ease-out]"
+              >
+                <p id="aviso-uso-titulo" className="flex items-center gap-2 text-sm font-semibold text-navy-900">
+                  <CircleAlert size={16} className="shrink-0 text-amber-600" /> Antes de enviar
+                </p>
+                <p className="mt-1.5 text-[13px] leading-relaxed text-slate-700">
+                  Si al analizar su caso nos falta información para responderle, deberá enviar la consulta nuevamente por
+                  este medio con los datos que falten. Esa nueva consulta se descontará de sus consultas disponibles
+                  {prueba ? ` (hoy le quedan ${prueba.restantes} de ${prueba.limite})` : ""}.
+                </p>
+                <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:justify-end">
+                  <button type="button" onClick={volverAConsulta} className={claseSecundario}>
+                    <ArrowLeft size={15} /> Volver a mi consulta
+                  </button>
+                  <BotonPrincipal onClick={enviarConsulta} disabled={bloqueado}>
+                    Entendido, enviar consulta <SendHorizontal size={16} />
+                  </BotonPrincipal>
+                </div>
+              </div>
+            )}
 
             <p className="flex items-start gap-1.5 text-[11px] leading-snug text-slate-400">
               <Lock size={12} className="mt-px shrink-0" />

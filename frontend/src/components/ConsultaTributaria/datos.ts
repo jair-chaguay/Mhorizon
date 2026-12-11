@@ -174,6 +174,36 @@ export const limpiar = (d: Datos): Datos => {
 
 export const CONSEJOS = ["Qué ocurrió y desde cuándo", "Montos, fechas y documentos", "Qué necesita decidir o presentar"];
 
+const EJEMPLOS_TRIBUTARIA = [
+  "El período o la fecha de la operación (ej.: facturas de marzo de 2026, ejercicio fiscal 2025).",
+  "Los montos involucrados (ej.: pago de USD 15.000 por servicios, dividendos por USD 200.000).",
+  "Quién es la otra parte y dónde reside (ej.: persona natural residente en España, sociedad en Panamá).",
+  "Su condición tributaria (ej.: contribuyente especial, RIMPE, agente de retención, sin fines de lucro).",
+  "Qué necesita decidir o presentar (ej.: qué retención aplicar, si el gasto es deducible, si debe declarar).",
+];
+
+const EJEMPLOS_CONTABLE = [
+  "El marco contable que aplica la empresa (NIIF completas o NIIF para las PYMES).",
+  "La transacción y su fecha (ej.: compra de maquinaria en enero de 2026, préstamo de un accionista).",
+  "Los montos y cómo está registrado hoy (ej.: se registró como gasto y no como activo).",
+  "Las condiciones relevantes (ej.: plazos, intereses, garantías, cláusulas del contrato).",
+  "Qué necesita resolver (ej.: cómo reconocerlo, medirlo o presentarlo en los estados financieros).",
+];
+
+export const EJEMPLOS_CONSULTA: Record<Tipo, string[]> = {
+  tributaria: EJEMPLOS_TRIBUTARIA,
+  contable: EJEMPLOS_CONTABLE,
+  tributaria_contable: [
+    EJEMPLOS_TRIBUTARIA[0],
+    EJEMPLOS_TRIBUTARIA[1],
+    EJEMPLOS_TRIBUTARIA[2],
+    EJEMPLOS_TRIBUTARIA[3],
+    EJEMPLOS_CONTABLE[0],
+    "Qué necesita resolver en lo tributario y en lo contable (ej.: retención aplicable y cómo registrarla).",
+  ],
+};
+
+
 export const primerNombre = (n: string) => n.trim().split(/\s+/)[0] ?? "";
 
 export const textoRestantes = (r: number) =>
