@@ -16,6 +16,7 @@ const NovedadesPage = lazy(() => import("./components/pages/NovedadesPage").then
 const NosotrosPage = lazy(() => import("./components/pages/NosotrosPage").then(m => ({ default: m.NosotrosPage })));
 const ConsultoriaEmpresarial = lazy(() => import("./components/pages/ConsultoriaEmpresarial").then(m => ({ default: m.ConsultoriaEmpresarial })));
 const ConsultaTributariaPage = lazy(() => import("./components/pages/ConsultaTributariaPage").then(m => ({ default: m.ConsultaTributariaPage })));
+const SeguimientoConsultaPage = lazy(() => import("./components/pages/SeguimientoConsultaPage").then(m => ({ default: m.SeguimientoConsultaPage })));
 const AuditoriaPage = lazy(() => import("./components").then(m => ({ default: m.AuditoriaPage })));
 const CalculadoraPage = lazy(() => import("./components").then(m => ({ default: m.CalculadoraPage })));
 const IndustrialPage = lazy(() => import("./components").then(m => ({ default: m.IndustrialPage })));
@@ -61,6 +62,7 @@ function App() {
             <Route path="/soluciones/outsourcing" element={<OutsourcingPage />} />
             <Route path="/soluciones/auditoria" element={<AuditoriaPage />} />
             <Route path="/consulta-tributaria" element={<ConsultaTributariaPage />} />
+            <Route path="/consulta-tributaria/seguimiento/:token" element={<SeguimientoConsultaPage />} />
             <Route path="/sectores" element={<SectoresPage />} />
             <Route path="/soluciones/sistema-normativo" element={<SistemaPage />} />
             <Route path="/novedades" element={<NovedadesPage />} />

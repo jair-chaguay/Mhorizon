@@ -16,6 +16,8 @@ class ConsultaTributariaPruebaTest extends TestCase
             'database/migrations/2026_12_03_100000_create_consultas_tributarias_table.php',
             'database/migrations/2026_12_05_100000_add_revision_intranet_a_consultas.php',
             'database/migrations/2026_12_08_100000_prueba_consultas.php',
+            'database/migrations/2026_12_10_100000_add_titulo_ciudad_a_consultantes.php',
+            'database/migrations/2026_12_11_100000_seguimiento_consultas.php',
         ]]);
     }
 
@@ -23,6 +25,8 @@ class ConsultaTributariaPruebaTest extends TestCase
     {
         return array_merge([
             'nombres'             => 'María Fernanda López',
+            'titulo'              => 'CPA.',
+            'ciudad'              => 'Guayaquil',
             'correo'              => 'maria@empresa.com',
             'telefono'            => '099 123 4567',
             'cargo'               => 'Gerente financiero',

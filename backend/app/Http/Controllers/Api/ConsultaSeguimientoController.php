@@ -7,10 +7,6 @@ use App\Models\ConsultaTributaria;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
-// Página pública de seguimiento: /consulta-tributaria/seguimiento/{token}
-// El token (48 caracteres al azar) solo llega en los correos al cliente; no se pide iniciar sesión.
-// - Aclaración: pregunta puntual sobre una respuesta ya enviada (hasta 2, durante 15 días, sin descontar).
-// - Completar: el cliente envía la información que pidió el revisor; la consulta se rehace como una nueva.
 class ConsultaSeguimientoController extends Controller
 {
     private function buscar(string $token): ConsultaTributaria

@@ -9,13 +9,12 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 
-// Portal del cliente (rol 2): sus consultas de consultoría tributaria y contable.
-// Una consulta es de la empresa si se hizo con el correo de alguno de sus usuarios del portal o de sus representantes.
 class ConsultaTributariaClienteController extends Controller
 {
     public function index(Request $request)
     {
         $consultas = $this->consultasDe($request->user())
+            ->where('estado', '!=', 'reestructurada')
             ->with(['consultante:id,nombres,correo,cargo', 'enviadaPor:id,nombre,apellido,cargo'])
             ->latest()
             ->get();
@@ -23,7 +22,6 @@ class ConsultaTributariaClienteController extends Controller
         return response()->json($consultas->map(fn (ConsultaTributaria $c) => $this->formato($c))->values());
     }
 
-    // PDF con la respuesta firmada por MHORIZON (solo cuando ya se envió)
     public function documento(Request $request, int $id)
     {
         $consulta = $this->consultasDe($request->user())->findOrFail($id);

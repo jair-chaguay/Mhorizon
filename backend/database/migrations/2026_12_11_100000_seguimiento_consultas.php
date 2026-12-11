@@ -6,20 +6,13 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
-// Seguimiento de una consulta ya respondida o en revisión:
-// - Aclaraciones: el cliente hace una pregunta puntual sobre la respuesta que recibió (hasta 2, durante 15 días).
-// - Solicitud de información: el revisor pide los datos que faltan; con ellos la consulta se rehace como una
-//   consulta nueva enlazada a la original (consume una de sus consultas).
-// Nuevos estados de consultas_tributarias: esperando_info | reestructurada
 return new class extends Migration
 {
     public function up(): void
     {
         Schema::table('consultas_tributarias', function (Blueprint $table) {
-            // Enlace privado del cliente: /consulta-tributaria/seguimiento/{token}
             $table->string('token', 64)->nullable()->unique()->after('id');
             $table->unsignedBigInteger('consulta_origen_id')->nullable()->index()->after('consultante_id');
-            // La IA anota los datos que le faltaron (uno por línea); el revisor los usa para pedirlos
             $table->text('informacion_faltante_ia')->nullable()->after('resumen_ia');
             $table->text('solicitud_informacion')->nullable()->after('informacion_faltante_ia');
             $table->timestamp('solicitud_enviada_at')->nullable()->after('solicitud_informacion');

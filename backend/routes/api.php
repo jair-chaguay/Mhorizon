@@ -14,6 +14,7 @@ use App\Http\Controllers\Api\BibliotecaController;
 use App\Http\Controllers\Api\MembresiaController;
 use App\Http\Controllers\Api\ConsultaTributariaController;
 use App\Http\Controllers\Api\ConsultaTributariaClienteController;
+use App\Http\Controllers\Api\ConsultaSeguimientoController;
 use App\Http\Controllers\Api\MailController;
 use App\Http\Controllers\Api\ContactController;
 use App\Http\Controllers\Api\ObligacionController;
@@ -52,6 +53,14 @@ Route::middleware('throttle:10,1')->group(function () {
     Route::post('/consulta-tributaria', [ConsultaTributariaController::class, 'store']);
 });
 
+// Seguimiento de una consulta (enlace privado que llega por correo): aclaraciones e información faltante
+// (cada límite lleva su propio prefijo para que no compartan el contador)
+Route::prefix('consulta-tributaria/seguimiento/{token}')->group(function () {
+    Route::get('/', [ConsultaSeguimientoController::class, 'show'])->middleware('throttle:30,1,seguimiento-ver');
+    Route::post('/aclaracion', [ConsultaSeguimientoController::class, 'aclarar'])->middleware('throttle:5,1,seguimiento-enviar');
+    Route::post('/completar', [ConsultaSeguimientoController::class, 'completar'])->middleware('throttle:5,1,seguimiento-enviar');
+});
+
 // Portal de miembros (rol 4)
 Route::middleware(['auth:sanctum', 'rol:4'])->prefix('miembro')->group(function () {
     Route::get('/perfil', [MiembroController::class, 'perfil']);
@@ -81,6 +90,9 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/consultas-tributarias/{id}/documento', [ConsultaTributariaAdminController::class, 'documento']);
         Route::post('/consultas-tributarias/{id}/vista-previa', [ConsultaTributariaAdminController::class, 'vistaPrevia']);
         Route::post('/consultas-tributarias/{id}/enviar', [ConsultaTributariaAdminController::class, 'enviar']);
+        Route::post('/consultas-tributarias/{id}/solicitar-informacion', [ConsultaTributariaAdminController::class, 'solicitarInformacion']);
+        Route::put('/consultas-tributarias/{id}/aclaraciones/{aclaracion}', [ConsultaTributariaAdminController::class, 'guardarAclaracion']);
+        Route::post('/consultas-tributarias/{id}/aclaraciones/{aclaracion}/enviar', [ConsultaTributariaAdminController::class, 'enviarAclaracion']);
         Route::get('/usuario', [UsuarioController::class, 'index']);
     });
 
