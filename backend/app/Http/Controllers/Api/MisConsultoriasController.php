@@ -1,4 +1,5 @@
 <?php
+
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
@@ -9,6 +10,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
+// "Mis Consultorías" de la intranet de MHORIZON (roles 1 y 3): consultas propias y sin límite.
+// Siguen el mismo camino que las de los clientes: IA, revisión en Consultorías y respuesta por correo.
 class MisConsultoriasController extends Controller
 {
     public function index(Request $request)
@@ -16,14 +19,15 @@ class MisConsultoriasController extends Controller
         $usuario = $request->user();
         $perfil = Consultante::where('correo', $this->correo($usuario))->first();
 
-        $consultas = ConsultaTributaria::with('enviadoPor:id,nombre,apellido')
+        $consultas = ConsultaTributaria::with('enviadaPor:id,nombre,apellido')
             ->where('usuario_id', $usuario->id)
             ->latest('id')
             ->get();
 
         return response()->json([
-            'perfil' => ['titulo' => $perfil?->titulo ?? '', 'ciudad' => $perfil?->ciudad ?? ''],
-            consultas => $consultas->map(fn ($c) => $this->formato($c))->values(),
+            // Lo que escribió la última vez, para no pedirlo de nuevo
+            'perfil'    => ['titulo' => $perfil?->titulo ?? '', 'ciudad' => $perfil?->ciudad ?? ''],
+            'consultas' => $consultas->map(fn ($c) => $this->formato($c))->values(),
         ]);
     }
 
@@ -87,6 +91,7 @@ class MisConsultoriasController extends Controller
         return response()->json(['success' => true, 'consulta' => $this->formato($consulta)], 201);
     }
 
+    // Informe en PDF: solo de sus propias consultas y cuando ya se envió
     public function documento(Request $request, int $id)
     {
         $consulta = ConsultaTributaria::where('usuario_id', $request->user()->id)->findOrFail($id);
@@ -119,6 +124,7 @@ class MisConsultoriasController extends Controller
             'resuelta_por'  => $enviada && $c->enviadaPor ? trim($c->enviadaPor->nombre . ' ' . $c->enviadaPor->apellido) : null,
             'tiene_informe' => $enviada && (bool) $c->documento,
             'archivos'      => collect($c->archivos ?? [])->pluck('nombre')->values(),
+            // Página de seguimiento, para pedir aclaraciones
             'seguimiento'   => $enviada && $c->token ? '/consulta-tributaria/seguimiento/' . $c->token : null,
         ];
     }
