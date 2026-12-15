@@ -9,7 +9,12 @@
         y su fundamento normativo.
     </p>
 
-    <p>Si tiene alguna inquietud sobre el contenido del informe, puede responder a este correo y con gusto le atenderemos.</p>
+    <p>
+        <strong>¿Tiene una duda puntual sobre esta respuesta?</strong> Puede hacernos hasta
+        {{ \App\Models\ConsultaTributaria::MAX_ACLARACIONES }} preguntas de aclaración durante los próximos
+        {{ \App\Models\ConsultaTributaria::DIAS_ACLARACION }} días, sin que se descuenten de sus consultas:<br>
+        <a href="{{ $url }}" style="color: #D4681C;">{{ $url }}</a>
+    </p>
 
     <p>
         Saludos cordiales,<br>

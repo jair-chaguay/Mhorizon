@@ -35,6 +35,7 @@ class RespuestaConsultaMail extends Mailable
             with: [
                 'consultante' => $this->consulta->consultante,
                 'tipoTexto' => $this->consulta->tipoTexto(),
+                'url'       => $this->consulta->urlSeguimiento(),
             ],
         );
     }
