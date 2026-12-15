@@ -19,6 +19,7 @@ class ConsultaTributaria extends Model
     protected $fillable = [
         'token',
         'consultante_id',
+        'usuario_id',
         'consulta_origen_id',
         'consulta',
         'tipo',

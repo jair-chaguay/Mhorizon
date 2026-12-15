@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\ContactoController;
 use App\Http\Controllers\Api\BibliotecaController;
 use App\Http\Controllers\Api\MembresiaController;
 use App\Http\Controllers\Api\ConsultaTributariaController;
+use App\Http\Controllers\Api\MisConsultoriasController;
 use App\Http\Controllers\Api\ConsultaTributariaClienteController;
 use App\Http\Controllers\Api\ConsultaSeguimientoController;
 use App\Http\Controllers\Api\MailController;
@@ -94,6 +95,9 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::put('/consultas-tributarias/{id}/aclaraciones/{aclaracion}', [ConsultaTributariaAdminController::class, 'guardarAclaracion']);
         Route::post('/consultas-tributarias/{id}/aclaraciones/{aclaracion}/enviar', [ConsultaTributariaAdminController::class, 'enviarAclaracion']);
         Route::get('/usuario', [UsuarioController::class, 'index']);
+        Route::get('/mis-consultorias', [MisConsultoriasController::class, 'index']);
+        Route::post('/mis-consultorias', [MisConsultoriasController::class, 'store']);
+        Route::get('/mis-consultorias/{id}/documento', [MisConsultoriasController::class, 'documento']);
     });
 
     // Solo administradores (Gestor de Usuarios)

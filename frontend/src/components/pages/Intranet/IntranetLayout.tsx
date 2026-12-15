@@ -22,6 +22,7 @@ import ModalEditarObligacion from './modals/ModalEditarObligacion';
 import { Usuario } from './views/Usuario';
 import ModalCrearUsuario from './modals/ModalCrearUsuario';
 import ConsultasTributarias from './views/ConsultasTributarias';
+import MisConsultorias from './views/MisConsultorias';
 
 const IntranetLayout: React.FC = () => {
     const [crearConfig, setCrearConfig] = useState<any>({ title: '', placeholder: '', type: 'ROOT', parentId: null });
@@ -144,6 +145,10 @@ const IntranetLayout: React.FC = () => {
 
                         {activeView === 'view-consultas' && (
                             <ConsultasTributarias />
+                        )}
+
+                        {activeView === 'view-mis-consultorias' && (
+                            <MisConsultorias />
                         )}
 
                         {activeView === 'view-perfil-cliente' && clienteSeleccionado && (

@@ -146,6 +146,12 @@ class ConsultaTributariaAdminController extends Controller
             return response()->json(['message' => 'Solo se puede pedir información de una consulta por revisar.'], 409);
         }
 
+        if($consulta->usuario_id){
+            return response()->json([
+                'message'=> 'Es una consulta interna. Pídale el dato directamente a ' . $consulta->consultante->nombres . ' y que la envíe de nuevo: no tiene límite de consultas.',
+            ], 409);
+        }
+
         $cupos = $consulta->consultante->cuposSinVencimiento();
         if ($cupos <= 0) {
             return response()->json([
