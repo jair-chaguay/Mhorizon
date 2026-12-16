@@ -15,6 +15,7 @@ import {
   MessageCircle,
   Paperclip,
   Pencil,
+  RefreshCw,
   RotateCcw,
   SendHorizontal,
   UserPlus,
@@ -23,6 +24,7 @@ import {
 import api from "../../api/axios";
 import { Isotipo } from "./Isotipo";
 import { ModalRegistro } from "../Membresia/ModalRegistro";
+import { ModalMembresia } from "../Membresia/ModalMembresia";
 import {
   EVENTO_REGISTRO,
   errorRuc,
@@ -44,6 +46,7 @@ import {
   MIN_CONSULTA,
   TIPOS,
   WHATSAPP,
+  WHATSAPP_MAS_CONSULTAS,
   fechaCorta,
   fechaLarga,
   numeroConsulta,
@@ -78,10 +81,10 @@ const SALUDO =
   "¿Ya tiene una cuenta activa?";
 
 const PREGUNTA_CONSULTA =
-  "¿Cuál es su consulta? Elija si es tributaria, contable o ambas y cuéntenos con el mayor detalle posible: qué pasó, fechas, montos y qué necesita decidir. " +
+  "¿Cuál es su consulta? Elija el tema y cuéntenos con el mayor detalle posible: qué pasó, fechas, montos y qué necesita decidir. " +
   `Si tiene documentos, adjunte hasta ${MAX_ARCHIVOS} PDF de ${MAX_MB} MB cada uno.`;
 
-const FALTA_TIPO = "Debe elegir si su consulta es tributaria, contable o ambas para continuar.";
+const FALTA_TIPO = "Debe elegir el tema de su consulta para continuar.";
 
 const textoTipo = (t: Tipo) => (t === "tributaria_contable" ? "Tributaria y contable" : t === "tributaria" ? "Tributaria" : "Contable");
 
@@ -97,10 +100,10 @@ const TITULO_LIMITE: Record<Variante, string> = {
 
 const TEXTO_LIMITE = (v: Variante, vence: string | null) =>
   ({
-    prueba_vencida: `Su prueba gratis terminó${vence ? ` el ${fechaLarga(vence)}` : ""}. Para seguir con nuestros especialistas, continúe con la Membresía: hasta 10 consultas tributarias o contables al mes, respondidas por escrito.`,
-    vencida: `Su membresía terminó${vence ? ` el ${fechaLarga(vence)}` : ""} y pasó el plazo de pago. Un asesor puede reactivarla apenas registre su pago.`,
+    prueba_vencida: `Su prueba gratis terminó${vence ? ` el ${fechaLarga(vence)}` : ""}. Para seguir con nuestros especialistas, active la Membresía: hasta 10 consultas tributarias o contables al mes, respondidas por escrito.`,
+    vencida: `Su membresía terminó${vence ? ` el ${fechaLarga(vence)}` : ""} y pasó el plazo de pago. Renuévela en línea y la activamos apenas se confirme el pago.`,
     desactivada: "Un asesor de MHORIZON desactivó esta membresía. Escríbanos y la revisamos con usted.",
-    agotada: "Las consultas no se acumulan: cada período trae 10 nuevas cuando se renueva la membresía. Si necesita una consulta urgente, escríbanos.",
+    agotada: "Las consultas no se acumulan: cada período trae 10 nuevas al renovar. Si necesita más en este período, escríbanos y se las agregamos.",
   })[v];
 
 const Avatar = () => (
@@ -190,6 +193,8 @@ export const ChatConsulta = () => {
   );
   const [fase, setFase] = useState<Fase>(guardado.current ? "retorno" : "acceso");
   const [registroAbierto, setRegistroAbierto] = useState(false);
+  // Pago con PayPhone para activar o renovar la membresía (el mismo formulario de la página de membresía)
+  const [pagoAbierto, setPagoAbierto] = useState(false);
 
   // Membresía con la que se está consultando
   const [ruc, setRuc] = useState<string | null>(null);
@@ -384,7 +389,7 @@ export const ChatConsulta = () => {
         olvidarRuc();
         guardado.current = null;
         await decir(
-          `No encontré una membresía con el RUC ${formatearRuc(limpio)}. Revise el número o cree su usuario: la prueba dura 30 días y no necesita tarjeta.`,
+          `No encontré una membresía con el RUC ${formatearRuc(limpio)}. Revise el número o cree su usuario para activar su prueba de 30 días.`,
         );
         setFase("acceso");
         return;
@@ -697,20 +702,41 @@ export const ChatConsulta = () => {
                   <p className="text-xs font-semibold uppercase tracking-widest text-brand-500">{TITULO_LIMITE[m.variante]}</p>
                   <p className="text-[0.95rem] leading-relaxed text-white/90">{TEXTO_LIMITE(m.variante, m.vence)}</p>
                   <div className="flex flex-wrap gap-2 pt-1">
-                    <a
-                      href="/soluciones/membresia#planes"
-                      className="inline-flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700"
-                    >
-                      Conocer la Membresía <ArrowRight size={16} />
-                    </a>
-                    <a
-                      href={WHATSAPP}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-white/20 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/10"
-                    >
-                      <MessageCircle size={16} /> Escribir por WhatsApp
-                    </a>
+                    {m.variante === "prueba_vencida" || m.variante === "vencida" ? (
+                      <button
+                        type="button"
+                        onClick={() => setPagoAbierto(true)}
+                        className="inline-flex flex-1 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700"
+                      >
+                        <RefreshCw size={16} /> {m.variante === "vencida" ? "Renovar membresía" : "Activar la membresía"}
+                      </button>
+                    ) : (
+                      <a
+                        href={m.variante === "agotada" ? WHATSAPP_MAS_CONSULTAS : WHATSAPP}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700"
+                      >
+                        <MessageCircle size={16} /> {m.variante === "agotada" ? "Pedir más consultas" : "Escribir por WhatsApp"}
+                      </a>
+                    )}
+                    {m.variante === "desactivada" ? null : m.variante === "vencida" ? (
+                      <a
+                        href={WHATSAPP}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-white/20 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/10"
+                      >
+                        <MessageCircle size={16} /> Escribir por WhatsApp
+                      </a>
+                    ) : (
+                      <a
+                        href="/soluciones/membresia#planes"
+                        className="inline-flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-white/20 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/10"
+                      >
+                        Conocer la Membresía <ArrowRight size={16} />
+                      </a>
+                    )}
                   </div>
                 </div>
               </div>
@@ -771,7 +797,7 @@ export const ChatConsulta = () => {
                 principal
                 icono={UserPlus}
                 titulo="Crear mi usuario"
-                texto="Prueba gratis de 30 días · sin tarjeta"
+                texto="Prueba gratis de 30 días"
                 onClick={elegirCrear}
                 disabled={bloqueado}
               />
@@ -861,10 +887,10 @@ export const ChatConsulta = () => {
           <div className="space-y-3">
             <div>
               <p id="tipo-chat" className="mb-1.5 text-xs font-semibold text-navy-800">
-                Tipo de consulta <span className="font-normal text-slate-400">· obligatorio</span>
+                Tema de la consulta <span className="font-normal text-slate-400">(obligatorio)</span>
               </p>
-              <div role="radiogroup" aria-labelledby="tipo-chat" className="grid grid-cols-3 gap-2">
-                {TIPOS.map((t) => (
+              <div role="radiogroup" aria-labelledby="tipo-chat" className="grid grid-cols-2 gap-2 sm:grid-cols-[1fr_1fr_1.6fr]">
+                {TIPOS.map((t, i) => (
                   <button
                     key={t.id}
                     type="button"
@@ -876,7 +902,7 @@ export const ChatConsulta = () => {
                       setConfirmar(null);
                       if (error === FALTA_TIPO) setError(null);
                     }}
-                    className={`${claseOpcion(tipo === t.id)} text-center`}
+                    className={`${claseOpcion(tipo === t.id)} text-center ${i === 2 ? 'col-span-2 sm:col-span-1' : ''}`}
                   >
                     {t.texto}
                   </button>
@@ -1083,6 +1109,7 @@ export const ChatConsulta = () => {
       </div>
 
       <ModalRegistro isOpen={registroAbierto} onClose={cerrarRegistro} onYaTengoCuenta={elegirRuc} />
+      <ModalMembresia isOpen={pagoAbierto} onClose={() => setPagoAbierto(false)} />
     </div>
   );
 };

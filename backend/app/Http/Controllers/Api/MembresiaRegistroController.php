@@ -174,7 +174,7 @@ class MembresiaRegistroController extends Controller
             'archivos.*' => 'file|mimes:pdf|max:10240', // 10 MB por archivo
         ], [
             'required'         => 'Falta el campo :attribute.',
-            'tipo.in'          => 'Indique si la consulta es tributaria, contable o ambas.',
+            'tipo.in'          => 'Elija el tema de su consulta: tributaria, contable o tributaria y contable.',
             'consulta.min'     => 'Describa su consulta con un poco más de detalle.',
             'archivos.max'     => 'Puede adjuntar máximo 5 archivos.',
             'archivos.*.mimes' => 'Solo se aceptan archivos PDF.',

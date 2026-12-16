@@ -55,13 +55,9 @@ const relativa = (f: string | null) => {
 
 const Estado = ({ estado }: { estado: Consulta['estado'] }) =>
   estado === 'respondida' ? (
-    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700">
-      <CheckCircle2 size={12} /> Respondida
-    </span>
+    <span className="inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700">Respondida</span>
   ) : (
-    <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-700">
-      <Clock size={12} /> En revisión
-    </span>
+    <span className="inline-flex items-center rounded-full bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-700">En revisión</span>
   );
 
 // Consultas propias del personal de MHORIZON: sin límite y con la misma revisión que las de los clientes.

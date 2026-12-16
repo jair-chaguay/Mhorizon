@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import axios from 'axios';
 import { ArrowLeft, ArrowRight, Check, CircleAlert, CircleCheck, LoaderCircle, X } from 'lucide-react';
 import { sugerirCorreo } from '../ConsultaTributaria/datos';
+import { ListaDesplegable } from '../ListaDesplegable';
 import {
     CIUDADES, DIAS_PRUEBA, LIMITE_CONSULTAS, PERFILES, avisarRegistro, guardarRuc, errorCorreo, errorEmpresa, errorNombre,
     errorRuc, errorTelefono, fechaLarga, formatearRuc, registrarMembresia, soloDigitos,
@@ -174,7 +175,7 @@ const Contenido = ({ onClose, onRegistrado, onYaTengoCuenta }: Omit<Props, 'isOp
     const valido = (c: Campo) => !errores[c] && !!String(d[c]).trim() && !validar(c, d);
 
     const etiqueta = (c: Campo, texto: string) => (
-        <label htmlFor={id(c)} className="mb-1.5 block text-[0.84rem] font-semibold text-navy-900">{texto}</label>
+        <label id={`${id(c)}-etiqueta`} htmlFor={id(c)} className="mb-1.5 block text-[0.84rem] font-semibold text-navy-900">{texto}</label>
     );
 
     // Marca discreta dentro del campo cuando el dato ya está bien
@@ -213,18 +214,17 @@ const Contenido = ({ onClose, onRegistrado, onYaTengoCuenta }: Omit<Props, 'isOp
     const lista = (c: 'ciudad' | 'perfil', nombre: string, opciones: { valor: string; texto: string }[]) => (
         <div>
             {etiqueta(c, nombre)}
-            <select
+            <ListaDesplegable
                 id={id(c)}
+                labelledBy={`${id(c)}-etiqueta`}
+                opciones={opciones}
                 value={d[c]}
-                onChange={(e) => cambiar(c, e.target.value)}
-                aria-invalid={!!errores[c]}
-                aria-describedby={describe(c)}
+                onChange={(v) => cambiar(c, v)}
+                invalido={!!errores[c]}
+                describedBy={describe(c)}
                 disabled={enviando}
-                className={`${CLASE_CAMPO} cursor-pointer ${d[c] ? '' : 'text-slate-400'}`}
-            >
-                <option value="" disabled>Seleccione</option>
-                {opciones.map((o) => <option key={o.valor} value={o.valor} className="text-navy-900">{o.texto}</option>)}
-            </select>
+                className={CLASE_CAMPO.replace('pr-9', 'pr-3')}
+            />
             <MensajeError id={errorId(c)} texto={errores[c]} />
         </div>
     );
@@ -283,7 +283,7 @@ const Contenido = ({ onClose, onRegistrado, onYaTengoCuenta }: Omit<Props, 'isOp
                         <header className="px-6 pb-4 pt-6 sm:px-7">
                             <h2 id={`${idBase}-titulo`} className="pr-8 text-xl font-bold text-navy-900">Cree su usuario</h2>
                             <p id={`${idBase}-desc`} className="mt-1 text-[0.88rem] text-slate-500">
-                                Prueba de {DIAS_PRUEBA} días con {LIMITE_CONSULTAS} consultas, sin tarjeta.
+                                Prueba de {DIAS_PRUEBA} días con {LIMITE_CONSULTAS} consultas.
                             </p>
                             <div className="mt-4 flex gap-1.5" aria-hidden>
                                 {PASOS.map((p, i) => (

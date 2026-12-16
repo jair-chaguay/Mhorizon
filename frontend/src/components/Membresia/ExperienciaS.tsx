@@ -27,7 +27,7 @@ export const ExperienciaS = () => {
                             <div className="w-14 h-14 bg-orange-500 text-white rounded-xl flex items-center justify-center font-extrabold text-2xl mb-6 shadow-lg font-jakarta group-hover:bg-blue-200 transition-colors duration-300">1</div>
                             <h3 className="text-[#151E28] text-[1.3rem] font-bold mb-4">Cree su usuario</h3>
                             <p className="text-gray-600 font-light text-[1.05rem] texto-desc">
-                                Regístrese con el RUC de su empresa en Consultoría tributaria. Su prueba de 30 días con 10 consultas se activa en el momento, sin tarjeta.
+                                Regístrese con el RUC de su empresa en Consultoría tributaria. Su prueba de 30 días con 10 consultas se activa en el momento.
                             </p>
                         </div>
                     </div>

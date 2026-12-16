@@ -1,10 +1,14 @@
+import { useId } from 'react'
 import { Link } from 'react-router-dom'
 import { ScrollReveal } from '../ScrollReveal'
 import { useFormMembresia } from './useFormMembresia'; 
 import { PLAN_MEMBRESIA } from './ModalMembresia';
+import { ListaDesplegable } from '../ListaDesplegable';
+import { CIUDADES_SOLICITUD, PERFILES_SOLICITUD } from './membresiaApi';
 
 export const Invitacion = () => {
     const { isLoading, isSuccess, errorMessage, handleSubmit } = useFormMembresia();
+    const idForm = useId();
 
     return (
         <ScrollReveal as={"section"} className="bg-gray-100 py-12 lg:py-24 sm:py-20 px-4 lg:px-8 sm:px-6 md:px-12 overflow-hidden border-b border-white/5" id="contacto">
@@ -62,21 +66,12 @@ export const Invitacion = () => {
 
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
                                 <div className="flex flex-col gap-1.5 sm:gap-2">
-                                    <label className="text-[#151E28] font-semibold text-xs sm:text-sm">Ciudad</label>
-                                    <select required name="ciudad" defaultValue="" className="w-full bg-gray-50 border border-gray-200 rounded-lg p-2.5 sm:p-3 text-sm focus:border-orange-500 focus:ring-1 focus:ring-orange-500 outline-none transition-all text-[#151E28]">
-                                        <option value="" disabled>Seleccione...</option>
-                                        <option value="Guayaquil">Guayaquil</option><option value="Quito">Quito</option><option value="Cuenca">Cuenca</option>
-                                        <option value="Manta">Manta / Portoviejo</option><option value="Machala">Machala</option><option value="Ambato">Ambato</option>
-                                        <option value="Loja">Loja</option><option value="Santo Domingo">Santo Domingo</option><option value="Otra">Otra ciudad</option>
-                                    </select>
+                                    <label id={`${idForm}-ciudad`} className="text-[#151E28] font-semibold text-xs sm:text-sm">Ciudad</label>
+                                    <ListaDesplegable required name="ciudad" opciones={CIUDADES_SOLICITUD} labelledBy={`${idForm}-ciudad`} placeholder="Seleccione" className="bg-gray-50 border border-gray-200 rounded-lg p-2.5 sm:p-3 text-sm focus:border-orange-500 focus:ring-1 focus:ring-orange-500 outline-none transition-all text-[#151E28]" />
                                 </div>
                                 <div className="flex flex-col gap-1.5 sm:gap-2">
-                                    <label className="text-[#151E28] font-semibold text-xs sm:text-sm">Perfil / Cargo</label>
-                                    <select required name="perfil" defaultValue="" className="w-full bg-gray-50 border border-gray-200 rounded-lg p-2.5 sm:p-3 text-sm focus:border-orange-500 focus:ring-1 focus:ring-orange-500 outline-none transition-all text-[#151E28]">
-                                        <option value="" disabled>Seleccione...</option>
-                                        <option value="Gerente">Propietario / Gerente</option><option value="Contador">Contador interno</option>
-                                        <option value="Contador Ext">Contador independiente</option><option value="Administrativo">Responsable administrativo</option><option value="Otro">Otro</option>
-                                    </select>
+                                    <label id={`${idForm}-perfil`} className="text-[#151E28] font-semibold text-xs sm:text-sm">Perfil / Cargo</label>
+                                    <ListaDesplegable required name="perfil" opciones={PERFILES_SOLICITUD} labelledBy={`${idForm}-perfil`} placeholder="Seleccione" className="bg-gray-50 border border-gray-200 rounded-lg p-2.5 sm:p-3 text-sm focus:border-orange-500 focus:ring-1 focus:ring-orange-500 outline-none transition-all text-[#151E28]" />
                                 </div>
                             </div>
 

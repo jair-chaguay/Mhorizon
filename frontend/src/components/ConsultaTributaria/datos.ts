@@ -31,6 +31,10 @@ export const MEMBRESIA = "/soluciones/membresia";
 export const WHATSAPP =
   "https://wa.me/593983643310?text=" +
   encodeURIComponent("Hola, quisiera hablar con un especialista sobre una consultoría tributaria.");
+// Para pedir consultas sueltas cuando se acabaron las del período (el equipo las agrega desde la intranet)
+export const WHATSAPP_MAS_CONSULTAS =
+  "https://wa.me/593983643310?text=" +
+  encodeURIComponent("Hola, usé todas las consultas de mi membresía y quisiera agregar más a este período.");
 
 export const VACIO: Datos = {
   nombres: "",
@@ -49,7 +53,7 @@ export const INGRESOS = ["Hasta USD 20.000", "USD 20.001 a 300.000", "USD 300.00
 export const TIPOS: { id: Tipo; texto: string }[] = [
   { id: "tributaria", texto: "Tributaria" },
   { id: "contable", texto: "Contable" },
-  { id: "tributaria_contable", texto: "Ambas" },
+  { id: "tributaria_contable", texto: "Tributaria y contable" },
 ];
 
 const digitos = (v: string) => v.replace(/\D/g, "");

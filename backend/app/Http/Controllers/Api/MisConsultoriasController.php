@@ -43,7 +43,7 @@ class MisConsultoriasController extends Controller
             'archivos.*' => 'file|mimes:pdf|max:10240', // 10 MB por archivo
         ], [
             'required'         => 'Falta el campo :attribute.',
-            'tipo.in'          => 'Indique si la consulta es tributaria, contable o ambas.',
+            'tipo.in'          => 'Elija el tema de su consulta: tributaria, contable o tributaria y contable.',
             'consulta.min'     => 'Describa la consulta con un poco más de detalle (mínimo 30 caracteres).',
             'consulta.max'     => 'La consulta puede tener máximo 5000 caracteres.',
             'archivos.max'     => 'Puede adjuntar máximo 5 archivos.',

@@ -38,6 +38,14 @@ class MiembroMembresiaController extends Controller
                 'periodo_vence'  => $m->periodo_vence_at?->toIso8601String(),
                 'acceso_hasta'   => $m->accesoHasta()->toIso8601String(),
                 'puede_consultar' => $m->puedeConsultar(),
+                // Para renovar desde el portal sin volver a escribir sus datos
+                'contacto'       => [
+                    'nombre'   => $m->nombre,
+                    'correo'   => $m->correo,
+                    'telefono' => $m->telefono,
+                    'ciudad'   => $m->ciudad,
+                    'perfil'   => $m->perfil,
+                ],
             ],
             'consultas' => $consultas->map(fn ($c) => $this->formato($c))->values(),
         ]);

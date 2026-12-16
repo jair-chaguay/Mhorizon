@@ -1,17 +1,16 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import axios from 'axios';
 import { createPortal } from 'react-dom';
 import {
-  AlertTriangle, CalendarPlus, CheckCircle2, ChevronRight, FileText, Inbox, Loader2, Mail, Minus, Phone, Plus,
-  Power, PowerOff, RefreshCw, Save, Search, UserRound, X,
+  AlertTriangle, CalendarPlus, CheckCircle2, ChevronRight, FileText, Inbox, KeyRound, Loader2, Mail, MessageCircle, Minus, Phone, Plus,
+  Power, PowerOff, RefreshCw, Search, UserRound, X,
 } from 'lucide-react';
 import api from '../../../../api/axios';
 
-// Intranet (roles 1 y 3): clientes registrados en la consultoría. La tabla solo muestra lo necesario para ubicar a
-// cada cliente; todo lo que se hace con una membresía (activar días, agregar consultas, desactivar) está en su panel.
+// Intranet (roles 1 y 3): clientes registrados en la consultoría. Se abre en "Por atender": cada fila dice qué
+// necesita el cliente y ofrece ese botón. Todo lo demás (contacto, notas, historial) está en el panel de la membresía.
 
 type Estado = 'prueba' | 'activa' | 'por_renovar' | 'vencida' | 'desactivada';
-type Filtro = 'todas' | Estado;
 
 interface Membresia {
   id: number;
@@ -45,26 +44,16 @@ interface Membresia {
 interface Evento { id: number; tipo: string; detalle: string | null; por: string; vence: string | null; fecha: string }
 interface ConsultaResumen { id: number; numero: string; tipo: string | null; asunto: string | null; resumen: string; estado: 'respondida' | 'en_revision'; creada: string }
 interface Detalle extends Membresia { eventos: Evento[]; consultas: ConsultaResumen[] }
-interface Resumen { total: number; prueba: number; activa: number; por_renovar: number; vencida: number; desactivada: number }
 
 type Dialogo = 'activar' | 'consultas' | 'desactivar' | 'reactivar';
 
-const ESTADOS: Record<Estado, { texto: string; clase: string; punto: string }> = {
-  prueba: { texto: 'En prueba', clase: 'bg-sky-50 text-sky-700', punto: 'bg-sky-500' },
-  activa: { texto: 'Activa', clase: 'bg-emerald-50 text-emerald-700', punto: 'bg-emerald-500' },
-  por_renovar: { texto: 'Por renovar', clase: 'bg-amber-50 text-amber-700', punto: 'bg-amber-500' },
-  vencida: { texto: 'Vencida', clase: 'bg-rose-50 text-rose-700', punto: 'bg-rose-500' },
-  desactivada: { texto: 'Desactivada', clase: 'bg-slate-100 text-slate-600', punto: 'bg-slate-400' },
+const ESTADOS: Record<Estado, { texto: string; clase: string }> = {
+  prueba: { texto: 'En prueba', clase: 'bg-sky-50 text-sky-700' },
+  activa: { texto: 'Activa', clase: 'bg-emerald-50 text-emerald-700' },
+  por_renovar: { texto: 'Por renovar', clase: 'bg-amber-50 text-amber-700' },
+  vencida: { texto: 'Vencida', clase: 'bg-rose-50 text-rose-700' },
+  desactivada: { texto: 'Desactivada', clase: 'bg-slate-100 text-slate-600' },
 };
-
-const PESTANAS: { id: Filtro; texto: string }[] = [
-  { id: 'todas', texto: 'Todas' },
-  { id: 'prueba', texto: 'En prueba' },
-  { id: 'activa', texto: 'Activas' },
-  { id: 'por_renovar', texto: 'Por renovar' },
-  { id: 'vencida', texto: 'Vencidas' },
-  { id: 'desactivada', texto: 'Desactivadas' },
-];
 
 const TIPO_EVENTO: Record<string, string> = {
   registro: 'Se registró',
@@ -96,8 +85,8 @@ const vigente = (m: Membresia) => (m.estado === 'prueba' || m.estado === 'activa
 const puedeConsultar = (m: Membresia) => m.estado === 'prueba' || m.estado === 'activa' || m.estado === 'por_renovar';
 
 const Insignia = ({ estado }: { estado: Estado }) => (
-  <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium ${ESTADOS[estado].clase}`}>
-    <span className={`h-1.5 w-1.5 rounded-full ${ESTADOS[estado].punto}`} /> {ESTADOS[estado].texto}
+  <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium ${ESTADOS[estado].clase}`}>
+    {ESTADOS[estado].texto}
   </span>
 );
 
@@ -356,26 +345,104 @@ const Pie = ({ error, enviando, onCerrar, onConfirmar, texto, peligro, deshabili
   </>
 );
 
+// ------------------------------------------------------------------------------------------- Qué necesita cada cliente
+// Cada fila dice qué hay que hacer y ofrece ese único botón; el resto está en el panel.
+type Accion = 'activar' | 'consultas' | 'reactivar' | 'contactar';
+interface Atencion { motivo: string; accion: Accion }
+
+const DIAS_AVISO = 5; // días antes de vencer en que la membresía aparece en "Por atender"
+const DIAS_SEGUIMIENTO = 15; // días después de vencer en que todavía vale la pena dar seguimiento
+
+const enDias = (n: number) => (n <= 0 ? 'hoy' : n === 1 ? 'mañana' : `en ${n} días`);
+const haceDias = (n: number) => (n <= 0 ? 'hoy' : n === 1 ? 'ayer' : `hace ${n} días`);
+
+const atencion = (m: Membresia, ahora: number): Atencion | null => {
+  if (m.estado === 'por_renovar') return { motivo: 'Pendiente de pago', accion: 'activar' };
+  if (puedeConsultar(m) && m.usadas >= m.limite) return { motivo: `Usó sus ${m.limite} consultas`, accion: 'consultas' };
+  if (m.estado === 'prueba' && m.dias_periodo <= DIAS_AVISO) return { motivo: `Su prueba termina ${enDias(m.dias_periodo)}`, accion: 'contactar' };
+  if (m.estado === 'activa' && m.dias_periodo <= DIAS_AVISO) return { motivo: `Vence ${enDias(m.dias_periodo)}`, accion: 'contactar' };
+  if (m.estado === 'vencida') {
+    const hace = Math.floor((ahora - new Date(m.gracia_hasta ?? m.periodo_vence).getTime()) / DIA);
+    if (hace <= DIAS_SEGUIMIENTO) return { motivo: m.origen === 'prueba' ? `Su prueba terminó ${haceDias(hace)}` : `Sin acceso desde ${haceDias(hace)}`, accion: 'activar' };
+  }
+  return null;
+};
+
+// La situación en una frase, para no leer cuatro fechas
+const situacion = (m: Membresia) => {
+  switch (m.estado) {
+    case 'prueba': return `Prueba gratis hasta el ${fecha(m.periodo_vence)}.`;
+    case 'activa': return `Activa hasta el ${fecha(m.periodo_vence)}.`;
+    case 'por_renovar': return `Su período terminó el ${fecha(m.periodo_vence)}. Puede seguir consultando mientras paga, hasta el ${fecha(m.gracia_hasta)}.`;
+    case 'vencida': return `Sin acceso desde el ${fecha(m.gracia_hasta ?? m.periodo_vence)}. Para que vuelva a consultar, active los días que pagó.`;
+    default: return m.puede_reactivar
+      ? `Desactivada por el equipo. Puede reactivarla hasta el ${fecha(m.gracia_hasta ?? m.periodo_vence)} sin cobrarle.`
+      : 'Desactivada por el equipo. Para que vuelva a consultar, active los días que pagó.';
+  }
+};
+
+const enlaceWhatsApp = (m: Membresia) => {
+  const digitos = m.telefono.replace(/\D/g, '');
+  const numero = digitos.startsWith('0') ? `593${digitos.slice(1)}` : digitos;
+  const texto = `Hola ${m.nombre.split(' ')[0]}, le saluda el equipo de MHORIZON.`;
+  return `https://wa.me/${numero}?text=${encodeURIComponent(texto)}`;
+};
+
+type Pestana = 'atender' | 'prueba' | 'activas' | 'sin_acceso' | 'todas';
+const PESTANAS: { id: Pestana; texto: string; incluye: (m: Membresia, a: Atencion | null) => boolean }[] = [
+  { id: 'atender', texto: 'Por atender', incluye: (_m, a) => a !== null },
+  { id: 'prueba', texto: 'En prueba', incluye: (m) => m.estado === 'prueba' },
+  { id: 'activas', texto: 'Activas', incluye: (m) => m.estado === 'activa' || m.estado === 'por_renovar' },
+  { id: 'sin_acceso', texto: 'Sin acceso', incluye: (m) => m.estado === 'vencida' || m.estado === 'desactivada' },
+  { id: 'todas', texto: 'Todas', incluye: () => true },
+];
+
+const ACCIONES: Record<Exclude<Accion, 'contactar'>, { texto: string; icono: React.ReactNode }> = {
+  activar: { texto: 'Activar días', icono: <CalendarPlus size={15} /> },
+  consultas: { texto: 'Agregar consultas', icono: <Plus size={15} /> },
+  reactivar: { texto: 'Reactivar', icono: <Power size={15} /> },
+};
+
+const BotonAccion = ({ m, accion, onDialogo, compacto }: { m: Membresia; accion: Accion; onDialogo: (tipo: Dialogo) => void; compacto?: boolean }) => {
+  const clase = `${BOTON} whitespace-nowrap border border-slate-200 bg-white py-1.5 text-slate-700 hover:border-brand-600 hover:text-brand-700`;
+  if (accion === 'contactar') {
+    return (
+      <a href={enlaceWhatsApp(m)} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} aria-label={`Escribir por WhatsApp a ${m.nombre}`} className={clase}>
+        <MessageCircle size={15} /> <span className={compacto ? 'hidden lg:inline' : ''}>Escribir</span>
+      </a>
+    );
+  }
+  const a = ACCIONES[accion];
+  return (
+    <button type="button" onClick={(e) => { e.stopPropagation(); onDialogo(accion); }} aria-label={`${a.texto}: ${m.empresa}`} className={clase}>
+      {a.icono} <span className={compacto ? 'hidden lg:inline' : ''}>{a.texto}</span>
+    </button>
+  );
+};
+
 // ------------------------------------------------------------------------------------------- Vista
 const Membresias: React.FC = () => {
   const [lista, setLista] = useState<Membresia[]>([]);
-  const [resumen, setResumen] = useState<Resumen | null>(null);
   const [cargando, setCargando] = useState(true);
   const [aviso, setAviso] = useState<{ tipo: 'ok' | 'error'; texto: string } | null>(null);
-  const [filtro, setFiltro] = useState<Filtro>('todas');
+  const [pestana, setPestana] = useState<Pestana | null>(null);
   const [busqueda, setBusqueda] = useState('');
   const [detalle, setDetalle] = useState<Detalle | null>(null);
   const [abriendo, setAbriendo] = useState<number | null>(null);
   const [dialogo, setDialogo] = useState<{ tipo: Dialogo; m: Membresia } | null>(null);
   const [notas, setNotas] = useState('');
-  const [guardandoNotas, setGuardandoNotas] = useState(false);
+  const [estadoNota, setEstadoNota] = useState<'' | 'guardando' | 'guardada' | 'error'>('');
+  const [verHistorial, setVerHistorial] = useState(false);
+  const [verConsultas, setVerConsultas] = useState(false);
+  const [ahora, setAhora] = useState(() => Date.now());
+  const notaGuardada = useRef('');
 
   const cargar = useCallback(async () => {
     setCargando(true);
     try {
       const { data } = await api.get('/membresias');
       setLista(data.membresias);
-      setResumen(data.resumen);
+      setAhora(Date.now());
     } catch (e) {
       setAviso({ tipo: 'error', texto: mensajeError(e, 'No se pudieron cargar las membresías.') });
     } finally {
@@ -387,12 +454,17 @@ const Membresias: React.FC = () => {
     cargar();
   }, [cargar]);
 
+  const conAtencion = useMemo(() => lista.map((m) => ({ m, a: atencion(m, ahora) })), [lista, ahora]);
+  const cuenta = (p: Pestana) => conAtencion.filter(({ m, a }) => PESTANAS.find((x) => x.id === p)!.incluye(m, a)).length;
+  // Si no hay nada pendiente, se abre en "Todas"; quien elige una pestaña la conserva
+  const activa: Pestana = pestana ?? (conAtencion.some(({ a }) => a) ? 'atender' : 'todas');
+
   const visibles = useMemo(() => {
     const q = busqueda.trim().toLowerCase();
-    return lista.filter(
-      (m) => (filtro === 'todas' || m.estado === filtro) && (!q || [m.empresa, m.ruc, m.nombre, m.correo].some((t) => t.toLowerCase().includes(q))),
-    );
-  }, [lista, filtro, busqueda]);
+    const incluye = PESTANAS.find((p) => p.id === activa)!.incluye;
+    // Al buscar se busca en todas: quien escribe un RUC quiere encontrarlo aunque esté en otra pestaña
+    return conAtencion.filter(({ m, a }) => (q ? [m.empresa, m.ruc, m.nombre, m.correo].some((t) => t.toLowerCase().includes(q)) : incluye(m, a)));
+  }, [conAtencion, activa, busqueda]);
 
   const abrirDetalle = async (id: number) => {
     setAbriendo(id);
@@ -400,6 +472,10 @@ const Membresias: React.FC = () => {
       const { data } = await api.get(`/membresias/${id}`);
       setDetalle(data);
       setNotas(data.notas ?? '');
+      notaGuardada.current = data.notas ?? '';
+      setEstadoNota('');
+      setVerHistorial(false);
+      setVerConsultas(false);
     } catch (e) {
       setAviso({ tipo: 'error', texto: mensajeError(e, 'No se pudo abrir la membresía.') });
     } finally {
@@ -415,21 +491,42 @@ const Membresias: React.FC = () => {
     if (id && detalle?.id === id) abrirDetalle(id);
   };
 
+  // La nota se guarda sola al salir del campo o al cerrar el panel
   const guardarNotas = async () => {
     if (!detalle) return;
-    setGuardandoNotas(true);
+    const valor = notas.trim();
+    if (valor === notaGuardada.current.trim()) return;
+    const anterior = notaGuardada.current;
+    notaGuardada.current = valor;
+    setEstadoNota('guardando');
     try {
-      await api.put(`/membresias/${detalle.id}/notas`, { notas: notas.trim() || null });
-      setDetalle({ ...detalle, notas: notas.trim() || null });
-      setAviso({ tipo: 'ok', texto: 'Nota guardada.' });
-    } catch (e) {
-      setAviso({ tipo: 'error', texto: mensajeError(e, 'No se pudo guardar la nota.') });
-    } finally {
-      setGuardandoNotas(false);
+      await api.put(`/membresias/${detalle.id}/notas`, { notas: valor || null });
+      setEstadoNota('guardada');
+    } catch {
+      notaGuardada.current = anterior;
+      setEstadoNota('error');
     }
   };
 
-  const cuenta = (f: Filtro) => (resumen ? (f === 'todas' ? resumen.total : resumen[f]) : 0);
+  const cerrarDetalle = () => {
+    guardarNotas();
+    setDetalle(null);
+  };
+
+  useEffect(() => {
+    if (!detalle || dialogo) return;
+    const alTeclear = (e: KeyboardEvent) => e.key === 'Escape' && setDetalle(null);
+    document.addEventListener('keydown', alTeclear);
+    return () => document.removeEventListener('keydown', alTeclear);
+  }, [detalle, dialogo]);
+
+  const abrirDialogo = (tipo: Dialogo, m: Membresia) => setDialogo({ tipo, m });
+
+  const atencionDetalle = detalle ? atencion(detalle, ahora) : null;
+  // Acción principal del panel: la que pide la situación; si no pide ninguna, activar días
+  const principal: Accion = atencionDetalle?.accion ?? (detalle && !detalle.activa && detalle.puede_reactivar ? 'reactivar' : 'activar');
+  const historial = detalle ? (verHistorial ? detalle.eventos : detalle.eventos.slice(0, 3)) : [];
+  const consultas = detalle ? (verConsultas ? detalle.consultas : detalle.consultas.slice(0, 5)) : [];
 
   return (
     <div className="mx-auto max-w-350 space-y-4">
@@ -452,27 +549,42 @@ const Membresias: React.FC = () => {
           </button>
         </div>
 
-        {/* Pestañas por estado, con su número: el resumen y el filtro en un solo lugar */}
-        <div className="mt-3 flex gap-1 overflow-x-auto border-b border-slate-100 px-3" role="tablist" aria-label="Filtrar por estado">
-          {PESTANAS.map((p) => (
-            <button
-              key={p.id}
-              type="button"
-              role="tab"
-              aria-selected={filtro === p.id}
-              onClick={() => setFiltro(p.id)}
-              className={`-mb-px flex cursor-pointer items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-2.5 text-sm transition ${filtro === p.id ? 'border-brand-600 font-semibold text-slate-800' : 'border-transparent text-slate-500 hover:text-slate-800'}`}
-            >
-              {p.texto}
-              <span className={`rounded-full px-1.5 text-xs ${filtro === p.id ? 'bg-brand-50 text-brand-700' : 'bg-slate-100 text-slate-500'}`}>{cuenta(p.id)}</span>
-            </button>
-          ))}
-        </div>
+        {busqueda.trim() ? (
+          <p className="mt-3 border-b border-slate-100 px-4 pb-3 text-sm text-slate-500">
+            {plural(visibles.length, 'resultado', 'resultados')} en todas las membresías
+          </p>
+        ) : (
+          <div className="mt-3 flex gap-1 overflow-x-auto border-b border-slate-100 px-3" role="tablist" aria-label="Filtrar membresías">
+            {PESTANAS.map((p) => {
+              const n = cuenta(p.id);
+              const sel = activa === p.id;
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={sel}
+                  onClick={() => setPestana(p.id)}
+                  className={`-mb-px flex cursor-pointer items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-2.5 text-sm transition ${sel ? 'border-brand-600 font-semibold text-slate-800' : 'border-transparent text-slate-500 hover:text-slate-800'}`}
+                >
+                  {p.texto}
+                  <span className={`rounded-full px-1.5 text-xs ${p.id === 'atender' && n > 0 ? 'bg-amber-100 text-amber-800' : sel ? 'bg-brand-50 text-brand-700' : 'bg-slate-100 text-slate-500'}`}>{n}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
 
         {visibles.length === 0 ? (
           <div className="flex flex-col items-center gap-2 px-4 py-16 text-center text-sm text-slate-500">
-            {cargando ? <Loader2 className="animate-spin" /> : <Inbox size={32} className="text-slate-300" />}
-            {cargando ? 'Cargando…' : lista.length === 0 ? 'Todavía no hay clientes registrados.' : 'Ninguna membresía coincide con la búsqueda.'}
+            {cargando ? <Loader2 className="animate-spin" /> : activa === 'atender' && !busqueda.trim() ? <CheckCircle2 size={32} className="text-emerald-400" /> : <Inbox size={32} className="text-slate-300" />}
+            {cargando
+              ? 'Cargando…'
+              : lista.length === 0
+                ? 'Todavía no hay clientes registrados.'
+                : busqueda.trim()
+                  ? 'Ninguna membresía coincide con la búsqueda.'
+                  : activa === 'atender' ? 'Todo al día: ninguna membresía necesita algo hoy.' : 'No hay membresías en esta pestaña.'}
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -487,17 +599,17 @@ const Membresias: React.FC = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 border-t border-slate-100">
-                {visibles.map((m) => (
+                {visibles.map(({ m, a }) => (
                   <tr key={m.id} onClick={() => abrirDetalle(m.id)} className="cursor-pointer transition hover:bg-slate-50">
                     <td className="px-4 py-3">
                       <p className="font-semibold text-slate-800">{m.empresa}</p>
                       <p className="text-xs text-slate-500">RUC {m.ruc} · {m.nombre}</p>
+                      {a && <p className="mt-1 text-xs font-medium text-amber-700">{a.motivo}</p>}
                       {/* En celular las columnas se resumen debajo del nombre */}
                       <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 md:hidden">
                         <Insignia estado={m.estado} />
-                        <span className="text-xs text-slate-500">{m.usadas} de {m.limite} consultas</span>
+                        <span className="text-xs text-slate-500">{m.usadas} de {m.limite} consultas · vence el {fecha(m.periodo_vence)}</span>
                       </div>
-                      <div className="mt-1.5 md:hidden"><Vence m={m} /></div>
                     </td>
                     <td className="hidden px-4 py-3 md:table-cell">
                       <Insignia estado={m.estado} />
@@ -507,21 +619,11 @@ const Membresias: React.FC = () => {
                     <td className="hidden px-4 py-3 md:table-cell"><Vence m={m} /></td>
                     <td className="px-4 py-3 text-right">
                       <div className="flex items-center justify-end gap-1">
-                        {(m.estado === 'por_renovar' || m.estado === 'vencida') && (
-                          <button
-                            type="button"
-                            onClick={(e) => { e.stopPropagation(); setDialogo({ tipo: 'activar', m }); }}
-                            aria-label={`Activar días de ${m.empresa}`}
-                            title="Activar días"
-                            className={`${BOTON} border border-brand-200 py-1.5 text-brand-700 hover:bg-brand-50`}
-                          >
-                            <CalendarPlus size={15} /> <span className="hidden sm:inline">Activar</span>
-                          </button>
-                        )}
+                        {a && <BotonAccion m={m} accion={a.accion} onDialogo={(tipo) => abrirDialogo(tipo, m)} compacto />}
                         <button
                           type="button"
                           onClick={(e) => { e.stopPropagation(); abrirDetalle(m.id); }}
-                          aria-label={`Gestionar ${m.empresa}`}
+                          aria-label={`Ver la membresía de ${m.empresa}`}
                           className="cursor-pointer rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
                         >
                           {abriendo === m.id ? <Loader2 size={16} className="animate-spin" /> : <ChevronRight size={16} />}
@@ -536,9 +638,9 @@ const Membresias: React.FC = () => {
         )}
       </section>
 
-      {/* Panel de la membresía: todo lo que se puede hacer con ella */}
+      {/* Panel de la membresía: primero la situación y lo que hay que hacer; luego contacto, notas e historial */}
       {detalle && createPortal(
-        <div className="font-intranet fixed inset-0 z-50 flex justify-end bg-slate-900/40 text-slate-800" onClick={() => setDetalle(null)}>
+        <div className="font-intranet fixed inset-0 z-50 flex justify-end bg-slate-900/40 text-slate-800" onClick={cerrarDetalle}>
           <aside role="dialog" aria-modal="true" aria-label={`Membresía de ${detalle.empresa}`} onClick={(e) => e.stopPropagation()} className="flex h-full w-full max-w-lg flex-col bg-white shadow-2xl">
             <header className="flex items-start justify-between gap-3 border-b border-slate-100 px-5 py-4">
               <div className="min-w-0">
@@ -546,105 +648,165 @@ const Membresias: React.FC = () => {
                   <h2 className="truncate text-base font-semibold text-slate-800">{detalle.empresa}</h2>
                   <Insignia estado={detalle.estado} />
                 </div>
-                <p className="mt-0.5 text-xs text-slate-500">RUC {detalle.ruc} · {detalle.origen === 'prueba' ? 'Prueba gratis' : 'Pagada'} · desde {fecha(detalle.creada)}</p>
+                <p className="mt-0.5 text-xs text-slate-500">RUC {detalle.ruc} · cliente desde el {fecha(detalle.creada)}</p>
               </div>
-              <button type="button" onClick={() => setDetalle(null)} aria-label="Cerrar" className="cursor-pointer rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"><X size={18} /></button>
+              <button type="button" onClick={cerrarDetalle} aria-label="Cerrar" className="cursor-pointer rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"><X size={18} /></button>
             </header>
 
             <div className="flex-1 space-y-6 overflow-y-auto px-5 py-5">
-              <div className="grid grid-cols-2 gap-3">
-                <div className="rounded-xl border border-slate-200 p-3.5">
-                  <p className="text-xs text-slate-500">Consultas del período</p>
-                  <div className="mt-1.5"><Consultas m={detalle} /></div>
-                </div>
-                <div className="rounded-xl border border-slate-200 p-3.5">
-                  <p className="text-xs text-slate-500">Vence</p>
-                  <div className="mt-1"><Vence m={detalle} /></div>
-                </div>
-              </div>
+              <section className="rounded-xl border border-slate-200 p-4" aria-label="Situación">
+                {atencionDetalle && <p className="mb-2 text-sm font-semibold text-amber-700">{atencionDetalle.motivo}</p>}
+                <p className="text-sm leading-relaxed text-slate-700">
+                  {situacion(detalle)}
+                  {vigente(detalle) && <span className="text-slate-500"> Quedan {plural(detalle.dias_periodo, 'día', 'días')}.</span>}
+                </p>
+                <div className="mt-3"><Consultas m={detalle} /></div>
+                <p className="mt-3 text-xs text-slate-400">
+                  {detalle.ultimo_pago ? `Último pago registrado el ${fecha(detalle.ultimo_pago)}` : 'Sin pagos registrados'} · {plural(detalle.consultas_total, 'consulta', 'consultas')} en total
+                </p>
 
-              <div className="flex flex-wrap gap-2">
-                <button type="button" onClick={() => setDialogo({ tipo: 'activar', m: detalle })} className={`${BOTON} bg-brand-600 font-semibold text-white hover:bg-brand-700`}>
-                  <CalendarPlus size={16} /> Activar días
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setDialogo({ tipo: 'consultas', m: detalle })}
-                  disabled={!puedeConsultar(detalle)}
-                  title={puedeConsultar(detalle) ? undefined : 'Active la membresía para agregar consultas'}
-                  className={`${BOTON} border border-slate-200 text-slate-700 hover:border-slate-300 hover:bg-slate-50`}
-                >
-                  <Plus size={16} /> Agregar consultas
-                </button>
-                {detalle.activa ? (
-                  <button type="button" onClick={() => setDialogo({ tipo: 'desactivar', m: detalle })} className={`${BOTON} text-slate-500 hover:bg-rose-50 hover:text-rose-700`}>
-                    <PowerOff size={16} /> Desactivar
-                  </button>
-                ) : (
-                  detalle.puede_reactivar && (
-                    <button type="button" onClick={() => setDialogo({ tipo: 'reactivar', m: detalle })} className={`${BOTON} text-emerald-700 hover:bg-emerald-50`}>
+                <div className="mt-4 flex flex-wrap gap-2 border-t border-slate-100 pt-4">
+                  {principal === 'contactar' ? (
+                    <a href={enlaceWhatsApp(detalle)} target="_blank" rel="noopener noreferrer" className={`${BOTON} bg-brand-600 font-semibold text-white hover:bg-brand-700`}>
+                      <MessageCircle size={16} /> Escribir por WhatsApp
+                    </a>
+                  ) : (
+                    <button type="button" onClick={() => abrirDialogo(principal, detalle)} className={`${BOTON} bg-brand-600 font-semibold text-white hover:bg-brand-700`}>
+                      {ACCIONES[principal].icono} {ACCIONES[principal].texto}
+                    </button>
+                  )}
+                  {principal !== 'activar' && (
+                    <button type="button" onClick={() => abrirDialogo('activar', detalle)} className={`${BOTON} border border-slate-200 text-slate-700 hover:border-slate-300 hover:bg-slate-50`}>
+                      <CalendarPlus size={16} /> Activar días
+                    </button>
+                  )}
+                  {principal !== 'consultas' && puedeConsultar(detalle) && (
+                    <button type="button" onClick={() => abrirDialogo('consultas', detalle)} className={`${BOTON} border border-slate-200 text-slate-700 hover:border-slate-300 hover:bg-slate-50`}>
+                      <Plus size={16} /> Agregar consultas
+                    </button>
+                  )}
+                  {!detalle.activa && principal !== 'reactivar' && detalle.puede_reactivar && (
+                    <button type="button" onClick={() => abrirDialogo('reactivar', detalle)} className={`${BOTON} text-emerald-700 hover:bg-emerald-50`}>
                       <Power size={16} /> Reactivar
                     </button>
-                  )
-                )}
-              </div>
+                  )}
+                </div>
+              </section>
 
-              <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
-                <div><dt className="text-xs text-slate-400">Período desde</dt><dd className="text-slate-700">{fecha(detalle.periodo_inicia)}</dd></div>
-                <div><dt className="text-xs text-slate-400">Plazo de pago hasta</dt><dd className="text-slate-700">{fecha(detalle.gracia_hasta)}</dd></div>
-                <div><dt className="text-xs text-slate-400">Último pago</dt><dd className="text-slate-700">{fecha(detalle.ultimo_pago)}</dd></div>
-                <div><dt className="text-xs text-slate-400">Consultas en total</dt><dd className="text-slate-700">{detalle.consultas_total}</dd></div>
-              </dl>
+              <section>
+                <h3 className="text-sm font-semibold text-slate-800">Contacto</h3>
+                <dl className="mt-2 divide-y divide-slate-100 rounded-xl border border-slate-200 text-sm">
+                  <div className="flex items-center gap-3 px-3.5 py-2.5">
+                    <dt className="sr-only">Nombre</dt>
+                    <UserRound size={15} className="shrink-0 text-slate-400" />
+                    <dd className="min-w-0 flex-1 text-slate-700">{detalle.nombre} <span className="text-slate-400">· {detalle.perfil}, {detalle.ciudad}</span></dd>
+                  </div>
+                  <div className="flex items-center gap-3 px-3.5 py-2.5">
+                    <dt className="sr-only">Correo</dt>
+                    <Mail size={15} className="shrink-0 text-slate-400" />
+                    <dd className="min-w-0 flex-1 truncate"><a href={`mailto:${detalle.correo}`} className="text-slate-700 underline-offset-2 hover:text-brand-700 hover:underline">{detalle.correo}</a></dd>
+                  </div>
+                  <div className="flex items-center gap-3 px-3.5 py-2.5">
+                    <dt className="sr-only">Celular</dt>
+                    <Phone size={15} className="shrink-0 text-slate-400" />
+                    <dd className="flex min-w-0 flex-1 items-center justify-between gap-2">
+                      <span className="text-slate-700">{detalle.telefono}</span>
+                      <a href={enlaceWhatsApp(detalle)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs font-medium text-brand-700 hover:underline">
+                        <MessageCircle size={13} /> WhatsApp
+                      </a>
+                    </dd>
+                  </div>
+                  <div className="flex items-start gap-3 px-3.5 py-2.5">
+                    <dt className="sr-only">Portal de Miembros</dt>
+                    <KeyRound size={15} className="mt-0.5 shrink-0 text-slate-400" />
+                    <dd className="min-w-0 flex-1 text-slate-700">
+                      {detalle.tiene_usuario ? 'Tiene acceso al Portal de Miembros' : 'Sin acceso al Portal de Miembros'}
+                      <span className="block text-xs text-slate-400">
+                        {detalle.tiene_usuario
+                          ? 'Entra con su correo. Si olvidó la contraseña, la crea en "Recuperar credenciales".'
+                          : 'Su correo ya pertenece a otra cuenta de MHORIZON.'}
+                      </span>
+                    </dd>
+                  </div>
+                </dl>
+              </section>
 
-              <div className="space-y-1.5 rounded-xl bg-slate-50 p-4 text-sm text-slate-600">
-                <p className="flex items-center gap-2"><UserRound size={14} className="text-slate-400" /> {detalle.nombre} · {detalle.perfil}</p>
-                <p className="flex items-center gap-2"><Mail size={14} className="text-slate-400" /> {detalle.correo}</p>
-                <p className="flex items-center gap-2"><Phone size={14} className="text-slate-400" /> {detalle.telefono} · {detalle.ciudad}</p>
-              </div>
+              <section>
+                <div className="flex items-baseline justify-between gap-2">
+                  <label htmlFor="notas-membresia" className="text-sm font-semibold text-slate-800">Notas del equipo</label>
+                  <span className={`text-xs ${estadoNota === 'error' ? 'text-rose-600' : 'text-slate-400'}`} aria-live="polite">
+                    {estadoNota === 'guardando' ? 'Guardando…' : estadoNota === 'guardada' ? 'Guardada' : estadoNota === 'error' ? 'No se guardó. Intente de nuevo.' : 'Se guarda sola'}
+                  </span>
+                </div>
+                <textarea
+                  id="notas-membresia"
+                  value={notas}
+                  onChange={(e) => { setNotas(e.target.value); if (estadoNota) setEstadoNota(''); }}
+                  onBlur={guardarNotas}
+                  rows={3}
+                  maxLength={2000}
+                  placeholder="Acuerdos, forma de pago, a quién llamar"
+                  className={`${CAMPO} mt-2 resize-y`}
+                />
+              </section>
 
-              <div>
-                <label htmlFor="notas-membresia" className="text-sm font-semibold text-slate-800">Notas del equipo</label>
-                <textarea id="notas-membresia" value={notas} onChange={(e) => setNotas(e.target.value)} rows={3} maxLength={2000} className={`${CAMPO} mt-2 resize-y`} />
-                <button type="button" onClick={guardarNotas} disabled={guardandoNotas || notas === (detalle.notas ?? '')} className={`${BOTON} mt-2 border border-slate-200 py-1.5 text-slate-700 hover:border-slate-300`}>
-                  {guardandoNotas ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />} Guardar nota
-                </button>
-              </div>
-
-              <div>
-                <h3 className="text-sm font-semibold text-slate-800">Historial</h3>
-                <ol className="mt-3 space-y-3 border-l border-slate-200 pl-4">
-                  {detalle.eventos.map((e) => (
-                    <li key={e.id} className="relative text-sm">
-                      <span className="absolute -left-[21px] top-1.5 h-2 w-2 rounded-full bg-slate-300" />
-                      <p className="font-medium text-slate-700">{TIPO_EVENTO[e.tipo] ?? e.tipo}</p>
-                      <p className="text-xs text-slate-500">{e.detalle}</p>
-                      <p className="text-xs text-slate-400">{e.por} · {fechaHora(e.fecha)}</p>
-                    </li>
-                  ))}
-                </ol>
-              </div>
-
-              <div>
+              <section>
                 <h3 className="text-sm font-semibold text-slate-800">Consultas ({detalle.consultas.length})</h3>
                 {detalle.consultas.length === 0 ? (
                   <p className="mt-2 text-sm text-slate-500">Todavía no ha consultado.</p>
                 ) : (
-                  <ul className="mt-2 divide-y divide-slate-100 rounded-xl border border-slate-200">
-                    {detalle.consultas.map((c) => (
-                      <li key={c.id} className="flex items-start gap-3 px-3 py-2.5 text-sm">
-                        <FileText size={15} className="mt-0.5 shrink-0 text-slate-400" />
-                        <div className="min-w-0 flex-1">
-                          <p className="font-medium text-slate-700">{c.numero} <span className="font-normal text-slate-400">· {fecha(c.creada)}</span></p>
-                          <p className="truncate text-xs text-slate-500">{c.asunto || c.resumen}</p>
-                        </div>
-                        <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium ${c.estado === 'respondida' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}`}>
-                          {c.estado === 'respondida' ? 'Respondida' : 'En revisión'}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
+                  <>
+                    <ul className="mt-2 divide-y divide-slate-100 rounded-xl border border-slate-200">
+                      {consultas.map((c) => (
+                        <li key={c.id} className="flex items-start gap-3 px-3.5 py-2.5 text-sm">
+                          <FileText size={15} className="mt-0.5 shrink-0 text-slate-400" />
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate font-medium text-slate-700">{c.asunto || c.resumen}</p>
+                            <p className="text-xs text-slate-400">{c.numero} · {fecha(c.creada)}</p>
+                          </div>
+                          <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium ${c.estado === 'respondida' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}`}>
+                            {c.estado === 'respondida' ? 'Respondida' : 'En revisión'}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                    {detalle.consultas.length > 5 && (
+                      <button type="button" onClick={() => setVerConsultas((v) => !v)} className="mt-2 cursor-pointer text-xs font-medium text-brand-700 hover:underline">
+                        {verConsultas ? 'Ver menos' : `Ver las ${detalle.consultas.length}`}
+                      </button>
+                    )}
+                  </>
                 )}
-              </div>
+              </section>
+
+              <section>
+                <h3 className="text-sm font-semibold text-slate-800">Historial</h3>
+                <ol className="mt-3 space-y-3 border-l border-slate-200 pl-4">
+                  {historial.map((e) => (
+                    <li key={e.id} className="relative text-sm">
+                      <span className="absolute -left-[21px] top-1.5 h-2 w-2 rounded-full bg-slate-300" />
+                      <p className="font-medium text-slate-700">{TIPO_EVENTO[e.tipo] ?? e.tipo}</p>
+                      {e.detalle && <p className="text-xs text-slate-500">{e.detalle}</p>}
+                      <p className="text-xs text-slate-400">{e.por} · {fechaHora(e.fecha)}</p>
+                    </li>
+                  ))}
+                </ol>
+                {detalle.eventos.length > 3 && (
+                  <button type="button" onClick={() => setVerHistorial((v) => !v)} className="mt-2 cursor-pointer text-xs font-medium text-brand-700 hover:underline">
+                    {verHistorial ? 'Ver menos' : `Ver todo el historial (${detalle.eventos.length})`}
+                  </button>
+                )}
+              </section>
+
+              {/* Desactivar es poco frecuente y corta el acceso: va al final, lejos de las acciones del día a día */}
+              {detalle.activa && (
+                <section className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-5">
+                  <p className="text-xs text-slate-500">Corta el acceso al chat. Conserva su usuario y su historial.</p>
+                  <button type="button" onClick={() => abrirDialogo('desactivar', detalle)} className={`${BOTON} border border-slate-200 py-1.5 text-slate-600 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700`}>
+                    <PowerOff size={15} /> Desactivar membresía
+                  </button>
+                </section>
+              )}
             </div>
           </aside>
         </div>,

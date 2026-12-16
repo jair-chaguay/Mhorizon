@@ -1,5 +1,8 @@
 import { useFormMembresia } from './useFormMembresia'; 
+import { useId } from 'react';
 import { PasoPago } from './PasoPago';
+import { ListaDesplegable } from '../ListaDesplegable';
+import { CIUDADES_SOLICITUD, PERFILES_SOLICITUD } from './membresiaApi';
 
 const CloseIcon = () => (
     <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -17,6 +20,7 @@ export const PLAN_MEMBRESIA = 'Membresía MHORIZON · Precio de lanzamiento USD 
 
 export const ModalMembresia = ({ isOpen, onClose }: ModalMembresiaProps) => {
     const { isLoading, isSuccess, errorMessage, pago, handleSubmit, resetForm, volverAlFormulario } = useFormMembresia();
+    const idForm = useId();
 
     if (!isOpen) return null;
 
@@ -56,42 +60,33 @@ export const ModalMembresia = ({ isOpen, onClose }: ModalMembresiaProps) => {
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5">
                             <div className="flex flex-col gap-2">
                                 <label className="text-[#151E28] font-semibold text-sm">Nombre y apellido</label>
-                                <input type="text" name="nombre" required placeholder="Ej: Juan Pérez" className="w-full bg-gray-50/50 border border-gray-200/80 rounded-xl p-3.5 text-[0.9rem] focus:border-orange-500/80 focus:ring-2 focus:ring-orange-500/20 outline-none transition-all text-[#151E28] placeholder:text-gray-400"/>
+                                <input type="text" name="nombre" required className="w-full bg-gray-50/50 border border-gray-200/80 rounded-xl p-3.5 text-[0.9rem] focus:border-orange-500/80 focus:ring-2 focus:ring-orange-500/20 outline-none transition-all text-[#151E28] placeholder:text-gray-400"/>
                             </div>
                             <div className="flex flex-col gap-2">
                                 <label className="text-[#151E28] font-semibold text-sm">Empresa</label>
-                                <input type="text" name="empresa" required placeholder="Ej: CorpSoluciones S.A." className="w-full bg-gray-50/50 border border-gray-200/80 rounded-xl p-3.5 text-[0.9rem] focus:border-orange-500/80 focus:ring-2 focus:ring-orange-500/20 outline-none transition-all text-[#151E28] placeholder:text-gray-400"/>
+                                <input type="text" name="empresa" required className="w-full bg-gray-50/50 border border-gray-200/80 rounded-xl p-3.5 text-[0.9rem] focus:border-orange-500/80 focus:ring-2 focus:ring-orange-500/20 outline-none transition-all text-[#151E28] placeholder:text-gray-400"/>
                             </div>
                         </div>
                         
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5">
                             <div className="flex flex-col gap-2">
                                 <label className="text-[#151E28] font-semibold text-sm">Correo corporativo</label>
-                                <input type="email" name="correo" required placeholder="Ej: juan.perez@empresa.com" className="w-full bg-gray-50/50 border border-gray-200/80 rounded-xl p-3.5 text-[0.9rem] focus:border-orange-500/80 focus:ring-2 focus:ring-orange-500/20 outline-none transition-all text-[#151E28] placeholder:text-gray-400"/>
+                                <input type="email" name="correo" required placeholder="nombre@empresa.com" className="w-full bg-gray-50/50 border border-gray-200/80 rounded-xl p-3.5 text-[0.9rem] focus:border-orange-500/80 focus:ring-2 focus:ring-orange-500/20 outline-none transition-all text-[#151E28] placeholder:text-gray-400"/>
                             </div>
                             <div className="flex flex-col gap-2">
                                 <label className="text-[#151E28] font-semibold text-sm">WhatsApp / teléfono</label>
-                                <input type="tel" name="telefono" required placeholder="Ej: +593 99 123 4567" className="w-full bg-gray-50/50 border border-gray-200/80 rounded-xl p-3.5 text-[0.9rem] focus:border-orange-500/80 focus:ring-2 focus:ring-orange-500/20 outline-none transition-all text-[#151E28] placeholder:text-gray-400"/>
+                                <input type="tel" name="telefono" required placeholder="+593 99 123 4567" className="w-full bg-gray-50/50 border border-gray-200/80 rounded-xl p-3.5 text-[0.9rem] focus:border-orange-500/80 focus:ring-2 focus:ring-orange-500/20 outline-none transition-all text-[#151E28] placeholder:text-gray-400"/>
                             </div>
                         </div>
 
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-5">
                             <div className="flex flex-col gap-2">
-                                <label className="text-[#151E28] font-semibold text-sm">Ciudad</label>
-                                <select required name="ciudad" defaultValue="" className="w-full bg-gray-50/50 border border-gray-200/80 rounded-xl p-3.5 text-[0.9rem] focus:border-orange-500/80 focus:ring-2 focus:ring-orange-500/20 outline-none transition-all text-[#151E28] placeholder:text-gray-400">
-                                    <option value="" disabled>Seleccione...</option>
-                                    <option value="Guayaquil">Guayaquil</option><option value="Quito">Quito</option><option value="Cuenca">Cuenca</option>
-                                    <option value="Manta">Manta / Portoviejo</option><option value="Machala">Machala</option><option value="Ambato">Ambato</option>
-                                    <option value="Loja">Loja</option><option value="Santo Domingo">Santo Domingo</option><option value="Otra">Otra ciudad</option>
-                                </select>
+                                <label id={`${idForm}-ciudad`} className="text-[#151E28] font-semibold text-sm">Ciudad</label>
+                                <ListaDesplegable required name="ciudad" opciones={CIUDADES_SOLICITUD} labelledBy={`${idForm}-ciudad`} placeholder="Seleccione" className="bg-gray-50/50 border border-gray-200/80 rounded-xl p-3.5 text-[0.9rem] focus:border-orange-500/80 focus:ring-2 focus:ring-orange-500/20 outline-none transition-all text-[#151E28] placeholder:text-gray-400" />
                             </div>
                             <div className="flex flex-col gap-2">
-                                <label className="text-[#151E28] font-semibold text-sm">Perfil / Cargo</label>
-                                <select required name="perfil" defaultValue="" className="w-full bg-gray-50/50 border border-gray-200/80 rounded-xl p-3.5 text-[0.9rem] focus:border-orange-500/80 focus:ring-2 focus:ring-orange-500/20 outline-none transition-all text-[#151E28] placeholder:text-gray-400">
-                                    <option value="" disabled>Seleccione...</option>
-                                    <option value="Gerente">Propietario / Gerente</option><option value="Contador">Contador interno</option>
-                                    <option value="Contador Ext">Contador independiente</option><option value="Administrativo">Responsable administrativo</option><option value="Otro">Otro</option>
-                                </select>
+                                <label id={`${idForm}-perfil`} className="text-[#151E28] font-semibold text-sm">Perfil / Cargo</label>
+                                <ListaDesplegable required name="perfil" opciones={PERFILES_SOLICITUD} labelledBy={`${idForm}-perfil`} placeholder="Seleccione" className="bg-gray-50/50 border border-gray-200/80 rounded-xl p-3.5 text-[0.9rem] focus:border-orange-500/80 focus:ring-2 focus:ring-orange-500/20 outline-none transition-all text-[#151E28] placeholder:text-gray-400" />
                             </div>
                         </div>
 

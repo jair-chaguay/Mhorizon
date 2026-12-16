@@ -24,7 +24,7 @@ export const HeroMembresia = () => {
                         </div>
 
                         <h1 className="text-white drop-shadow-2xl text-[2.6rem] sm:text-[3rem] md:text-[3.8rem] font-extrabold w-full tracking-tight leading-[1.05]">
-                            La experiencia tributaria de las grandes empresas, <span className="text-orange-500">ahora al alcance de la suya.</span>
+                            La experiencia tributaria de las grandes empresas, ahora al alcance de la suya.
 
                         </h1>
 
@@ -47,7 +47,7 @@ export const HeroMembresia = () => {
                         </div>
 
                         <div className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-[0.98rem] text-gray-300 font-light texto-desc">
-                            <span className="flex items-center gap-2"><span className="w-1.5 h-1.5 rounded-full bg-orange-500"></span>Prueba de 30 días sin tarjeta</span>
+                            <span className="flex items-center gap-2"><span className="w-1.5 h-1.5 rounded-full bg-orange-500"></span>Prueba de 30 días sin costo</span>
                             <span className="flex items-center gap-2"><span className="w-1.5 h-1.5 rounded-full bg-orange-500"></span>Sin penalidad por cancelar</span>
                             <span className="flex items-center gap-2"><span className="w-1.5 h-1.5 rounded-full bg-orange-500"></span>100% remoto</span>
                         </div>

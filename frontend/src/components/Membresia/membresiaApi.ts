@@ -47,6 +47,21 @@ export const PERFILES = [
     { valor: 'Otro', texto: 'Otro' },
 ];
 
+// Precio de la oferta vigente (el mismo de la página de membresía y del flyer)
+export const PRECIO_MENSUAL = 'USD 110 + IVA';
+
+// Opciones del formulario "Solicitar membresía" / "Hablemos" (mismos valores que ya recibe /membresia/solicitar)
+export const CIUDADES_SOLICITUD = [
+    { valor: 'Guayaquil', texto: 'Guayaquil' }, { valor: 'Quito', texto: 'Quito' }, { valor: 'Cuenca', texto: 'Cuenca' },
+    { valor: 'Manta', texto: 'Manta / Portoviejo' }, { valor: 'Machala', texto: 'Machala' }, { valor: 'Ambato', texto: 'Ambato' },
+    { valor: 'Loja', texto: 'Loja' }, { valor: 'Santo Domingo', texto: 'Santo Domingo' }, { valor: 'Otra', texto: 'Otra ciudad' },
+];
+export const PERFILES_SOLICITUD = [
+    { valor: 'Gerente', texto: 'Propietario / Gerente' }, { valor: 'Contador', texto: 'Contador interno' },
+    { valor: 'Contador Ext', texto: 'Contador independiente' }, { valor: 'Administrativo', texto: 'Responsable administrativo' },
+    { valor: 'Otro', texto: 'Otro' },
+];
+
 export const CIUDADES = ['Guayaquil', 'Quito', 'Cuenca', 'Manta', 'Machala', 'Ambato', 'Loja', 'Santo Domingo', 'Otra ciudad'];
 
 export const soloDigitos = (v: string) => v.replace(/\D/g, '');

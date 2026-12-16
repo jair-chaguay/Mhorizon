@@ -82,7 +82,7 @@ export const TarjetaWhatsApp = () => (
 const PREGUNTAS = [
   {
     p: "¿Cómo funciona la prueba gratis?",
-    r: `Al crear su usuario se activa su prueba: ${DIAS_PRUEBA} días y hasta ${LIMITE} consultas tributarias o contables sin costo, contados desde ese momento. Es una prueba por RUC y no necesita tarjeta. Al terminar los ${DIAS_PRUEBA} días se desactiva sola.`,
+    r: `Al crear su usuario se activa su prueba: ${DIAS_PRUEBA} días y hasta ${LIMITE} consultas tributarias o contables sin costo, contados desde ese momento. Es una prueba por RUC. Al terminar los ${DIAS_PRUEBA} días se desactiva sola.`,
   },
   {
     p: "¿Qué tipo de consultas puedo enviar?",

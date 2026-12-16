@@ -41,7 +41,7 @@ export const ConsultaTributariaPage = () => (
             Consultoría tributaria y contable
           </span>
           <h1 className="mt-4 max-w-3xl text-[1.85rem] font-bold leading-[1.12] tracking-tight text-white sm:text-[2.5rem] md:text-[2.9rem]">
-            Resuelva sus dudas tributarias y contables <span className="text-brand-500">con especialistas.</span>
+            Resuelva sus dudas tributarias y contables con especialistas.
           </h1>
           <p className="mt-3 max-w-2xl text-[0.98rem] leading-relaxed text-white/70 md:text-[1.08rem]">
             Cree su usuario, cuéntenos su caso en el chat y un especialista de MHORIZON lo analiza y le envía la respuesta por
@@ -64,7 +64,7 @@ export const ConsultaTributariaPage = () => (
               <Sparkles size={18} />
             </span>
             <p className="text-[0.88rem] leading-snug text-white/90">
-              <span className="font-semibold text-white">Prueba gratis:</span> {DIAS_PRUEBA} días y hasta {LIMITE} consultas, sin tarjeta.
+              <span className="font-semibold text-white">Prueba gratis:</span> {DIAS_PRUEBA} días y hasta {LIMITE} consultas.
             </p>
           </div>
         </div>

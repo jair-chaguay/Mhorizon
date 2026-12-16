@@ -194,8 +194,7 @@ const abrirEnPestana = async (obtener: () => Promise<Blob>, alFallar: () => void
 // ------------------------------------------------------------------ Piezas
 
 const Insignia = ({ estado }: { estado: Estado }) => (
-  <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium ${ESTADOS[estado].clase}`}>
-    <span className={`h-1.5 w-1.5 rounded-full ${ESTADOS[estado].punto}`} />
+  <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium ${ESTADOS[estado].clase}`}>
     {ESTADOS[estado].texto}
   </span>
 );
@@ -215,7 +214,7 @@ const Espera = ({ desde }: { desde: string }) => {
 const Tarjeta = ({ titulo, accion, children, className = '' }: { titulo: string; accion?: React.ReactNode; children: React.ReactNode; className?: string }) => (
   <div className={`rounded-xl border border-slate-200 bg-white ${className}`}>
     <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-4 py-2.5">
-      <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">{titulo}</p>
+      <p className="text-xs font-semibold text-slate-400">{titulo}</p>
       {accion}
     </div>
     <div className="p-4">{children}</div>
@@ -637,7 +636,7 @@ const ConsultasTributarias: React.FC = () => {
 
             {detalle.resumen_ia && (
               <div className="rounded-xl border border-sky-100 bg-sky-50/60 p-4">
-                <p className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-sky-700">
+                <p className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-sky-700">
                   <Sparkles size={13} /> Nota de la IA para el revisor
                 </p>
                 <p className="whitespace-pre-wrap text-sm leading-relaxed text-slate-700">{detalle.resumen_ia}</p>
@@ -646,7 +645,7 @@ const ConsultasTributarias: React.FC = () => {
 
             {detalle.informacion_faltante_ia && !cerrada && (
               <div className="rounded-xl border border-violet-100 bg-violet-50/60 p-4">
-                <p className="mb-1.5 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-violet-700">
+                <p className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-violet-700">
                   <HelpCircle size={13} /> Información que le faltó a la IA
                 </p>
                 <ul className="list-disc space-y-1 pl-5 text-sm leading-relaxed text-slate-700">
@@ -728,7 +727,7 @@ const ConsultasTributarias: React.FC = () => {
                 </div>
                 {detalle.respuesta && (
                   <div className="rounded-xl border border-slate-200 bg-white">
-                    <p className="border-b border-slate-100 px-5 py-2.5 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+                    <p className="border-b border-slate-100 px-5 py-2.5 text-xs font-semibold text-slate-400">
                       Borrador anterior (no se envió)
                     </p>
                     <div className="prose prose-sm max-w-none p-5 opacity-80" dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(detalle.respuesta) }} />
@@ -755,7 +754,7 @@ const ConsultasTributarias: React.FC = () => {
                   </Boton>
                 </div>
                 <div className="rounded-xl border border-slate-200 bg-white">
-                  <p className="border-b border-slate-100 px-5 py-2.5 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Respuesta enviada</p>
+                  <p className="border-b border-slate-100 px-5 py-2.5 text-xs font-semibold text-slate-400">Respuesta enviada</p>
                   <div className="prose prose-sm max-w-none p-5" dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(detalle.respuesta ?? '') }} />
                 </div>
               </>

@@ -123,7 +123,7 @@ function FormAclaracion({ token, datos, onListo }: { token: string; datos: Segui
             value={pregunta}
             onChange={(e) => setPregunta(e.target.value.slice(0, MAX_PREGUNTA))}
             rows={4}
-            placeholder="Ej.: ¿La retención del 100% también aplica al IVA de esa factura?"
+            placeholder="Escriba aquí su pregunta sobre la respuesta que recibió."
             className="mt-2 w-full resize-y rounded-xl border border-slate-300 px-4 py-3 text-[0.95rem] text-slate-800 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20"
           />
           <div className="mt-1 flex justify-between text-xs text-slate-500">

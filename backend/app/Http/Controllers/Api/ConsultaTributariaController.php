@@ -97,7 +97,7 @@ class ConsultaTributariaController extends Controller
             'titulo'                => 'titulo o tratamiento',
             'telefono.regex'        => 'El celular no es válido.',
             'ingresos.in'           => 'Elija un rango de ingresos de la lista.',
-            'tipo.in'               => 'Indique si la consulta es tributaria, contable o ambas.',
+            'tipo.in'               => 'Elija el tema de su consulta: tributaria, contable o tributaria y contable.',
             'consulta.min'          => 'Describa su consulta con un poco más de detalle.',
             'archivos.max'          => 'Puede adjuntar máximo 5 archivos.',
             'archivos.*.mimes'      => 'Solo se aceptan archivos PDF.',

@@ -57,21 +57,28 @@ const PortalMiembro: React.FC = () => {
             />
 
             <aside className={`fixed lg:static inset-y-0 left-0 z-50 w-60 bg-navy-900 text-white flex flex-col transform transition-transform duration-200 ${menuAbierto ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}>
-                <div className="h-16 flex items-center px-5 text-xl font-extrabold tracking-[0.2em]">
-                    MH<span className="text-brand-600">O</span>RIZON
+                {/* Mismo encabezado, logo y menú que la intranet de colaboradores y la de clientes */}
+                <div className="h-16 mb-3 flex items-center justify-between px-5 shrink-0">
+                    <img src="/images/LOGOTIPO.svg" alt="MHORIZON" className="w-32" />
+                    <button onClick={() => setMenuAbierto(false)} className="lg:hidden cursor-pointer text-slate-400 hover:text-white" aria-label="Cerrar menú">
+                        <Icono d="M6 18L18 6M6 6l12 12" />
+                    </button>
                 </div>
-                <p className="px-6 pb-4 text-[11px] text-slate-400">Portal de Miembros</p>
 
                 <nav className="flex-1 px-3 space-y-0.5">
+                    <p className="px-3 pb-1.5 text-[11px] font-medium text-slate-500">Portal de Miembros</p>
                     {VISTAS.map((v) => (
                         <button
                             key={v.id}
                             onClick={() => cambiarVista(v.id)}
-                            className={`cursor-pointer w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors ${
-                                vista === v.id ? 'bg-white/10 text-white' : 'text-slate-300/80 hover:bg-white/5 hover:text-white'
+                            aria-current={vista === v.id ? 'page' : undefined}
+                            className={`relative cursor-pointer w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium text-left transition-colors group ${
+                                vista === v.id
+                                    ? 'bg-white/[0.08] text-white before:absolute before:left-0 before:top-2 before:bottom-2 before:w-0.5 before:rounded-r before:bg-brand-600'
+                                    : 'text-slate-300/80 hover:bg-white/5 hover:text-white'
                             }`}
                         >
-                            <Icono d={v.icono} />
+                            <span className={vista === v.id ? 'text-brand-500' : 'text-slate-400 group-hover:text-white'}><Icono d={v.icono} /></span>
                             {v.label}
                         </button>
                     ))}
@@ -90,18 +97,22 @@ const PortalMiembro: React.FC = () => {
             </aside>
 
             <div className="flex-1 min-w-0 flex flex-col h-screen overflow-hidden">
-                <header className="h-16 shrink-0 flex items-center gap-3 px-4 lg:px-8 bg-white border-b border-slate-200">
-                    <button onClick={() => setMenuAbierto(true)} className="lg:hidden cursor-pointer text-slate-500" aria-label="Abrir menú">
+                <header className="h-16 shrink-0 flex items-center gap-3 px-4 lg:px-8 bg-white border-b border-slate-200/80">
+                    <button onClick={() => setMenuAbierto(true)} className="lg:hidden -ml-2 p-2 cursor-pointer text-slate-600 hover:text-slate-900" aria-label="Abrir menú">
                         <Icono d="M4 6h16M4 12h16M4 18h16" />
                     </button>
-                    <h1 className="text-lg font-semibold text-slate-800">{titulo}</h1>
+                    <h1 className="text-sm font-semibold text-slate-900 truncate">{titulo}</h1>
+                    <div className="ml-auto hidden sm:block text-right leading-tight">
+                        <p className="text-sm font-semibold text-slate-900">{usuario.nombre} {usuario.apellido}</p>
+                        <p className="text-xs text-slate-500">Miembro</p>
+                    </div>
                 </header>
 
                 <main className="flex-1 overflow-y-auto p-4 lg:p-8">
                     {vista === 'membresia' && <MiMembresia />}
                     {vista === 'configuracion' && <ConfiguracionMiembro />}
 
-                    <footer className="mt-10 pt-5 border-t border-slate-200/80 text-center text-slate-400 text-xs">
+                    <footer className="mx-auto max-w-4xl mt-10 pt-5 border-t border-slate-200/80 text-center text-slate-400 text-xs">
                         &copy; 2026 MHORIZON ECUADOR. Portal de Miembros.
                     </footer>
                 </main>

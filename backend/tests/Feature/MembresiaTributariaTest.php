@@ -400,6 +400,9 @@ class MembresiaTributariaTest extends TestCase
         $r->assertJsonPath('membresia.ruc', '0992345678001')->assertJsonPath('membresia.estado', 'prueba')
             ->assertJsonPath('membresia.usadas', 1)->assertJsonPath('membresia.restantes', 9);
         $this->assertCount(1, $r->json('consultas'));
+        // Sus datos de contacto, para renovar sin volver a escribirlos
+        $this->assertSame($a->correo, $r->json('membresia.contacto.correo'));
+        $this->assertSame($a->telefono, $r->json('membresia.contacto.telefono'));
 
         // No puede descargar el informe de otra empresa
         $ajena = ConsultaTributaria::where('membresia_id', $b->id)->first();

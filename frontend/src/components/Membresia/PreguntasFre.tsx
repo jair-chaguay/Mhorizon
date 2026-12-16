@@ -3,7 +3,7 @@ import { ScrollReveal } from "../ScrollReveal"
 const preguntas: { q: string; a: string }[] = [
     {
         q: '¿Cómo funciona la prueba de 30 días?',
-        a: 'Cree su usuario con el RUC de su empresa en Consultoría tributaria. Durante 30 días puede enviar hasta 10 consultas, sin tarjeta. Al terminar, la prueba se cierra sola; si desea continuar, coordinamos el pago y activamos su membresía.',
+        a: 'Cree su usuario con el RUC de su empresa en Consultoría tributaria. Durante 30 días puede enviar hasta 10 consultas. Al terminar, la prueba se cierra sola; si desea continuar, coordinamos el pago y activamos su membresía.',
     },
     {
         q: '¿Dónde envío mis consultas y veo las respuestas?',
