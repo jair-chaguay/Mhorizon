@@ -1,0 +1,173 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Models\Membresia;
+use Illuminate\Http\Request;
+
+// Intranet (roles 1 y 3): clientes registrados en la membresía, con su prueba, sus consultas y el botón de activar o desactivar.
+class MembresiaAdminController extends Controller
+{
+    private function formato(Membresia $m): array
+    {
+        $acceso = $m->accesoHasta();
+
+        return [
+            'id'                => $m->id,
+            'ruc'               => $m->ruc,
+            'empresa'           => $m->empresa,
+            'nombre'            => $m->nombre,
+            'correo'            => $m->correo,
+            'telefono'          => $m->telefono,
+            'ciudad'            => $m->ciudad,
+            'perfil'            => $m->perfil,
+            'estado'            => $m->estado(),
+            'origen'            => $m->origen,
+            'activa'            => $m->activa,
+            'limite'            => $m->limite(),
+            'limite_base'       => (int) $m->limite_consultas,
+            'consultas_extra'   => (int) $m->consultas_extra,
+            'usadas'            => isset($m->usadas_periodo) ? (int) $m->usadas_periodo : $m->usadas(),
+            'consultas_total'   => isset($m->consultas_total) ? (int) $m->consultas_total : $m->consultas()->count(),
+            'periodo_inicia'    => $m->periodo_inicia_at?->toIso8601String(),
+            'periodo_vence'     => $m->periodo_vence_at?->toIso8601String(),
+            'gracia_hasta'      => $m->gracia_hasta_at?->toIso8601String(),
+            'ultimo_pago'       => $m->ultimo_pago_at?->toIso8601String(),
+            // Se puede reactivar sin pago solo si todavía tiene días del período o del plazo de pago
+            'puede_reactivar'   => !$m->activa && now()->lessThanOrEqualTo($acceso),
+            'dias_restantes'    => now()->lessThanOrEqualTo($acceso) ? (int) ceil(now()->floatDiffInDays($acceso)) : 0,
+            'dias_periodo'      => $m->diasDelPeriodo(),
+            'tiene_usuario'     => (bool) $m->usuario_id,
+            'notas'             => $m->notas,
+            'creada'            => $m->created_at?->toIso8601String(),
+        ];
+    }
+
+    public function index()
+    {
+        $membresias = Membresia::query()
+            ->withCount([
+                'consultas as consultas_total',
+                'consultas as usadas_periodo' => fn ($q) => $q->whereColumn('consultas_tributarias.created_at', '>=', 'membresias.periodo_inicia_at'),
+            ])
+            ->latest('id')
+            ->get();
+
+        $lista = $membresias->map(fn ($m) => $this->formato($m))->values();
+
+        return response()->json([
+            'resumen' => [
+                'total'       => $lista->count(),
+                'prueba'      => $lista->where('estado', 'prueba')->count(),
+                'activa'      => $lista->where('estado', 'activa')->count(),
+                'por_renovar' => $lista->where('estado', 'por_renovar')->count(),
+                'vencida'     => $lista->where('estado', 'vencida')->count(),
+                'desactivada' => $lista->where('estado', 'desactivada')->count(),
+            ],
+            'membresias' => $lista,
+        ]);
+    }
+
+    public function show(int $id)
+    {
+        $m = Membresia::with(['eventos.autor:id,nombre,apellido'])->findOrFail($id);
+
+        $consultas = $m->consultas()->latest('id')->limit(50)->get(['id', 'tipo', 'asunto', 'consulta', 'estado', 'created_at', 'respondida_at']);
+
+        return response()->json($this->formato($m) + [
+            'eventos' => $m->eventos->map(fn ($e) => [
+                'id'      => $e->id,
+                'tipo'    => $e->tipo,
+                'detalle' => $e->detalle,
+                'por'     => $e->autor ? trim($e->autor->nombre . ' ' . $e->autor->apellido) : 'El cliente',
+                'vence'   => $e->vence_at?->toIso8601String(),
+                'fecha'   => $e->created_at?->toIso8601String(),
+            ])->values(),
+            'consultas' => $consultas->map(fn ($c) => [
+                'id'         => $c->id,
+                'numero'     => 'CT-' . $c->id,
+                'tipo'       => $c->tipo,
+                'asunto'     => $c->asunto,
+                'resumen'    => \Illuminate\Support\Str::limit($c->consulta, 140),
+                'estado'     => $c->estado === 'enviada' ? 'respondida' : 'en_revision',
+                'creada'     => $c->created_at?->toIso8601String(),
+                'respondida' => $c->respondida_at?->toIso8601String(),
+            ])->values(),
+        ]);
+    }
+
+    // modo "pago": el cliente pagó → los días que elija el equipo (30 por defecto), 10 consultas nuevas y 10 días de plazo
+    //   para el siguiente pago. "desde": hoy | vencimiento (sumar a la fecha en que vence el período en curso).
+    // modo "reactivar": solo vuelve a encender una membresía apagada a mano, sin período nuevo
+    public function activar(Request $request, int $id)
+    {
+        $data = $request->validate([
+            'modo'  => 'required|in:pago,reactivar',
+            'dias'  => 'nullable|integer|min:1|max:' . Membresia::DIAS_MAXIMO,
+            'desde' => 'nullable|in:hoy,vencimiento',
+            'nota'  => 'nullable|string|max:150',
+        ], [
+            'dias.min' => 'Indique al menos 1 día.',
+            'dias.max' => 'Puede activar hasta ' . Membresia::DIAS_MAXIMO . ' días de una vez.',
+        ]);
+        $m = Membresia::findOrFail($id);
+
+        if ($data['modo'] === 'reactivar') {
+            if ($m->activa) {
+                return response()->json(['message' => 'La membresía ya está activa.'], 409);
+            }
+            if (now()->greaterThan($m->accesoHasta())) {
+                return response()->json(['message' => 'Esta membresía ya venció. Actívela con los días del pago.'], 422);
+            }
+            $m->reactivar($request->user()->id);
+        } else {
+            $m->activarPorPago($request->user()->id, (int) ($data['dias'] ?? Membresia::DIAS_PERIODO), $data['desde'] ?? null, $data['nota'] ?? null);
+        }
+
+        return response()->json(['success' => true, 'membresia' => $this->formato($m->fresh())]);
+    }
+
+    // Consultas sueltas para el período en curso. No pasan al período siguiente.
+    public function agregarConsultas(Request $request, int $id)
+    {
+        $data = $request->validate([
+            'cantidad' => 'required|integer|min:1|max:' . Membresia::EXTRA_MAXIMO,
+            'motivo'   => 'nullable|string|max:150',
+        ], [
+            'cantidad.required' => 'Indique cuántas consultas agrega.',
+            'cantidad.min'      => 'Agregue al menos 1 consulta.',
+            'cantidad.max'      => 'Puede agregar hasta ' . Membresia::EXTRA_MAXIMO . ' consultas de una vez.',
+        ]);
+        $m = Membresia::findOrFail($id);
+
+        if (!$m->puedeConsultar()) {
+            return response()->json(['message' => 'Esta membresía no está activa. Actívela primero; las consultas se agregan al período en curso.'], 422);
+        }
+        $m->agregarConsultas((int) $data['cantidad'], $request->user()->id, $data['motivo'] ?? null);
+
+        return response()->json(['success' => true, 'membresia' => $this->formato($m->fresh())]);
+    }
+
+    public function desactivar(Request $request, int $id)
+    {
+        $data = $request->validate(['motivo' => 'nullable|string|max:200']);
+        $m = Membresia::findOrFail($id);
+
+        if (!$m->activa) {
+            return response()->json(['message' => 'La membresía ya está desactivada.'], 409);
+        }
+        $m->desactivar($request->user()->id, $data['motivo'] ?? null);
+
+        return response()->json(['success' => true, 'membresia' => $this->formato($m->fresh())]);
+    }
+
+    public function notas(Request $request, int $id)
+    {
+        $data = $request->validate(['notas' => 'nullable|string|max:2000']);
+        $m = Membresia::findOrFail($id);
+        $m->update(['notas' => $data['notas'] ?? null]);
+
+        return response()->json(['success' => true]);
+    }
+}

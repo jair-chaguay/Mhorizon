@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../../api/axios';
 import { ConfiguracionMiembro } from './ConfiguracionMiembro';
+import { MiMembresia } from './MiMembresia';
 
 type Vista = 'membresia' | 'configuracion';
 
@@ -97,13 +98,7 @@ const PortalMiembro: React.FC = () => {
                 </header>
 
                 <main className="flex-1 overflow-y-auto p-4 lg:p-8">
-                    {vista === 'membresia' && (
-                        <div className="mx-auto max-w-3xl rounded-2xl border border-slate-200 bg-white p-10 text-center">
-                            <p className="text-sm font-semibold uppercase tracking-widest text-brand-600">Próximamente</p>
-                            <h2 className="mt-2 text-2xl font-bold text-slate-800">Bienvenido(a), {usuario.nombre}</h2>
-                            <p className="mt-3 text-slate-500">Esta sección estará disponible muy pronto.</p>
-                        </div>
-                    )}
+                    {vista === 'membresia' && <MiMembresia />}
                     {vista === 'configuracion' && <ConfiguracionMiembro />}
 
                     <footer className="mt-10 pt-5 border-t border-slate-200/80 text-center text-slate-400 text-xs">

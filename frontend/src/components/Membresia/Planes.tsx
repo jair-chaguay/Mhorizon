@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { ScrollReveal } from "../ScrollReveal"
 import { ModalMembresia } from './ModalMembresia'
 
@@ -121,16 +122,22 @@ export const Planes = () => {
                                 <p className="mt-3 text-[#151E28] font-medium text-[0.92rem]">Precio de lanzamiento por tiempo limitado.</p>
 
                                 <div className="mt-auto pt-10">
+                                    <Link
+                                        to="/consulta-tributaria"
+                                        className="block text-center bg-orange-500 text-white font-bold tracking-wider uppercase w-full px-8 py-4 rounded-sm hover:bg-[#151E28] shadow-xl hover:shadow-orange-500/20 transition-all duration-300 font-jakarta focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500"
+                                    >
+                                        Probar 30 días sin costo
+                                    </Link>
+                                    <p className="mt-3 text-center text-[0.875rem] font-light text-gray-500 texto-desc">
+                                        Pruébela con sus propias consultas. Si decide continuar, activamos su membresía con el pago.
+                                    </p>
                                     <button
                                         type="button"
                                         onClick={() => setIsModalOpen(true)}
-                                        className="cursor-pointer bg-orange-500 text-white font-bold tracking-wider uppercase w-full px-8 py-4 rounded-sm hover:bg-[#151E28] shadow-xl hover:shadow-orange-500/20 transition-all duration-300 font-jakarta focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500"
+                                        className="cursor-pointer mt-2 w-full text-center text-[0.9rem] font-semibold text-[#151E28] underline underline-offset-4 decoration-gray-300 hover:decoration-orange-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500"
                                     >
-                                        Solicitar mi membresía
+                                        Prefiero solicitarla ahora
                                     </button>
-                                    <p className="mt-3 text-center text-[0.875rem] font-light text-gray-500 texto-desc">
-                                        Sin permanencia · Cancele antes del siguiente ciclo
-                                    </p>
                                 </div>
                             </div>
 

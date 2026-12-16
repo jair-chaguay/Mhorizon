@@ -19,9 +19,9 @@ export type DefCampo = {
   validar?: (v: string) => string | null; // formato, cuando no está vacío
 };
 
-// Prueba por tiempo limitado
-export const LIMITE = 5;
-export const DIAS_PRUEBA = 7;
+// Prueba gratis de la membresía: 10 consultas durante 30 días desde el registro (igual que Membresia.php)
+export const LIMITE = 10;
+export const DIAS_PRUEBA = 30;
 
 export const MAX_ARCHIVOS = 5;
 export const MAX_MB = 10;

@@ -23,6 +23,7 @@ import { Usuario } from './views/Usuario';
 import ModalCrearUsuario from './modals/ModalCrearUsuario';
 import ConsultasTributarias from './views/ConsultasTributarias';
 import MisConsultorias from './views/MisConsultorias';
+import Membresias from './views/Membresias';
 
 const IntranetLayout: React.FC = () => {
     const [crearConfig, setCrearConfig] = useState<any>({ title: '', placeholder: '', type: 'ROOT', parentId: null });
@@ -149,6 +150,10 @@ const IntranetLayout: React.FC = () => {
 
                         {activeView === 'view-mis-consultorias' && (
                             <MisConsultorias />
+                        )}
+
+                        {activeView === 'view-membresias' && (
+                            <Membresias />
                         )}
 
                         {activeView === 'view-perfil-cliente' && clienteSeleccionado && (

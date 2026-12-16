@@ -12,7 +12,7 @@ const VENTAJAS = [
   { icono: ShieldCheck, texto: `Adjunte hasta ${MAX_ARCHIVOS} documentos` },
 ];
 
-// Página pública del chat de consultoría tributaria y contable (con prueba por tiempo limitado). Las respuestas se revisan y envían
+// Página pública del chat de consultoría tributaria y contable (con prueba gratis de 30 días por RUC). Las respuestas se revisan y envían
 // desde la intranet (Consultorías). Estilo: el mismo del dashboard (Plus Jakarta, azul marino + naranja).
 export const ConsultaTributariaPage = () => (
   <main className="consulta-tributaria bg-gray-800">
@@ -20,7 +20,7 @@ export const ConsultaTributariaPage = () => (
       <title>Consultoría tributaria y contable | MHORIZON</title>
       <meta
         name="description"
-        content={`Envíe su consulta tributaria o contable y reciba por correo la respuesta escrita de un especialista de MHORIZON. Prueba por tiempo limitado: ${LIMITE} consultas durante ${DIAS_PRUEBA} días.`}
+        content={`Envíe su consulta tributaria o contable y reciba por correo la respuesta escrita de un especialista de MHORIZON. Prueba gratis: ${DIAS_PRUEBA} días y hasta ${LIMITE} consultas.`}
       />
     </Helmet>
 
@@ -44,8 +44,8 @@ export const ConsultaTributariaPage = () => (
             Resuelva sus dudas tributarias y contables <span className="text-brand-500">con especialistas.</span>
           </h1>
           <p className="mt-3 max-w-2xl text-[0.98rem] leading-relaxed text-white/70 md:text-[1.08rem]">
-            Cuéntenos su caso en el chat. Un especialista de MHORIZON lo analiza y le envía la respuesta por escrito a su
-            correo, con un criterio claro y aplicable a su empresa.
+            Cree su usuario, cuéntenos su caso en el chat y un especialista de MHORIZON lo analiza y le envía la respuesta por
+            escrito a su correo, con un criterio claro y aplicable a su empresa.
           </p>
           <ul className="mt-5 flex flex-wrap gap-1.5 sm:mt-6 sm:gap-2">
             {VENTAJAS.map(({ icono: Icono, texto }) => (
@@ -64,7 +64,7 @@ export const ConsultaTributariaPage = () => (
               <Sparkles size={18} />
             </span>
             <p className="text-[0.88rem] leading-snug text-white/90">
-              <span className="font-semibold text-white">Prueba por tiempo limitado:</span> {LIMITE} consultas sin costo durante {DIAS_PRUEBA} días.
+              <span className="font-semibold text-white">Prueba gratis:</span> {DIAS_PRUEBA} días y hasta {LIMITE} consultas, sin tarjeta.
             </p>
           </div>
         </div>

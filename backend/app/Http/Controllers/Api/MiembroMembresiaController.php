@@ -1,0 +1,82 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Models\ConsultaTributaria;
+use App\Models\Membresia;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+
+// Portal de Miembros (rol 4): el estado de su membresía y las consultas que ha hecho
+class MiembroMembresiaController extends Controller
+{
+    private function membresia(Request $request): ?Membresia
+    {
+        return Membresia::where('usuario_id', $request->user()->id)->first();
+    }
+
+    public function index(Request $request)
+    {
+        $m = $this->membresia($request);
+        if (!$m) {
+            return response()->json(['membresia' => null, 'consultas' => []]);
+        }
+
+        $consultas = $m->consultas()->with('enviadaPor:id,nombre,apellido')->latest('id')->get();
+
+        return response()->json([
+            'membresia' => [
+                'ruc'            => $m->ruc,
+                'empresa'        => $m->empresa,
+                'estado'         => $m->estado(),
+                'es_prueba'      => $m->origen === 'prueba',
+                'limite'         => $m->limite(),
+                'usadas'         => $m->usadas(),
+                'restantes'      => $m->puedeConsultar() ? $m->restantes() : 0,
+                'periodo_inicia' => $m->periodo_inicia_at?->toIso8601String(),
+                'periodo_vence'  => $m->periodo_vence_at?->toIso8601String(),
+                'acceso_hasta'   => $m->accesoHasta()->toIso8601String(),
+                'puede_consultar' => $m->puedeConsultar(),
+            ],
+            'consultas' => $consultas->map(fn ($c) => $this->formato($c))->values(),
+        ]);
+    }
+
+    // Informe en PDF: solo de sus consultas y cuando ya se envió
+    public function documento(Request $request, int $id)
+    {
+        $m = $this->membresia($request);
+        abort_unless($m, 404);
+
+        $consulta = ConsultaTributaria::where('membresia_id', $m->id)->findOrFail($id);
+
+        if ($consulta->estado !== 'enviada' || !$consulta->documento || !Storage::disk('local')->exists($consulta->documento)) {
+            return response()->json(['message' => 'El informe de esta consulta todavía no está disponible.'], 404);
+        }
+
+        return Storage::disk('local')->download($consulta->documento, basename($consulta->documento));
+    }
+
+    private function formato(ConsultaTributaria $c): array
+    {
+        $enviada = $c->estado === 'enviada';
+
+        return [
+            'id'            => $c->id,
+            'numero'        => 'CT-' . $c->id,
+            'tipo'          => $c->tipo,
+            'asunto'        => $c->asunto,
+            'consulta'      => $c->consulta,
+            'estado'        => $enviada ? 'respondida' : ($c->estado === 'esperando_info' ? 'esperando_info' : 'en_revision'),
+            'creada'        => $c->created_at?->toIso8601String(),
+            'respondida'    => $enviada ? $c->respondida_at?->toIso8601String() : null,
+            'resuelta_por'  => $enviada && $c->enviadaPor ? trim($c->enviadaPor->nombre . ' ' . $c->enviadaPor->apellido) : null,
+            'tiene_informe' => $enviada && (bool) $c->documento,
+            'archivos'      => collect($c->archivos ?? [])->pluck('nombre')->values(),
+            // Página de seguimiento: aclaraciones, o completar la información que se le pidió
+            'seguimiento'   => in_array($c->estado, ['enviada', 'esperando_info'], true) && $c->token
+                ? '/consulta-tributaria/seguimiento/' . $c->token : null,
+        ];
+    }
+}

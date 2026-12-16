@@ -2,6 +2,14 @@ import { ScrollReveal } from "../ScrollReveal"
 
 const preguntas: { q: string; a: string }[] = [
     {
+        q: '¿Cómo funciona la prueba de 30 días?',
+        a: 'Cree su usuario con el RUC de su empresa en Consultoría tributaria. Durante 30 días puede enviar hasta 10 consultas, sin tarjeta. Al terminar, la prueba se cierra sola; si desea continuar, coordinamos el pago y activamos su membresía.',
+    },
+    {
+        q: '¿Dónde envío mis consultas y veo las respuestas?',
+        a: 'Las envía desde Consultoría tributaria, ingresando con el RUC de su empresa. La respuesta le llega por escrito a su correo y queda guardada en su Portal de Miembros junto con el informe en PDF.',
+    },
+    {
         q: '¿Puedo cancelar cuando quiera?',
         a: 'Sí. La membresía se paga mes a mes por anticipado (USD 110 más IVA con el precio de lanzamiento) y puede cancelarla sin penalidad antes del siguiente ciclo. El período ya pagado sigue activo hasta su vencimiento.',
     },

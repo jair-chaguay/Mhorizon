@@ -6,8 +6,8 @@ import { DIAS_PRUEBA, LIMITE, MAX_ARCHIVOS, MAX_MB, MEMBRESIA, WHATSAPP } from "
 const PASOS_PROCESO = [
   {
     icono: MessagesSquare,
-    titulo: "Cuéntenos su caso",
-    texto: "Complete sus datos en el chat y luego escriba su consulta. Puede adjuntar sus documentos en PDF.",
+    titulo: "Cree su usuario o ingrese su RUC",
+    texto: "Cree su usuario en un minuto y active 30 días gratis, o ingrese su RUC si ya lo tiene. Luego escriba su consulta y adjunte sus PDF.",
   },
   {
     icono: UserRoundCheck,
@@ -44,26 +44,19 @@ export const ComoFunciona = () => (
   </div>
 );
 
-// Llamada a la membresía: misma oferta y reglas que la página /soluciones/membresia
+// La membresía, contada como información (no como anuncio): qué es y dónde conocerla. Mismas reglas que /soluciones/membresia
 export const TarjetaMembresia = () => (
-  <div className="relative overflow-hidden rounded-2xl bg-navy-900 p-5 text-white">
-    <div aria-hidden className="absolute -right-10 -top-10 h-32 w-32 rounded-full bg-brand-600/25 blur-2xl" />
-    <p className="relative text-xs font-semibold uppercase tracking-widest text-brand-500">Después de la prueba</p>
-    <p className="relative mt-2 text-lg font-bold leading-snug">Siga con la Membresía tributaria</p>
-    <p className="relative mt-2 text-[0.85rem] leading-relaxed text-white/70">
-      Hasta 10 consultas tributarias o contables al mes, respondidas por escrito en 2 días hábiles. Sin penalidad por
-      cancelar.
+  <div className="rounded-2xl border border-slate-200 bg-white p-5">
+    <p className="text-xs font-semibold uppercase tracking-widest text-slate-400">Membresía tributaria</p>
+    <p className="mt-2 text-[0.95rem] font-semibold leading-snug text-navy-900">Esta consultoría es parte de la Membresía MHORIZON</p>
+    <p className="mt-1.5 text-[0.82rem] leading-relaxed text-slate-500">
+      Después de la prueba puede seguir con hasta 10 consultas al mes por una cuota fija (USD 110 + IVA), sin permanencia.
     </p>
-    <div className="relative mt-4 flex items-end gap-1.5">
-      <span className="text-xs text-white/50">Lanzamiento</span>
-      <span className="text-2xl font-extrabold leading-none">USD 110</span>
-      <span className="text-xs text-white/60">+ IVA / mes</span>
-    </div>
     <Link
       to={MEMBRESIA}
-      className="relative mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold transition hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
+      className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-brand-700 hover:text-brand-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
     >
-      Conocer la Membresía <ArrowRight size={16} />
+      Qué incluye la membresía <ArrowRight size={15} />
     </Link>
   </div>
 );
@@ -88,16 +81,16 @@ export const TarjetaWhatsApp = () => (
 
 const PREGUNTAS = [
   {
-    p: "¿Cómo funciona la prueba?",
-    r: `Por tiempo limitado, cada cliente nuevo puede enviar hasta ${LIMITE} consultas sin costo durante ${DIAS_PRUEBA} días, contados desde su primera consulta. La prueba es una por persona: la reconocemos por su correo y por su celular.`,
+    p: "¿Cómo funciona la prueba gratis?",
+    r: `Al crear su usuario se activa su prueba: ${DIAS_PRUEBA} días y hasta ${LIMITE} consultas tributarias o contables sin costo, contados desde ese momento. Es una prueba por RUC y no necesita tarjeta. Al terminar los ${DIAS_PRUEBA} días se desactiva sola.`,
   },
   {
     p: "¿Qué tipo de consultas puedo enviar?",
     r: "Consultas tributarias o contables de su empresa o negocio en Ecuador: impuestos, declaraciones, retenciones, facturación, notificaciones del SRI, registros contables y decisiones que tengan un efecto tributario.",
   },
   {
-    p: "¿Por qué me piden tantos datos?",
-    r: "La actividad de su empresa y sus ingresos definen su régimen y sus obligaciones, así que cambian la respuesta. Con su correo y su celular le enviamos la respuesta y podemos aclarar su caso si hace falta.",
+    p: "¿Para qué me piden mi RUC?",
+    r: "El RUC identifica su membresía: con él ingresa al chat para consultar y nosotros sabemos cuántas consultas le quedan. Con su correo y su celular le enviamos la respuesta y podemos aclarar su caso si hace falta.",
   },
   {
     p: "¿Cómo recibo la respuesta?",
@@ -109,7 +102,11 @@ const PREGUNTAS = [
   },
   {
     p: "¿Qué pasa cuando termina la prueba?",
-    r: "Puede seguir con la Membresía de Consultoría Tributaria: hasta 10 consultas al mes por una cuota fija. También puede escribirnos por WhatsApp.",
+    r: "Su prueba se desactiva sola. Si desea seguir, un asesor de MHORIZON coordina con usted la Membresía: hasta 10 consultas al mes por una cuota fija; al pagar, se activa por 30 días más y tiene 10 días de plazo para el siguiente pago. Las consultas de cada período no se acumulan.",
+  },
+  {
+    p: "¿Dónde veo mis consultas?",
+    r: "En el Portal de Miembros: al crear su usuario le enviamos un correo con los pasos para crear su contraseña. Ahí verá cada consulta, su estado y el informe en PDF de las que ya fueron respondidas.",
   },
 ];
 

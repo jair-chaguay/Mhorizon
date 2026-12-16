@@ -94,6 +94,13 @@ const Sidebar: React.FC<SidebarProps> = ({ activeView, onViewChange, isOpen, set
           />
 
           <NavButton
+            label="Membresías"
+            isActive={activeView === 'view-membresias'}
+            onClick={() => onViewChange('view-membresias', 'Membresías tributarias')}
+            icon={<path d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z" />}
+          />
+
+          <NavButton
             label="Mis Consultorías"
             isActive={activeView === 'view-mis-consultorias'}
             onClick={() => onViewChange('view-mis-consultorias', 'Mis Consultorías')}

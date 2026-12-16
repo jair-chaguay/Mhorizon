@@ -1,0 +1,144 @@
+// Membresía tributaria: llamadas al servidor y reglas compartidas entre el modal de registro y el chat.
+// Los límites y el formato del RUC coinciden con MembresiaRegistroController.php y Membresia.php.
+import api from '../../api/axios';
+
+export const LIMITE_CONSULTAS = 10;
+export const DIAS_PRUEBA = 30;
+export const DIAS_PLAZO_PAGO = 10;
+
+export type EstadoMembresia = 'prueba' | 'activa' | 'por_renovar' | 'vencida' | 'desactivada' | 'no_registrado';
+
+export interface EstadoRuc {
+    estado: EstadoMembresia;
+    puede_consultar: boolean;
+    restantes: number;
+    limite: number;
+    vence: string | null;
+    acceso_hasta: string | null;
+    es_prueba?: boolean;
+    empresa?: string;
+    nombre?: string;
+    correo_registrado?: string;
+}
+
+export interface RegistroOk extends EstadoRuc {
+    success: true;
+    cuenta: 'creada' | 'existente';
+    ruc: string;
+    correo: string;
+}
+
+export interface DatosRegistro {
+    ruc: string;
+    empresa: string;
+    ciudad: string;
+    nombre: string;
+    perfil: string;
+    correo: string;
+    telefono: string;
+    acepta: boolean;
+}
+
+export const PERFILES = [
+    { valor: 'Gerente', texto: 'Propietario / Gerente' },
+    { valor: 'Contador', texto: 'Contador interno' },
+    { valor: 'Contador Ext', texto: 'Contador independiente' },
+    { valor: 'Administrativo', texto: 'Responsable administrativo' },
+    { valor: 'Otro', texto: 'Otro' },
+];
+
+export const CIUDADES = ['Guayaquil', 'Quito', 'Cuenca', 'Manta', 'Machala', 'Ambato', 'Loja', 'Santo Domingo', 'Otra ciudad'];
+
+export const soloDigitos = (v: string) => v.replace(/\D/g, '');
+
+// 13 dígitos, provincia 01–24 o 30, tercer dígito 0–6 o 9 y establecimiento distinto de 000 (igual que el servidor)
+export const errorRuc = (valor: string): string | null => {
+    const r = soloDigitos(valor);
+    if (!r) return 'Escriba su RUC para continuar.';
+    if (r.length < 13) return `El RUC tiene 13 dígitos; faltan ${13 - r.length}.`;
+    if (r.length > 13) return 'El RUC tiene 13 dígitos.';
+    const provincia = Number(r.slice(0, 2));
+    const tercero = Number(r[2]);
+    if (!((provincia >= 1 && provincia <= 24) || provincia === 30) || !(tercero <= 6 || tercero === 9) || r.slice(10) === '000') {
+        return 'Revise el RUC: no parece válido. Debe terminar en 001, por ejemplo 0992345678001.';
+    }
+    return null;
+};
+
+export const errorCorreo = (v: string): string | null =>
+    !v.trim() ? 'Escriba su correo.' : /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim()) ? null : 'Revise el correo: debe tener la forma nombre@empresa.com.';
+
+export const errorTelefono = (v: string): string | null => {
+    if (!v.trim()) return 'Escriba su celular o WhatsApp.';
+    if (!/^[0-9+\s()-]+$/.test(v)) return 'Use solo números (puede incluir +, espacios o guiones).';
+    return soloDigitos(v).length < 7 || v.length > 20 ? 'Escriba un número válido, como 099 123 4567.' : null;
+};
+
+export const errorNombre = (v: string): string | null => {
+    const t = v.trim();
+    if (!t) return 'Escriba su nombre y apellido.';
+    if (t.split(/\s+/).length < 2) return 'Escriba al menos un nombre y un apellido.';
+    return /\d/.test(t) ? 'El nombre no debe llevar números.' : null;
+};
+
+export const errorEmpresa = (v: string): string | null =>
+    v.trim().length < 2 ? 'Escriba el nombre de la empresa.' : v.length > 255 ? 'El nombre es demasiado largo.' : null;
+
+// 0992345678001 → 0992 345 678 001 (solo para mostrar mientras escribe)
+export const formatearRuc = (v: string) => soloDigitos(v).slice(0, 13).replace(/^(\d{4})(\d{0,3})(\d{0,3})(\d{0,3})$/, (_, a, b, c, d) => [a, b, c, d].filter(Boolean).join(' '));
+
+export const fechaLarga = (iso?: string | null) =>
+    iso ? new Date(iso).toLocaleDateString('es-EC', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+
+export const fechaCorta = (iso?: string | null) =>
+    iso ? new Date(iso).toLocaleDateString('es-EC', { day: 'numeric', month: 'short' }).replace('.', '') : '';
+
+export const diasHasta = (iso?: string | null) => (iso ? Math.max(0, Math.ceil((new Date(iso).getTime() - Date.now()) / 86_400_000)) : 0);
+
+// ---------------------------------------------------------------- Servidor
+
+export const registrarMembresia = async (d: DatosRegistro): Promise<RegistroOk> => {
+    const { data } = await api.post('/membresia/registro', { ...d, ruc: soloDigitos(d.ruc), correo: d.correo.trim().toLowerCase() });
+    return data as RegistroOk;
+};
+
+export const verificarRuc = async (ruc: string): Promise<EstadoRuc> => {
+    const { data } = await api.post('/membresia/ruc', { ruc: soloDigitos(ruc) });
+    return data as EstadoRuc;
+};
+
+// ---------------------------------------------------------------- Recordar el RUC en este navegador (no se guardan más datos)
+
+const CLAVE_RUC = 'mh_membresia_ruc';
+export const EVENTO_REGISTRO = 'mh:membresia-registrada';
+
+export const leerRuc = (): string | null => {
+    try {
+        const r = localStorage.getItem(CLAVE_RUC) ?? '';
+        return /^\d{13}$/.test(r) ? r : null;
+    } catch {
+        return null;
+    }
+};
+
+export const guardarRuc = (ruc: string) => {
+    try {
+        localStorage.setItem(CLAVE_RUC, soloDigitos(ruc));
+    } catch {
+        /* sin almacenamiento disponible: no pasa nada */
+    }
+};
+
+export const olvidarRuc = () => {
+    try {
+        localStorage.removeItem(CLAVE_RUC);
+    } catch {
+        /* nada */
+    }
+};
+
+// El modal avisa al chat (si está en la página) que ya se registró, para que siga con la primera consulta
+export const avisarRegistro = (r: RegistroOk) => {
+    guardarRuc(r.ruc);
+    window.dispatchEvent(new CustomEvent(EVENTO_REGISTRO, { detail: r }));
+};

@@ -61,7 +61,7 @@ class PagoMembresiaController extends Controller
         ]);
 
         $pago = PagoMembresia::where('client_transaction_id', $data['clientTransactionId'])->first();
-        if(!pago){
+        if (!$pago) {
             return response()->json(['estado'=>'error', 'mensaje'=> 'No encontramos este pago.'], 404);
         }
         

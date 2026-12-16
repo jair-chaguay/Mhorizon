@@ -1,10 +1,8 @@
+import { Link } from 'react-router-dom'
 import { ScrollReveal } from "../ScrollReveal";
-import { useState } from 'react'
-import { ModalMembresia } from './ModalMembresia'
 
 export const HeroMembresia = () => {
 
-    const [isModalOpen, setIsModalOpen] = useState(false);
 
     return (
         <>
@@ -40,15 +38,16 @@ export const HeroMembresia = () => {
                             <a href="#planes" id="agenda-hero-btn" className="cursor-pointer bg-orange-500 text-white font-bold tracking-wider uppercase w-full sm:w-auto px-8 py-4 rounded-sm hover:bg-white hover:text-orange-600 shadow-xl hover:shadow-orange-500/20 transition-all duration-300 text-center">
                                 VER LA MEMBRESÍA
                             </a>
-                            <button
-                                onClick={() => setIsModalOpen(true)}
+                            {/* La prueba y las consultas viven en Consultoría tributaria; esta página solo presenta la membresía */}
+                            <Link
+                                to="/consulta-tributaria"
                                 className="cursor-pointer bg-transparent text-white border border-white/30 font-bold tracking-wider uppercase w-full sm:w-auto px-8 py-4 rounded-sm hover:bg-white/10 transition-all duration-300 text-center">
-                                HABLAR CON UN ESPECIALISTA
-                            </button>
+                                PROBAR 30 DÍAS SIN COSTO
+                            </Link>
                         </div>
 
                         <div className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-[0.98rem] text-gray-300 font-light texto-desc">
-                            <span className="flex items-center gap-2"><span className="w-1.5 h-1.5 rounded-full bg-orange-500"></span>Lanzamiento: USD 110 + IVA al mes</span>
+                            <span className="flex items-center gap-2"><span className="w-1.5 h-1.5 rounded-full bg-orange-500"></span>Prueba de 30 días sin tarjeta</span>
                             <span className="flex items-center gap-2"><span className="w-1.5 h-1.5 rounded-full bg-orange-500"></span>Sin penalidad por cancelar</span>
                             <span className="flex items-center gap-2"><span className="w-1.5 h-1.5 rounded-full bg-orange-500"></span>100% remoto</span>
                         </div>
@@ -142,10 +141,6 @@ export const HeroMembresia = () => {
                 </div>
             </ScrollReveal>
 
-            <ModalMembresia
-                isOpen={isModalOpen}
-                onClose={() => setIsModalOpen(false)}
-            />
         </>
     );
 };

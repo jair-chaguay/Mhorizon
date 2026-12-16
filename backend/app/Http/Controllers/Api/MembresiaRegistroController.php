@@ -1,0 +1,250 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Mail\MembresiaRegistroMail;
+use App\Models\Consultante;
+use App\Models\Membresia;
+use App\Services\CuentaMiembro;
+use Illuminate\Database\QueryException;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Validation\Rule;
+
+// Lo que usa el chat y el modal de la web para la membresía tributaria (sin sesión):
+//  - registrar: crea la membresía con 30 días de prueba gratis y el usuario del Portal de Miembros
+//  - verificar: "Ingresar mi RUC" → dice si tiene la membresía activa y cuántas consultas le quedan
+//  - consultar: envía una consulta contra la membresía del RUC
+class MembresiaRegistroController extends Controller
+{
+    public const PERFILES = ['Gerente', 'Contador', 'Contador Ext', 'Administrativo', 'Otro'];
+
+    // Lo que el chat necesita saber de una membresía (nada que no deba ver quien solo conoce el RUC)
+    public static function estadoPublico(?Membresia $m): array
+    {
+        if (!$m) {
+            return [
+                'estado' => 'no_registrado', 'puede_consultar' => false, 'restantes' => 0,
+                'limite' => Membresia::LIMITE, 'vence' => null, 'acceso_hasta' => null,
+            ];
+        }
+
+        $estado = $m->estado();
+        return [
+            'estado'            => $estado,
+            'puede_consultar'   => $m->puedeConsultar() && $m->restantes() > 0,
+            'restantes'         => $m->puedeConsultar() ? $m->restantes() : 0,
+            'limite'            => $m->limite(),
+            'vence'             => $m->periodo_vence_at?->toIso8601String(),
+            'acceso_hasta'      => $m->accesoHasta()->toIso8601String(),
+            'es_prueba'         => $m->origen === 'prueba',
+            'empresa'           => $m->empresa,
+            'nombre'            => explode(' ', trim($m->nombre))[0],
+            'correo_registrado' => Consultante::ocultarCorreo($m->correo),
+        ];
+    }
+
+    // ---------------------------------------------------------------- Registro
+
+    public function registrar(Request $request)
+    {
+        $request->merge(['ruc' => Membresia::limpiarRuc($request->input('ruc'))]);
+
+        $data = $request->validate([
+            'ruc'      => ['required', 'string', function ($atributo, $valor, $fallar) {
+                if (!Membresia::rucValido($valor)) {
+                    $fallar('El RUC no es válido: debe tener 13 dígitos y terminar en 001, por ejemplo 0992345678001.');
+                }
+            }],
+            'empresa'  => 'required|string|max:255',
+            'nombre'   => 'required|string|max:255',
+            'perfil'   => ['required', 'string', Rule::in(self::PERFILES)],
+            'correo'   => 'required|email|max:255',
+            'telefono' => ['required', 'string', 'max:20', 'regex:/^[0-9+\s()\-]{7,20}$/'],
+            'ciudad'   => 'required|string|max:100',
+            'acepta'   => 'accepted',
+        ], [
+            'required'       => 'Falta el campo :attribute.',
+            'email'          => 'El correo no es válido.',
+            'telefono.regex' => 'El celular no es válido.',
+            'perfil.in'      => 'Elija su perfil de la lista.',
+            'acepta.accepted' => 'Debe aceptar el aviso de privacidad para continuar.',
+        ], ['telefono' => 'celular', 'ruc' => 'RUC']);
+
+        $correo = mb_strtolower(trim($data['correo']));
+        $telefono = Consultante::normalizarTelefono($data['telefono']);
+
+        try {
+            $resultado = DB::transaction(function () use ($data, $correo, $telefono) {
+                if (Membresia::where('ruc', $data['ruc'])->exists()) {
+                    return ['error' => 409, 'codigo' => 'RUC_REGISTRADO',
+                        'message' => 'Este RUC ya tiene una membresía registrada. Elija “Ingresar mi RUC” para hacer su consulta.'];
+                }
+                if (Membresia::where('correo', $correo)->exists()) {
+                    return ['error' => 409, 'codigo' => 'CORREO_REGISTRADO',
+                        'message' => 'Este correo ya está registrado con otro RUC. Use otro correo o escríbanos por WhatsApp.'];
+                }
+                if ($telefono !== '' && ($otra = Membresia::where('telefono_normalizado', $telefono)->first())) {
+                    return ['error' => 409, 'codigo' => 'CELULAR_REGISTRADO',
+                        'message' => 'Este celular ya está registrado con el correo ' . Consultante::ocultarCorreo($otra->correo) . '. Use ese correo o corrija su celular.'];
+                }
+
+                [$cuenta, $usuario] = CuentaMiembro::asegurar($data['nombre'], $correo, $data['perfil']);
+                if ($cuenta === 'conflicto') {
+                    return ['error' => 409, 'codigo' => 'CORREO_EN_USO',
+                        'message' => 'Este correo ya pertenece a un usuario de MHORIZON. Use otro correo o escríbanos por WhatsApp.'];
+                }
+
+                $ahora = now();
+                $m = Membresia::create([
+                    'usuario_id'           => $usuario->id,
+                    'ruc'                  => $data['ruc'],
+                    'nombre'               => trim($data['nombre']),
+                    'empresa'              => trim($data['empresa']),
+                    'correo'               => $correo,
+                    'telefono'             => trim($data['telefono']),
+                    'telefono_normalizado' => $telefono,
+                    'ciudad'               => $data['ciudad'],
+                    'perfil'               => $data['perfil'],
+                    'origen'               => 'prueba',
+                    'activa'               => true,
+                    'limite_consultas'     => Membresia::LIMITE,
+                    'periodo_inicia_at'    => $ahora,
+                    'periodo_vence_at'     => $ahora->copy()->addDays(Membresia::DIAS_PRUEBA),
+                ]);
+                $m->registrar('registro', 'Prueba gratis de 30 días activada');
+
+                return ['membresia' => $m, 'cuenta' => $cuenta];
+            });
+        } catch (QueryException $e) {
+            // Dos registros a la vez con el mismo RUC o correo: gana el primero
+            Log::warning('Registro de membresía repetido', ['error' => $e->getMessage()]);
+            return response()->json(['success' => false, 'codigo' => 'RUC_REGISTRADO',
+                'message' => 'Este RUC o este correo ya tiene una membresía registrada.'], 409);
+        }
+
+        if (isset($resultado['error'])) {
+            return response()->json(['success' => false, 'codigo' => $resultado['codigo'], 'message' => $resultado['message']], $resultado['error']);
+        }
+
+        /** @var Membresia $m */
+        $m = $resultado['membresia'];
+        try {
+            Mail::to($m->correo)->send(new MembresiaRegistroMail($m, true, $resultado['cuenta']));
+            Mail::to('consultores@mhorizon.com.ec')->send(new MembresiaRegistroMail($m, false, $resultado['cuenta']));
+        } catch (\Throwable $e) {
+            Log::error('No se pudieron enviar los correos del registro de membresía', ['membresia' => $m->id, 'error' => $e->getMessage()]);
+        }
+
+        return response()->json([
+            'success' => true,
+            'cuenta'  => $resultado['cuenta'],
+            'ruc'     => $m->ruc,
+            'correo'  => $m->correo,
+        ] + self::estadoPublico($m), 201);
+    }
+
+    // ---------------------------------------------------------------- "Ingresar mi RUC"
+
+    public function verificar(Request $request)
+    {
+        $request->merge(['ruc' => Membresia::limpiarRuc($request->input('ruc'))]);
+        $data = $request->validate(['ruc' => 'required|string|size:13'], [
+            'ruc.required' => 'Escriba su RUC.',
+            'ruc.size'     => 'El RUC debe tener 13 dígitos.',
+        ]);
+
+        return response()->json(self::estadoPublico(Membresia::where('ruc', $data['ruc'])->first()));
+    }
+
+    // ---------------------------------------------------------------- Consulta de un miembro
+
+    public function consultar(Request $request)
+    {
+        $request->merge(['ruc' => Membresia::limpiarRuc($request->input('ruc'))]);
+
+        $data = $request->validate([
+            'ruc'        => 'required|string|size:13',
+            'tipo'       => ['required', 'string', Rule::in(ConsultaTributariaController::TIPOS)],
+            'consulta'   => 'required|string|min:30|max:5000',
+            'archivos'   => 'nullable|array|max:5',
+            'archivos.*' => 'file|mimes:pdf|max:10240', // 10 MB por archivo
+        ], [
+            'required'         => 'Falta el campo :attribute.',
+            'tipo.in'          => 'Indique si la consulta es tributaria, contable o ambas.',
+            'consulta.min'     => 'Describa su consulta con un poco más de detalle.',
+            'archivos.max'     => 'Puede adjuntar máximo 5 archivos.',
+            'archivos.*.mimes' => 'Solo se aceptan archivos PDF.',
+            'archivos.*.max'   => 'Cada PDF puede pesar máximo 10 MB.',
+        ]);
+
+        $resultado = DB::transaction(function () use ($data, $request) {
+            $m = Membresia::where('ruc', $data['ruc'])->lockForUpdate()->first();
+
+            if (!$m) {
+                return ['error' => 404, 'codigo' => 'RUC_NO_REGISTRADO', 'message' => 'Este RUC no tiene una membresía registrada.', 'm' => null];
+            }
+            if (!$m->puedeConsultar()) {
+                $estado = $m->estado();
+                $codigo = match (true) {
+                    $estado === 'desactivada'  => 'SUSCRIPCION_DESACTIVADA',
+                    $m->origen === 'prueba'    => 'PRUEBA_VENCIDA',
+                    default                    => 'SUSCRIPCION_VENCIDA',
+                };
+                return ['error' => 403, 'codigo' => $codigo, 'message' => 'Esta membresía no está activa.', 'm' => $m];
+            }
+            if ($m->restantes() <= 0) {
+                return ['error' => 403, 'codigo' => 'LIMITE_ALCANZADO', 'message' => 'Ya usó las consultas de este período.', 'm' => $m];
+            }
+
+            // La persona que consulta es la registrada en la membresía: sus datos salen de ahí
+            $consultante = Consultante::firstOrNew(['correo' => $m->correo]);
+            $consultante->fill([
+                'nombres'              => $m->nombre,
+                'ciudad'               => $m->ciudad,
+                'telefono'             => $m->telefono,
+                'telefono_normalizado' => $m->telefono_normalizado,
+                'cargo'                => $m->perfil,
+                'empresa'              => $m->empresa,
+                'limite_consultas'     => $m->limite_consultas,
+                'prueba_inicia_at'     => $m->periodo_inicia_at,
+                'prueba_vence_at'      => $m->periodo_vence_at,
+            ])->save();
+
+            $consulta = $consultante->consultas()->create([
+                'membresia_id' => $m->id,
+                'consulta'     => trim($data['consulta']),
+                'tipo'         => $data['tipo'],
+                'estado'       => 'pendiente',
+            ]);
+
+            // Disco 'local' = privado (storage/app/private), no se puede abrir desde la web
+            $archivos = [];
+            foreach ($request->file('archivos', []) as $archivo) {
+                $archivos[] = [
+                    'nombre' => $archivo->getClientOriginalName(),
+                    'ruta'   => $archivo->store("consultas-tributarias/{$consulta->id}", 'local'),
+                    'tamano' => $archivo->getSize(),
+                ];
+            }
+            if ($archivos) {
+                $consulta->update(['archivos' => $archivos]);
+            }
+
+            return ['consulta_id' => $consulta->id, 'm' => $m->fresh()];
+        });
+
+        if (isset($resultado['error'])) {
+            return response()->json([
+                'success' => false,
+                'codigo'  => $resultado['codigo'],
+                'message' => $resultado['message'],
+            ] + self::estadoPublico($resultado['m']), $resultado['error']);
+        }
+
+        return response()->json(['success' => true, 'consulta_id' => $resultado['consulta_id']] + self::estadoPublico($resultado['m']), 201);
+    }
+}

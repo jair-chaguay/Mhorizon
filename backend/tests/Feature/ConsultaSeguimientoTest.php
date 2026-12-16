@@ -21,6 +21,7 @@ class ConsultaSeguimientoTest extends TestCase
             'database/migrations/2026_12_08_100000_prueba_consultas.php',
             'database/migrations/2026_12_10_100000_add_titulo_ciudad_a_consultantes.php',
             'database/migrations/2026_12_11_100000_seguimiento_consultas.php',
+            'database/migrations/2026_12_16_100000_create_membresias_table.php',
         ]]);
         Mail::fake();
     }

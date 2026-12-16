@@ -20,6 +20,7 @@ class ConsultaTributaria extends Model
         'token',
         'consultante_id',
         'usuario_id',
+        'membresia_id',
         'consulta_origen_id',
         'consulta',
         'tipo',
@@ -59,6 +60,12 @@ class ConsultaTributaria extends Model
     public function consultante()
     {
         return $this->belongsTo(Consultante::class);
+    }
+
+    // Membresía tributaria con la que se hizo la consulta (null = consulta de prueba de antes o interna)
+    public function membresia()
+    {
+        return $this->belongsTo(Membresia::class);
     }
 
     public function enviadaPor()
