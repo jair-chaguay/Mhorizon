@@ -1,7 +1,7 @@
 
 export const Terminos = () => {
     return (
-        <section className="bg-white py-16 md:py-24 selection:bg-orange-100 selection:text-orange-900 fondo-puntos-claro">
+        <section className="bg-white py-16 md:py-24 selection:bg-orange-100 selection:text-orange-900">
             <div className="max-w-4xl mx-auto px-5 sm:px-8 md:px-12">
                 
                 <div className="mb-14">

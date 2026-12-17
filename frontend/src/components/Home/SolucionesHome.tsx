@@ -108,7 +108,7 @@ export const SolucionesHome = () => {
   const actual = SERVICIOS[activo]
 
   return (
-    <section className="overflow-hidden bg-white py-20 md:py-24 fondo-puntos-claro" aria-labelledby="soluciones-home-titulo">
+    <section className="overflow-hidden bg-white py-20 md:py-24" aria-labelledby="soluciones-home-titulo">
       <ScrollReveal className="mx-auto max-w-350 px-5 sm:px-8 md:px-12">
         <div className="reveal-element mb-10 grid gap-4 md:mb-14 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-end lg:gap-8 xl:gap-8">
           <h2 id="soluciones-home-titulo" className="text-[2rem] font-extrabold uppercase leading-[1.08] tracking-tight text-blue-200 sm:text-[2.5rem] md:text-[2.8rem]">

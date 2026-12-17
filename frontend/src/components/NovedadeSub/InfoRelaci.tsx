@@ -47,7 +47,7 @@ export const InfoRelaci = () => {
 }, []);
 
     return (
-        <ScrollReveal as={"section"} className="py-24 bg-white border-b border-gray-200 overflow-hidden fondo-puntos-claro">
+        <ScrollReveal as={"section"} className="py-24 bg-white border-b border-gray-200 overflow-hidden">
             <ScrollReveal className="max-w-350 mx-auto px-5 sm:px-8 md:px-12">
 
                 <div className="flex flex-col md:flex-row justify-between items-end mb-16 gap-6">

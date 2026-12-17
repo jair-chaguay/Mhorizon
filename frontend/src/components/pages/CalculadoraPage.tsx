@@ -16,7 +16,7 @@ export const CalculadoraPage = () => {
             <Header />
             <HeroCalculadora />
 
-            <section className='py-20 md:py-28 bg-gray-800 fondo-puntos-claro'>
+            <section className='py-20 md:py-28 bg-gray-800'>
                 <ScrollReveal className="max-w-7xl mx-auto px-5 sm:px-8 md:px-8">
                     <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start relative">
 
@@ -32,7 +32,7 @@ export const CalculadoraPage = () => {
                 </ScrollReveal>
             </section>
 
-            <section className='bg-blue-200 fondo-puntos'>
+            <section className='bg-blue-200'>
                 <Frase blanco='ELEVE EL ESTÁNDAR DE SU' naranja='GESTIÓN CORPORATIVA' styles='font-extrabold text-[2.2rem] sm:text-[2.8rem] md:text-[3rem] leading-[1.1] mb-6 uppercase' />
                 <Footer />
             </section>

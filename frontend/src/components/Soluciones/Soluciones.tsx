@@ -51,7 +51,7 @@ const solucionProp: SolucionesProp[] = [
 
 export const Soluciones = () => {
   return (
-    <section className="bg-gray-800 py-24 border-b border-gray-200 overflow-hidden fondo-puntos-claro">
+    <section className="bg-gray-800 py-24 border-b border-gray-200 overflow-hidden">
 
       <ScrollReveal className="max-w-350 mx-auto px-5 sm:px-8 md:px-12">
         <div className="text-center mb-24 reveal-element">

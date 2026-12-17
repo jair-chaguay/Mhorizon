@@ -1,12 +1,12 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronDown, LayoutDashboard, LogOut, MessageSquarePlus } from 'lucide-react';
+import { ChevronDown, LayoutDashboard, LogOut, MessageSquarePlus, UserRound } from 'lucide-react';
 import { actualizarSesion, cerrarSesion, type Sesion } from '../../sesion';
 
-// Cuenta con la sesión iniciada. Ocupa el lugar del botón "Portal Cliente" del menú: iniciales con un punto
+// Cuenta con la sesión iniciada. Ocupa el lugar del botón "Portal Cliente" del menú: ícono de usuario con un punto
 // verde (en línea), el nombre de la empresa o del usuario y, al tocarlo, el acceso a su portal o a la intranet.
 //  - escritorio: botón en el menú con su panel desplegable
-//  - movil: solo las iniciales, junto al botón del menú; abre el mismo panel
+//  - movil: solo el ícono, junto al botón del menú; abre el mismo panel
 //  - panel: dentro del menú del celular, ya desplegado
 
 const ESTADO_MEMBRESIA: Record<string, { texto: string; clase: string }> = {
@@ -20,23 +20,13 @@ const ESTADO_MEMBRESIA: Record<string, { texto: string; clase: string }> = {
 // Lo que se muestra: el equipo con su nombre; clientes y miembros con su empresa
 const nombreCuenta = (s: Sesion) => (s.tipo === 'equipo' ? s.usuario.nombre : s.empresa || s.usuario.nombre);
 
-// "Constructora Andina S.A." → CA · "Ana Valarezo" → AV
-const iniciales = (texto: string) => {
-    const palabras = texto
-        .replace(/\b(S\.?\s?A\.?|C[ií]a\.?|Ltda\.?|S\.?A\.?S\.?|de|del|la|las|los|y)\b/gi, ' ')
-        .split(/\s+/)
-        .filter((p) => /[A-Za-zÁÉÍÓÚÑáéíóúñ]/.test(p));
-    return ((palabras[0]?.[0] ?? '') + (palabras[1]?.[0] ?? '')).toUpperCase() || 'M';
-};
-
-const Avatar = ({ texto, claro = false, grande = false }: { texto: string; claro?: boolean; grande?: boolean }) => (
+// Ícono de usuario con el punto verde de "en línea" (sin iniciales, pedido de Richard)
+const Icono = ({ claro = false }: { claro?: boolean }) => (
     <span
         aria-hidden
-        className={`relative grid shrink-0 place-items-center rounded-full font-bold tracking-wide ${grande ? 'h-10 w-10 text-[0.8rem]' : 'h-8 w-8 text-[0.7rem]'} ${
-            claro ? 'bg-navy-900 text-white' : 'bg-white/10 text-white ring-1 ring-white/25'
-        }`}
+        className={`relative grid h-8 w-8 shrink-0 place-items-center rounded-full ${claro ? 'bg-slate-100 text-navy-900' : 'bg-white/10 text-white ring-1 ring-white/25'}`}
     >
-        {iniciales(texto)}
+        <UserRound size={16} strokeWidth={2} />
         <span className={`absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-emerald-400 ring-2 ${claro ? 'ring-white' : 'ring-blue-200'}`} />
     </span>
 );
@@ -47,8 +37,7 @@ const Opciones = ({ sesion, alElegir }: { sesion: Sesion; alElegir: () => void }
     const enlace = 'flex items-center gap-2.5 rounded-md px-3 py-2.5 text-[0.88rem] text-navy-900 transition-colors hover:bg-slate-50';
     return (
         <>
-            <div className="flex items-start gap-3 border-b border-slate-100 px-4 py-4">
-                <Avatar texto={nombreCuenta(sesion)} claro grande />
+            <div className="border-b border-slate-100 px-4 py-4">
                 <div className="min-w-0">
                     <p className="truncate text-[0.9rem] font-semibold text-navy-900">{sesion.usuario.nombre}</p>
                     {sesion.empresa && sesion.tipo !== 'equipo' && <p className="truncate text-[0.8rem] text-slate-500">{sesion.empresa}</p>}
@@ -136,7 +125,7 @@ export const MenuCuenta = ({ sesion, variante = 'escritorio' }: { sesion: Sesion
                         : 'flex cursor-pointer items-center gap-2.5 rounded-sm border border-white/15 bg-white/5 py-1.5 pl-1.5 pr-2.5 text-left transition-colors hover:border-white/30 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500'
                 }
             >
-                <Avatar texto={nombre} />
+                <Icono />
                 {variante === 'escritorio' && (
                     <>
                         <span className="min-w-0 leading-tight">

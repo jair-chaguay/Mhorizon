@@ -90,7 +90,7 @@ export const ServiciosEsp = () => {
     }, []);
 
     return (
-        <section ref={sectionRef} className="py-20 md:py-28 bg-gray-800 border-b border-gray-100 overflow-hidden fondo-puntos-claro">
+        <section ref={sectionRef} className="py-20 md:py-28 bg-gray-800 border-b border-gray-100 overflow-hidden">
             <ScrollReveal className="max-w-350 mx-auto px-5 sm:px-8 md:px-12">
 
                 <div className="text-center mb-16 px-5 reveal-element">

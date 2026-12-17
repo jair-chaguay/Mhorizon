@@ -62,7 +62,7 @@ const rest = teams.slice(2);
 
 export const Team = () => {
     return (
-        <section className="py-24 bg-white border-b border-gray-200 overflow-hidden fondo-puntos-claro">
+        <section className="py-24 bg-white border-b border-gray-200 overflow-hidden">
             <ScrollReveal className="max-w-350 mx-auto px-5 sm:px-8 md:px-12">
                 <div className="mb-20 text-center reveal-element">
                     <span className="etiqueta mb-3">

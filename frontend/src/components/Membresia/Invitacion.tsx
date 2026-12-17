@@ -11,7 +11,7 @@ export const Invitacion = () => {
     const idForm = useId();
 
     return (
-        <ScrollReveal as={"section"} className="bg-gray-800 py-12 lg:py-24 sm:py-20 px-4 lg:px-8 sm:px-6 md:px-12 overflow-hidden border-b border-white/5 fondo-puntos-claro" id="contacto">
+        <ScrollReveal as={"section"} className="bg-gray-800 py-12 lg:py-24 sm:py-20 px-4 lg:px-8 sm:px-6 md:px-12 overflow-hidden border-b border-white/5" id="contacto">
             <div className="max-w-350 mx-auto">
                 <div className="bg-blue-200 border border-white/10 rounded-3xl shadow-2xl p-5 sm:p-10 lg:p-16 flex flex-col xl:flex-row gap-10 items-center reveal-element relative overflow-hidden">
                     

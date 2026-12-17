@@ -22,7 +22,7 @@ export const Boletin = ({ boletines, loading, currentPage, totalPages, onPageCha
     };
 
     return (
-        <section className="py-10 bg-gray-800 pb-24 fondo-puntos-claro">
+        <section className="py-10 bg-gray-800 pb-24">
             <ScrollReveal className="max-w-350 mx-auto px-5 sm:px-8 md:px-12">
 
                 {loading ? (

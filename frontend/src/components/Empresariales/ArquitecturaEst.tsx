@@ -22,7 +22,7 @@ const arquitecturas: arquitecturaProps[] = [
 
 export const ArquitecturaEst = () => {
     return (
-        <section className="py-24 bg-white overflow-hidden fondo-puntos-claro">
+        <section className="py-24 bg-white overflow-hidden">
             <div className="max-w-350 mx-auto px-5 sm:px-8 md:px-12">
                 <ScrollReveal className="flex flex-col lg:flex-row gap-16 items-center">
 

@@ -1,7 +1,7 @@
 
 export const PoliticasPrivacidad = () => {
     return (
-        <section className="bg-white py-16 md:py-24 fondo-puntos-claro">
+        <section className="bg-white py-16 md:py-24">
             <div className="max-w-4xl mx-auto px-5 sm:px-8 md:px-12">
                 <div className="mb-14">
                     <h1 className="text-[2rem] md:text-[2.5rem] font-bold text-gray-900 mb-6">

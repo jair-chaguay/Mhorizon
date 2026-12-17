@@ -16,7 +16,7 @@ export const Header = () => {
         </Link>
 
         {/* Por debajo de 1280 px el menú completo no entra (escondía el logo): se usa el botón de menú.
-            Con la sesión iniciada, sus iniciales con el punto verde van junto a ese botón */}
+            Con la sesión iniciada, el ícono de su cuenta con el punto verde va junto a ese botón */}
         <div className="flex items-center gap-3 xl:hidden">
         {sesion && !menuOpen && <MenuCuenta sesion={sesion} variante="movil" />}
         <button

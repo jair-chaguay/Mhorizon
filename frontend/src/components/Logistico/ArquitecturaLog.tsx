@@ -3,7 +3,7 @@ import { ScrollReveal } from "../ScrollReveal"
 
 export const ArquitecturaLog = () => {
     return (
-        <section className="py-24 bg-gray-800 relative overflow-hidden fondo-puntos-claro">
+        <section className="py-24 bg-gray-800 relative overflow-hidden">
             <ScrollReveal className="max-w-350 mx-auto px-5 sm:px-8 md:px-12 relative z-10">
 
                 <div className="mb-16 reveal-element">

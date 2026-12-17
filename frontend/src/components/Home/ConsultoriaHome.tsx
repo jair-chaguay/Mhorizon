@@ -75,7 +75,7 @@ const ChatMuestra = () => (
 )
 
 export const ConsultoriaHome = () => (
-    <ScrollReveal as="section" aria-labelledby="titulo-consultoria" className="relative overflow-hidden bg-blue-200 px-5 py-20 sm:px-8 sm:py-24 md:px-12 fondo-puntos">
+    <ScrollReveal as="section" aria-labelledby="titulo-consultoria" className="relative overflow-hidden bg-blue-200 px-5 py-20 sm:px-8 sm:py-24 md:px-12">
         <div aria-hidden className="absolute inset-0 fondo-puntos" />
 
         <div className="relative mx-auto grid max-w-350 items-center gap-12 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-16">

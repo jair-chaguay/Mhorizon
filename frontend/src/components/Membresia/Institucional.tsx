@@ -2,7 +2,7 @@ import { ScrollReveal } from "../ScrollReveal"
 
 export const Institucional = () => {
     return (
-        <ScrollReveal as={"section"} className="py-24 bg-blue-200 relative overflow-hidden fondo-puntos" id="respaldo">
+        <ScrollReveal as={"section"} className="py-24 bg-blue-200 relative overflow-hidden" id="respaldo">
             <div className="max-w-350 mx-auto px-5 sm:px-8 md:px-12 relative z-10">
                 <div className="flex flex-col lg:flex-row items-center gap-16">
 

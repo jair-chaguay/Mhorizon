@@ -135,6 +135,7 @@ export const Nav = ({ mobile = false }: NavProps) => {
                   ? "flex flex-col gap-3 pl-4 text-sm font-normal text-white/90 border-l border-white/20 ml-2 mt-2"
                   : "bg-white text-blue-200 shadow-xl rounded-md overflow-hidden flex flex-col border border-gray-100"
               }>
+                <li><Link to="/consulta-tributaria" className={`${isActive('/consulta-tributaria') ? 'text-orange-500 bg-orange-50' : ''} ${mobile ? "hover:text-orange-500 transition-colors block py-1" : "block px-5 py-4 text-[0.85rem] hover:bg-orange-50 hover:text-orange-500 transition-colors font-medium border-b border-gray-50 uppercase tracking-wide whitespace-nowrap"}`}>Consultoría tributaria</Link></li>
                 <li><Link to="/calculadora" className={`${isActive('/calculadora') ? 'text-orange-500 bg-orange-50' : ''} ${mobile ? "hover:text-orange-500 transition-colors block py-1" : "block px-5 py-4 text-[0.85rem] hover:bg-orange-50 hover:text-orange-500 transition-colors font-medium border-b border-gray-50 uppercase tracking-wide"}`}>Calculadora</Link></li>
                 <li><Link to="/soluciones/sistema-normativo" className={`${isActive('/soluciones/sistema-normativo') ? 'text-orange-500 bg-orange-50' : ''} ${mobile ? "hover:text-orange-500 transition-colors block py-1" : "block px-5 py-4 text-[0.85rem] hover:bg-orange-50 hover:text-orange-500 transition-colors font-medium border-b border-gray-50 uppercase tracking-wide"}`}>Sistema Normativo</Link></li>
               </ul>

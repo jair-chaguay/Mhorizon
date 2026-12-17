@@ -10,7 +10,7 @@ interface Props {
 }
 
 export const PortafolioSector = ({ id, descripcion, clientes }: Props) => (
-    <ScrollReveal as="section" aria-labelledby={id} className="overflow-hidden border-b border-gray-200 bg-gray-800 py-14 sm:py-16 fondo-puntos-claro">
+    <ScrollReveal as="section" aria-labelledby={id} className="overflow-hidden border-b border-gray-200 bg-gray-800 py-14 sm:py-16">
         <div className="mx-auto max-w-350 px-5 sm:px-8 md:px-12">
             <div className="mb-9 text-center reveal-element">
                 <span className="etiqueta mb-2">

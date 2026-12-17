@@ -133,8 +133,17 @@
 }
 
 
+/* La web es clara: si el navegador o la app que la muestra está en modo oscuro, no debe cambiar el fondo
+   ni los colores por defecto (dejaba secciones sin fondo en gris oscuro y textos o campos ilegibles) */
+html {
+  color-scheme: light;
+  background-color: #fff;
+}
+
 body {
   font-family: "Inter";
+  background-color: #fff;
+  color: #000;
 }
 
 .clients-swiper .swiper-wrapper {

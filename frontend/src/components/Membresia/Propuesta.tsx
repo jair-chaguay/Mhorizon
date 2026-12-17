@@ -2,7 +2,7 @@ import { ScrollReveal } from "../ScrollReveal"
 
 export const Propuesta = () => {
   return (
-    <ScrollReveal as={"section"} className="bg-gray-800 py-24 overflow-hidden border-b border-gray-200 fondo-puntos-claro">
+    <ScrollReveal as={"section"} className="bg-gray-800 py-24 overflow-hidden border-b border-gray-200">
             <div className="max-w-[1400px] mx-auto px-5 sm:px-8 md:px-12">
                 <div className="text-center mb-16 reveal-element">
                     <span className="etiqueta mb-2">

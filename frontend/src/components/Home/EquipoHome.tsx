@@ -73,7 +73,7 @@ const TarjetaSocio = ({ s }: { s: Socio }) => (
 )
 
 export const EquipoHome = () => (
-  <section className="bg-gray-800 py-20 md:py-24 fondo-puntos-claro" aria-labelledby="equipo-home-titulo">
+  <section className="bg-gray-800 py-20 md:py-24" aria-labelledby="equipo-home-titulo">
     <ScrollReveal className="mx-auto grid max-w-350 grid-cols-1 gap-12 px-5 sm:px-8 md:px-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-center lg:gap-16">
       <div className="reveal-element min-w-0">
         <h2 id="equipo-home-titulo" className="text-[2rem] font-extrabold uppercase leading-[1.08] tracking-tight text-blue-200 sm:text-[2.5rem] md:text-[2.8rem]">

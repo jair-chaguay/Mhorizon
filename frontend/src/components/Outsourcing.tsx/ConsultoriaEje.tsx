@@ -27,7 +27,7 @@ const consultoria: consultoriaProp[] = [
 
 export const ConsultoriaEje = () => {
     return (
-        <section className="bg-white overflow-hidden fondo-puntos-claro">
+        <section className="bg-white overflow-hidden">
             <ScrollReveal className='flex flex-col lg:flex-row min-h-150'>
                 <div className="w-full lg:w-1/2 relative min-h-112.5 lg:min-h-full reveal-element group">
                     <div className="absolute inset-0 p-6 sm:p-10 lg:p-14">

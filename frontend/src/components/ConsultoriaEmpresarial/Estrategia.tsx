@@ -2,7 +2,7 @@ import { ScrollReveal } from "../ScrollReveal"
 
 export const Estrategia = () => {
     return (
-        <section className="py-24 bg-white relative overflow-hidden fondo-puntos-claro">
+        <section className="py-24 bg-white relative overflow-hidden">
             <ScrollReveal className="max-w-7xl mx-auto px-5 sm:px-8 md:px-12">
                 <div className="text-center mb-16 reveal-element">
                     <span className="etiqueta mb-2">

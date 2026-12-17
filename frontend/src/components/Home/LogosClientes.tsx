@@ -54,7 +54,7 @@ export const TarjetaLogo = ({ src, nombre, oculto }: { src: string; nombre: stri
 )
 
 export const LogosClientes = () => (
-    <ScrollReveal as="section" aria-labelledby="titulo-clientes" className="overflow-hidden border-b border-gray-200 bg-gray-800 py-14 sm:py-16 fondo-puntos-claro">
+    <ScrollReveal as="section" aria-labelledby="titulo-clientes" className="overflow-hidden border-b border-gray-200 bg-gray-800 py-14 sm:py-16">
         <div className="mx-auto mb-9 max-w-350 px-5 text-center sm:px-8 md:px-12 reveal-element">
             <span className="etiqueta mb-2">
                 Portafolio de clientes actuales e históricos

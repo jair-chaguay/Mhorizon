@@ -2,7 +2,7 @@ import { ScrollReveal } from "../ScrollReveal"
 
 export const Confianza = () => {
     return (
-        <section className="py-20 md:py-28 bg-white border-b border-gray-100 overflow-hidden fondo-puntos-claro">
+        <section className="py-20 md:py-28 bg-white border-b border-gray-100 overflow-hidden">
             <ScrollReveal className="max-w-350 mx-auto px-5 sm:px-8 md:px-12">
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-20 items-center">
 

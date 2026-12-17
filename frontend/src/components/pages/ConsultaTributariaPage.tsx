@@ -94,7 +94,7 @@ export const ConsultaTributariaPage = () => (
       </section>
     </div>
 
-    <section className="bg-blue-200 fondo-puntos">
+    <section className="bg-blue-200">
       <Footer />
     </section>
   </main>

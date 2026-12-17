@@ -38,7 +38,7 @@ const preguntas: { q: string; a: string }[] = [
 
 export const PreguntasFre = () => {
     return (
-        <ScrollReveal as={"section"} className="py-24 bg-white border-t border-gray-200 fondo-puntos-claro" id="preguntas">
+        <ScrollReveal as={"section"} className="py-24 bg-white border-t border-gray-200" id="preguntas">
             <div className="max-w-250 mx-auto px-5 sm:px-8">
                 <div className="text-center mb-16 reveal-element">
                     <span className="etiqueta mb-2">

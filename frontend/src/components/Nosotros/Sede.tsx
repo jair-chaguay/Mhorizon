@@ -4,7 +4,7 @@ import { ScrollReveal } from '../ScrollReveal'
 
 export const Sede = () => {
     return (
-        <section className="py-24 bg-gray-800 border-b border-gray-200 overflow-hidden fondo-puntos-claro">
+        <section className="py-24 bg-gray-800 border-b border-gray-200 overflow-hidden">
             <div className="max-w-350 mx-auto px-5 sm:px-8 md:px-12">
                 <ScrollReveal className="grid grid-cols-1 lg:grid-cols-12 gap-16 items-center">
 

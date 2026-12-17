@@ -3,7 +3,7 @@ import { ScrollReveal } from "../ScrollReveal"
 
 export const ExperienciaS = () => {
   return (
-    <ScrollReveal as={"section"} className="bg-blue-200 py-24 px-5 sm:px-8 md:px-12 overflow-hidden border-b border-white/5 fondo-puntos">
+    <ScrollReveal as={"section"} className="bg-blue-200 py-24 px-5 sm:px-8 md:px-12 overflow-hidden border-b border-white/5">
             <div className="max-w-350 mx-auto">
                 <div className="text-center mb-16 reveal-element">
                     <span className="etiqueta mb-2">

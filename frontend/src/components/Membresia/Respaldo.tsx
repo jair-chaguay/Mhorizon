@@ -2,7 +2,7 @@ import { ScrollReveal } from "../ScrollReveal"
 
 export const Respaldo = () => {
   return (
-    <ScrollReveal as={"section"} className="py-12 sm:py-16 lg:py-24 bg-gray-800 border-b border-gray-200 overflow-hidden fondo-puntos-claro" id="problema">
+    <ScrollReveal as={"section"} className="py-12 sm:py-16 lg:py-24 bg-gray-800 border-b border-gray-200 overflow-hidden" id="problema">
             <div className="max-w-350 mx-auto px-4 sm:px-6 lg:px-8 md:px-12">
                 
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-16 items-start">
