@@ -16,8 +16,7 @@ const RESULTADOS = ["Base imponible", "Impuesto causado", "Valor a pagar o saldo
 
 export const CalculadoraHome = () => (
   <section id="calculadora" className="relative overflow-hidden bg-blue-200 py-20 md:py-24" aria-labelledby="calculadora-home-titulo">
-    <div aria-hidden className="pointer-events-none absolute -right-40 -top-40 h-[28rem] w-[28rem] rounded-full bg-orange-500/10 blur-3xl" />
-    <div aria-hidden className="pointer-events-none absolute -bottom-48 -left-40 h-[30rem] w-[30rem] rounded-full bg-white/5 blur-3xl" />
+    <div aria-hidden className="pointer-events-none absolute inset-0 fondo-puntos" />
 
     <ScrollReveal className="relative z-10 mx-auto grid max-w-350 grid-cols-1 items-center gap-12 px-5 sm:px-8 md:px-12 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:gap-16">
       {/* Texto */}

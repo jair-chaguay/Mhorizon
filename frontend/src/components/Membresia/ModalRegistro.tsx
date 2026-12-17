@@ -3,6 +3,7 @@ import axios from 'axios';
 import { ArrowLeft, ArrowRight, Check, CircleAlert, CircleCheck, Eye, EyeOff, LoaderCircle, X } from 'lucide-react';
 import { sugerirCorreo } from '../ConsultaTributaria/datos';
 import { ListaDesplegable } from '../ListaDesplegable';
+import { guardarSesion } from '../../sesion';
 import {
     CIUDADES, DIAS_PRUEBA, LIMITE_CONSULTAS, PERFILES, avisarRegistro, guardarRuc, errorCorreo, errorEmpresa, errorNombre,
     errorPassword, errorRuc, errorTelefono, fechaLarga, formatearRuc, registrarMembresia, soloDigitos,
@@ -139,6 +140,8 @@ const Contenido = ({ onClose, onRegistrado, onYaTengoCuenta }: Omit<Props, 'isOp
         try {
             const r = await registrarMembresia({ ...d, ruc: soloDigitos(d.ruc) });
             guardarRuc(r.ruc); // aunque cierre ahora, el chat le recuerda su RUC
+            // Cuenta nueva: queda con la sesión iniciada; el sitio la reconoce y no le vuelve a pedir el RUC
+            if (r.sesion?.token) guardarSesion(r.sesion.token, r.sesion.usuario);
             setHecho(r);
         } catch (e) {
             if (axios.isAxiosError(e) && e.response) {
@@ -264,7 +267,7 @@ const Contenido = ({ onClose, onRegistrado, onYaTengoCuenta }: Omit<Props, 'isOp
                         </p>
                         <p className="mx-auto mt-3 max-w-[22rem] rounded-lg bg-slate-50 px-4 py-3 text-[0.86rem] leading-relaxed text-slate-600">
                             {hecho.cuenta === 'creada'
-                                ? 'Para ver sus consultas e informes, entre al Portal Cliente con su correo y la contraseña que acaba de crear.'
+                                ? 'Su sesión quedó iniciada en este navegador: sus consultas e informes están en el Portal Cliente. En otro equipo, entre con su correo y la contraseña que acaba de crear.'
                                 : 'Su correo ya tenía un usuario: entre al Portal Cliente con su contraseña de siempre. Ahí verá también estas consultas.'}
                         </p>
                         <button

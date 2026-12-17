@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CircleAlert, MessageCircle, MessageSquarePlus, RefreshCw } from 'lucide-react';
-import { WHATSAPP } from '../ConsultaTributaria/datos';
-import { diasHasta, fechaLarga, formatearRuc, type EstadoMembresia } from '../Membresia/membresiaApi';
+import { CircleAlert, CircleCheck, Mail, MessageSquarePlus, RefreshCw } from 'lucide-react';
+import { diasHasta, fechaLarga, formatearRuc, solicitarMembresia, type EstadoMembresia, type Solicitud } from '../Membresia/membresiaApi';
 import { RenovarMembresia } from './RenovarMembresia';
 
 // Portal Cliente → "Mis consultas": estado de la membresía de consultoría, para clientes y miembros que la tienen.
@@ -20,6 +19,8 @@ export interface MembresiaPortal {
     periodo_vence: string | null;
     acceso_hasta: string | null;
     puede_consultar: boolean;
+    // Ya pidió activar, renovar o más consultas (pago manual) y el equipo aún no lo atiende
+    solicitud?: Solicitud | null;
     contacto?: { nombre: string; correo: string; telefono: string; ciudad: string; perfil: string };
 }
 
@@ -27,10 +28,14 @@ export interface MembresiaPortal {
 const ESTADOS: Record<MembresiaPortal['estado'], { texto: string; clase: string }> = {
     prueba: { texto: 'Prueba gratis', clase: 'bg-sky-50 text-sky-700' },
     activa: { texto: 'Activa', clase: 'bg-emerald-50 text-emerald-700' },
-    por_renovar: { texto: 'Pendiente de pago', clase: 'bg-amber-50 text-amber-700' },
+    por_renovar: { texto: 'Por renovar', clase: 'bg-amber-50 text-amber-700' },
     vencida: { texto: 'Vencida', clase: 'bg-rose-50 text-rose-700' },
     desactivada: { texto: 'Desactivada', clase: 'bg-slate-100 text-slate-600' },
 };
+
+// Para hablar con el equipo sin salir del portal (correo de consultores)
+export const CORREO_ASESOR =
+    'mailto:consultores@mhorizon.com.ec?subject=' + encodeURIComponent('Membresía MHORIZON: consulta desde el Portal Cliente');
 
 const BOTON = 'inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60';
 const PRIMARIO = `${BOTON} bg-brand-600 text-white shadow-sm hover:bg-brand-700`;
@@ -45,8 +50,14 @@ const Medidor = ({ restantes, limite }: { restantes: number; limite: number }) =
     </div>
 );
 
-export const TarjetaMembresia = ({ m }: { m: MembresiaPortal }) => {
+export const TarjetaMembresia = ({ m: inicial }: { m: MembresiaPortal }) => {
     const [renovar, setRenovar] = useState(false);
+    // Al solicitar desde el modal, la tarjeta lo refleja sin recargar
+    const [solicitud, setSolicitud] = useState<Solicitud | null>(inicial.solicitud ?? null);
+    const m = { ...inicial, solicitud };
+    const tipoRenovar = m.es_prueba ? 'activacion' : 'renovacion';
+    const pedida = solicitud?.tipo === tipoRenovar;
+    const [pidiendoMas, setPidiendoMas] = useState(false);
 
     const porRenovar = m.estado === 'por_renovar';
     const fechaClave = porRenovar ? m.acceso_hasta : m.periodo_vence;
@@ -55,9 +66,25 @@ export const TarjetaMembresia = ({ m }: { m: MembresiaPortal }) => {
     // El botón de renovar se destaca cuando falta poco, cuando venció o cuando ya no puede consultar
     const urgente = porRenovar || m.estado === 'vencida' || (vigente && dias <= 7);
     const puedeRenovar = m.estado !== 'desactivada';
-    const textoRenovar = m.es_prueba ? 'Activar membresía' : 'Renovar membresía';
+    const textoRenovar = pedida ? 'Solicitud enviada' : m.es_prueba ? 'Activar membresía' : 'Renovar membresía';
+
+    // Usó todas las consultas del período y sigue vigente: puede pedir más (el equipo las agrega a mano)
+    const sinConsultas = (m.estado === 'prueba' || m.estado === 'activa' || porRenovar) && m.restantes === 0;
+    const pedirMas = async () => {
+        setPidiendoMas(true);
+        try {
+            setSolicitud((await solicitarMembresia('consultas')).solicitud);
+        } catch {
+            // Si falla, el botón sigue disponible para intentarlo de nuevo
+        } finally {
+            setPidiendoMas(false);
+        }
+    };
 
     const aviso = (() => {
+        if (solicitud?.tipo === 'consultas' && sinConsultas) return { clase: 'border-emerald-200 bg-emerald-50 text-emerald-900', titulo: 'Recibimos su pedido de más consultas', texto: 'Un asesor le escribirá para coordinarlas.', listo: true };
+        if (sinConsultas && !pedida) return { clase: 'border-amber-200 bg-amber-50 text-amber-900', titulo: 'Usó todas sus consultas de este período', texto: 'Si necesita más antes de renovar, pídalas y se las agregamos.', mas: true };
+        if (pedida) return { clase: 'border-emerald-200 bg-emerald-50 text-emerald-900', titulo: `Recibimos su solicitud${solicitud?.fecha ? ` del ${fechaLarga(solicitud.fecha)}` : ''}`, texto: 'Un asesor le enviará la factura y coordinará el pago. Activamos su membresía apenas se confirme.', listo: true };
         if (porRenovar) return { clase: 'border-amber-200 bg-amber-50 text-amber-900', titulo: `Renueve antes del ${fechaLarga(m.acceso_hasta)}`, texto: 'Su período terminó. Mientras tanto puede usar las consultas que le quedan.' };
         if (m.estado === 'vencida') return { clase: 'border-rose-200 bg-rose-50 text-rose-900', titulo: m.es_prueba ? 'Su prueba gratis terminó' : 'Su membresía venció', texto: 'Sus consultas e informes siguen aquí. Para volver a consultar, active su membresía.' };
         if (m.estado === 'desactivada') return { clase: 'border-slate-200 bg-slate-50 text-slate-800', titulo: 'Su membresía está desactivada', texto: 'Si cree que es un error o desea reactivarla, escríbanos y lo resolvemos.' };
@@ -82,12 +109,12 @@ export const TarjetaMembresia = ({ m }: { m: MembresiaPortal }) => {
                         </Link>
                     )}
                     {puedeRenovar ? (
-                        <button type="button" onClick={() => setRenovar(true)} className={urgente || !m.puede_consultar ? PRIMARIO : SECUNDARIO}>
-                            <RefreshCw size={16} /> {textoRenovar}
+                        <button type="button" onClick={() => setRenovar(true)} className={(urgente || !m.puede_consultar) && !pedida ? PRIMARIO : SECUNDARIO}>
+                            {pedida ? <CircleCheck size={16} /> : <RefreshCw size={16} />} {textoRenovar}
                         </button>
                     ) : (
-                        <a href={WHATSAPP} target="_blank" rel="noopener noreferrer" className={SECUNDARIO}>
-                            <MessageCircle size={16} /> Escribirnos
+                        <a href={CORREO_ASESOR} className={SECUNDARIO}>
+                            <Mail size={16} /> Hablar con un asesor
                         </a>
                     )}
                 </div>
@@ -115,13 +142,17 @@ export const TarjetaMembresia = ({ m }: { m: MembresiaPortal }) => {
             {aviso && (
                 <div className={`flex flex-col gap-3 border-t p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5 ${aviso.clase}`} role="status">
                     <div className="flex gap-2.5">
-                        <CircleAlert size={18} className="mt-0.5 shrink-0" aria-hidden />
+                        {'listo' in aviso ? <CircleCheck size={18} className="mt-0.5 shrink-0" aria-hidden /> : <CircleAlert size={18} className="mt-0.5 shrink-0" aria-hidden />}
                         <div>
                             <p className="text-sm font-semibold">{aviso.titulo}</p>
                             <p className="mt-0.5 text-sm opacity-90">{aviso.texto}</p>
                         </div>
                     </div>
-                    {puedeRenovar && (
+                    {'mas' in aviso ? (
+                        <button type="button" onClick={pedirMas} disabled={pidiendoMas} className={`${PRIMARIO} shrink-0`}>
+                            {pidiendoMas ? 'Enviando…' : 'Pedir más consultas'}
+                        </button>
+                    ) : puedeRenovar && !pedida && !('listo' in aviso) && (
                         <button type="button" onClick={() => setRenovar(true)} className={`${PRIMARIO} shrink-0`}>
                             {m.es_prueba ? 'Activar ahora' : 'Renovar ahora'}
                         </button>
@@ -129,7 +160,7 @@ export const TarjetaMembresia = ({ m }: { m: MembresiaPortal }) => {
                 </div>
             )}
 
-            {renovar && <RenovarMembresia m={m} onCerrar={() => setRenovar(false)} />}
+            {renovar && <RenovarMembresia m={m} onCerrar={() => setRenovar(false)} onSolicitada={setSolicitud} />}
         </section>
     );
 };
@@ -143,7 +174,7 @@ export const SinMembresia = () => (
         </div>
         <div className="flex flex-col gap-2 sm:flex-row">
             <Link to="/consulta-tributaria" className={PRIMARIO}><MessageSquarePlus size={16} /> Activar mi prueba</Link>
-            <a href={WHATSAPP} target="_blank" rel="noopener noreferrer" className={SECUNDARIO}><MessageCircle size={16} /> Escribirnos</a>
+            <a href={CORREO_ASESOR} className={SECUNDARIO}><Mail size={16} /> Hablar con un asesor</a>
         </div>
     </section>
 );

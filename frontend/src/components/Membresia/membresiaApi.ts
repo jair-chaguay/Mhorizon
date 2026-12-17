@@ -19,7 +19,14 @@ export interface EstadoRuc {
     empresa?: string;
     nombre?: string;
     correo_registrado?: string;
+    // Ya pidió activar, renovar o más consultas y el equipo aún no lo atiende
+    solicitud?: Solicitud | null;
 }
+
+// El pago es manual por ahora: el cliente solicita, un asesor le envía la factura y, con el pago confirmado,
+// el equipo activa el período (o agrega las consultas) desde la intranet.
+export type TipoSolicitud = 'activacion' | 'renovacion' | 'consultas';
+export interface Solicitud { tipo: TipoSolicitud; fecha: string | null }
 
 export interface RegistroOk extends EstadoRuc {
     success: true;
@@ -27,6 +34,8 @@ export interface RegistroOk extends EstadoRuc {
     cuenta: 'creada' | 'existente' | 'cliente';
     ruc: string;
     correo: string;
+    // Cuenta nueva: queda con la sesión iniciada (solo cuando cuenta = creada)
+    sesion?: { token: string; usuario: unknown } | null;
 }
 
 export interface DatosRegistro {
@@ -126,6 +135,14 @@ export const diasHasta = (iso?: string | null) => (iso ? Math.max(0, Math.ceil((
 export const registrarMembresia = async (d: DatosRegistro): Promise<RegistroOk> => {
     const { data } = await api.post('/membresia/registro', { ...d, ruc: soloDigitos(d.ruc), correo: d.correo.trim().toLowerCase() });
     return data as RegistroOk;
+};
+
+// Con sesión (Portal Cliente) o, desde el chat, con el RUC
+export const solicitarMembresia = async (tipo: TipoSolicitud, ruc?: string): Promise<{ solicitud: Solicitud; correo: string }> => {
+    const { data } = ruc
+        ? await api.post('/membresia/solicitud', { ruc: soloDigitos(ruc), tipo })
+        : await api.post('/mi-membresia/solicitud', { tipo });
+    return data;
 };
 
 export const verificarRuc = async (ruc: string): Promise<EstadoRuc> => {

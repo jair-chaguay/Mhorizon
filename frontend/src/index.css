@@ -313,3 +313,27 @@ html::-webkit-scrollbar-thumb:hover {
     scrollbar-color: rgba(128, 138, 150, 0.6) transparent;
   }
 }
+
+/* Línea gráfica MHORIZON (dic-2026): una sola textura y un solo destello en toda la web.
+   - fondo-puntos: retícula de puntos de 22 px (la del chat de consultoría). Blanca sobre azul marino;
+     con fondo-puntos-claro, azul marino tenue sobre blanco o gris.
+   - destello: luz naranja suave, siempre arriba a la derecha y solo en secciones oscuras.
+   Ambos van en un div aria-hidden, absolute inset-0 (o en la esquina), detrás del contenido. */
+@utility fondo-puntos {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+@utility fondo-puntos-claro {
+  background-image: radial-gradient(rgba(23, 30, 39, 0.075) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+@utility destello {
+  position: absolute;
+  top: -14rem;
+  right: -12rem;
+  width: 40rem;
+  height: 40rem;
+  border-radius: 9999px;
+  background: radial-gradient(closest-side, rgba(212, 104, 28, 0.16), rgba(212, 104, 28, 0) 100%);
+  pointer-events: none;
+}

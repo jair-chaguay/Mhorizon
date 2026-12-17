@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, ChevronDown, FileCheck2, MessageCircle, MessagesSquare, UserRoundCheck } from "lucide-react";
-import { DIAS_PRUEBA, LIMITE, MAX_ARCHIVOS, MAX_MB, MEMBRESIA, WHATSAPP } from "./datos";
+import { ArrowRight, ChevronDown, FileCheck2, Mail, MessagesSquare, Phone, UserRoundCheck } from "lucide-react";
+import { DIAS_PRUEBA, LIMITE, MAX_ARCHIVOS, MAX_MB, MEMBRESIA } from "./datos";
 
 const PASOS_PROCESO = [
   {
@@ -61,22 +61,24 @@ export const TarjetaMembresia = () => (
   </div>
 );
 
-export const TarjetaWhatsApp = () => (
-  <a
-    href={WHATSAPP}
-    target="_blank"
-    rel="noopener noreferrer"
-    className="group flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4 transition hover:border-emerald-300"
-  >
-    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
-      <MessageCircle size={20} />
-    </span>
-    <span className="min-w-0 flex-1">
-      <span className="block text-sm font-semibold text-navy-900">¿Es urgente?</span>
-      <span className="block text-[0.82rem] text-slate-500">Escríbanos por WhatsApp</span>
-    </span>
-    <ArrowRight size={16} className="text-slate-400 transition group-hover:translate-x-0.5 group-hover:text-emerald-600" />
-  </a>
+// Contacto directo para lo urgente: correo y teléfono como texto, igual que en el resto del sitio
+export const TarjetaContacto = () => (
+  <div className="rounded-2xl border border-slate-200 bg-white p-4">
+    <p className="text-sm font-semibold text-navy-900">¿Es urgente?</p>
+    <p className="mt-0.5 text-[0.82rem] text-slate-500">Hable directamente con un asesor.</p>
+    <ul className="mt-3 space-y-2 text-[0.85rem]">
+      <li>
+        <a href="tel:+593983643310" className="inline-flex items-center gap-2 font-medium text-navy-900 hover:text-brand-700">
+          <Phone size={15} className="text-brand-600" aria-hidden /> +593 98 364 3310
+        </a>
+      </li>
+      <li>
+        <a href="mailto:consultores@mhorizon.com.ec" className="inline-flex items-center gap-2 font-medium text-navy-900 hover:text-brand-700">
+          <Mail size={15} className="text-brand-600" aria-hidden /> consultores@mhorizon.com.ec
+        </a>
+      </li>
+    </ul>
+  </div>
 );
 
 const PREGUNTAS = [

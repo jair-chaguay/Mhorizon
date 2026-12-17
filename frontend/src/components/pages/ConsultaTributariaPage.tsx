@@ -2,7 +2,7 @@ import { Helmet } from "react-helmet-async";
 import { FileText, ShieldCheck, Sparkles, UserRoundCheck } from "lucide-react";
 import { Header, Footer } from "..";
 import { ChatConsulta } from "../ConsultaTributaria/ChatConsulta";
-import { ComoFunciona, PreguntasConsulta, TarjetaMembresia, TarjetaWhatsApp } from "../ConsultaTributaria/PanelConsulta";
+import { ComoFunciona, PreguntasConsulta, TarjetaMembresia, TarjetaContacto } from "../ConsultaTributaria/PanelConsulta";
 import { DIAS_PRUEBA, LIMITE, MAX_ARCHIVOS } from "../ConsultaTributaria/datos";
 import "../ConsultaTributaria/consulta.css";
 
@@ -29,11 +29,8 @@ export const ConsultaTributariaPage = () => (
     <div className="font-intranet">
       {/* Encabezado */}
       <section className="relative overflow-hidden bg-navy-900 px-5 pb-28 pt-8 sm:px-8 sm:pt-12 md:pb-40 md:pt-16">
-        <div
-          aria-hidden
-          className="absolute inset-0 opacity-[0.07] [background-image:radial-gradient(#fff_1px,transparent_1px)] [background-size:22px_22px]"
-        />
-        <div aria-hidden className="absolute -right-24 -top-24 h-72 w-72 rounded-full bg-brand-600/20 blur-3xl" />
+        <div aria-hidden className="absolute inset-0 fondo-puntos" />
+        <div aria-hidden className="destello" />
 
         <div className="relative mx-auto max-w-6xl">
           <span className="inline-flex items-center gap-2 rounded-full border border-brand-500/30 bg-white/5 px-3 py-1 text-[11px] font-semibold uppercase tracking-widest text-brand-500">
@@ -80,7 +77,7 @@ export const ConsultaTributariaPage = () => (
             <ComoFunciona />
             <TarjetaMembresia />
             <div className="md:col-span-2 lg:col-span-1">
-              <TarjetaWhatsApp />
+              <TarjetaContacto />
             </div>
           </aside>
         </div>

@@ -12,7 +12,6 @@ import {
   KeyRound,
   LoaderCircle,
   Lock,
-  MessageCircle,
   Paperclip,
   Pencil,
   RefreshCw,
@@ -24,7 +23,7 @@ import {
 import api from "../../api/axios";
 import { Isotipo } from "./Isotipo";
 import { ModalRegistro } from "../Membresia/ModalRegistro";
-import { ModalMembresia } from "../Membresia/ModalMembresia";
+import { leerSesion } from "../../sesion";
 import {
   EVENTO_REGISTRO,
   errorRuc,
@@ -33,9 +32,11 @@ import {
   leerRuc,
   olvidarRuc,
   soloDigitos,
+  solicitarMembresia,
   verificarRuc,
   type EstadoRuc,
   type RegistroOk,
+  type TipoSolicitud,
 } from "../Membresia/membresiaApi";
 import {
   CONSEJOS,
@@ -45,8 +46,6 @@ import {
   MAX_MB,
   MIN_CONSULTA,
   TIPOS,
-  WHATSAPP,
-  WHATSAPP_MAS_CONSULTAS,
   fechaCorta,
   fechaLarga,
   numeroConsulta,
@@ -105,11 +104,23 @@ const TITULO_LIMITE: Record<Variante, string> = {
 
 const TEXTO_LIMITE = (v: Variante, vence: string | null) =>
   ({
-    prueba_vencida: `Su prueba gratis terminó${vence ? ` el ${fechaLarga(vence)}` : ""}. Para seguir con nuestros especialistas, active la Membresía: hasta 10 consultas tributarias o contables al mes, respondidas por escrito.`,
-    vencida: `Su membresía terminó${vence ? ` el ${fechaLarga(vence)}` : ""} y pasó el plazo de pago. Renuévela en línea y la activamos apenas se confirme el pago.`,
+    prueba_vencida: `Su prueba gratis terminó${vence ? ` el ${fechaLarga(vence)}` : ""}. Para seguir con nuestros especialistas, solicite la activación de la Membresía: hasta 10 consultas tributarias o contables al mes, respondidas por escrito.`,
+    vencida: `Su membresía terminó${vence ? ` el ${fechaLarga(vence)}` : ""} y pasó el plazo de pago. Solicite la renovación y la activamos apenas se confirme el pago.`,
     desactivada: "Un asesor de MHORIZON desactivó esta membresía. Escríbanos y la revisamos con usted.",
-    agotada: "Las consultas no se acumulan: cada período trae 10 nuevas al renovar. Si necesita más en este período, escríbanos y se las agregamos.",
+    agotada: "Las consultas no se acumulan: cada período trae 10 nuevas al renovar. Si necesita más en este período, pídalas aquí y se las agregamos.",
   })[v];
+
+// Pago manual (por ahora): el cliente solicita, un asesor le envía la factura y el equipo activa con el pago confirmado
+const SOLICITUD_PARA: Record<Exclude<Variante, "desactivada">, { tipo: TipoSolicitud; boton: string }> = {
+  prueba_vencida: { tipo: "activacion", boton: "Solicitar activación" },
+  vencida: { tipo: "renovacion", boton: "Solicitar renovación" },
+  agotada: { tipo: "consultas", boton: "Pedir más consultas" },
+};
+
+const TEXTO_SOLICITADA = (tipo: TipoSolicitud, correo: string) =>
+  tipo === "consultas"
+    ? `Recibimos su pedido. Un asesor le escribirá a ${correo} para coordinar las consultas adicionales.`
+    : `Recibimos su solicitud. Un asesor le enviará la factura a ${correo} y activamos su membresía apenas se confirme el pago.`;
 
 const Avatar = () => (
   <div
@@ -180,13 +191,105 @@ const OpcionAcceso = ({
   </button>
 );
 
+// ------------------------------------------------------------------ Tarjeta "sin consultas": solicitar (pago manual)
+
+const claseOscuraPrincipal =
+  "inline-flex flex-1 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700 disabled:cursor-wait disabled:opacity-70";
+const claseOscuraSecundaria =
+  "inline-flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-white/20 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/10";
+
+const AccionesLimite = ({
+  variante,
+  estado,
+  pendiente,
+  conSesion,
+  onSolicitar,
+}: {
+  variante: Variante;
+  estado: "enviando" | { correo: string } | { error: string } | undefined;
+  pendiente: { tipo: TipoSolicitud; fecha: string | null } | null;
+  conSesion: boolean;
+  onSolicitar: (tipo: TipoSolicitud) => void;
+}) => {
+  const secundario = conSesion ? (
+    <Link to="/intranetClientes" className={claseOscuraSecundaria}>
+      Ir a mi Portal Cliente
+    </Link>
+  ) : (
+    <Link to="/soluciones/membresia#planes" className={claseOscuraSecundaria}>
+      Conocer la Membresía <ArrowRight size={16} />
+    </Link>
+  );
+
+  if (variante === "desactivada") {
+    return (
+      <div className="flex flex-wrap gap-2 pt-1">
+        <Link to="/soluciones/membresia#contacto" className={claseOscuraSecundaria}>
+          Hablar con un asesor <ArrowRight size={16} />
+        </Link>
+      </div>
+    );
+  }
+
+  const { tipo, boton } = SOLICITUD_PARA[variante];
+  const hecha = estado && estado !== "enviando" && "correo" in estado ? estado : null;
+  const yaPedida = !hecha && pendiente?.tipo === tipo;
+
+  if (hecha || yaPedida) {
+    return (
+      <div className="space-y-3 pt-1">
+        <p className="flex items-start gap-2 rounded-xl bg-white/10 px-3.5 py-3 text-sm leading-relaxed text-white">
+          <CircleCheck size={17} className="mt-0.5 shrink-0 text-emerald-400" />
+          {hecha
+            ? TEXTO_SOLICITADA(tipo, hecha.correo)
+            : `Ya recibimos su solicitud${pendiente?.fecha ? ` del ${fechaLarga(pendiente.fecha)}` : ""}. Un asesor le contactará para coordinar el pago.`}
+        </p>
+        <div className="flex flex-wrap gap-2">{secundario}</div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-2 pt-1">
+      <div className="flex flex-wrap gap-2">
+        <button type="button" onClick={() => onSolicitar(tipo)} disabled={estado === "enviando"} className={claseOscuraPrincipal}>
+          {estado === "enviando" ? <LoaderCircle size={16} className="animate-spin" /> : <RefreshCw size={16} />} {boton}
+        </button>
+        {secundario}
+      </div>
+      {tipo !== "consultas" && (
+        <p className="text-xs leading-relaxed text-white/60">Un asesor le enviará la factura y activamos su membresía apenas se confirme el pago.</p>
+      )}
+      {estado && estado !== "enviando" && "error" in estado && (
+        <p role="alert" className="text-xs text-rose-300">{estado.error}</p>
+      )}
+    </div>
+  );
+};
+
 // ------------------------------------------------------------------ Componente
+
+const hayToken = () => {
+  try {
+    return !!localStorage.getItem("token");
+  } catch {
+    return false;
+  }
+};
+
+const saludoInicial = (ruc: string | null): Mensaje[] =>
+  ruc
+    ? [{ id: nuevoId(), de: "bot", texto: `Hola de nuevo. Tenemos guardado el RUC ${formatearRuc(ruc)}. ¿Continuamos con él?` }]
+    : [{ id: nuevoId(), de: "bot", texto: SALUDO }];
 
 export const ChatConsulta = () => {
   const guardado = useRef<string | null>(leerRuc());
+  const esperaSesion = useRef(hayToken());
 
   const [mensajes, setMensajes] = useState<Mensaje[]>(() =>
-    guardado.current
+    esperaSesion.current
+      ? []
+      : guardado.current
       ? [
           {
             id: nuevoId(),
@@ -196,10 +299,12 @@ export const ChatConsulta = () => {
         ]
       : [{ id: nuevoId(), de: "bot", texto: SALUDO }],
   );
-  const [fase, setFase] = useState<Fase>(guardado.current ? "retorno" : "acceso");
+  const [fase, setFase] = useState<Fase>(esperaSesion.current ? "espera" : guardado.current ? "retorno" : "acceso");
   const [registroAbierto, setRegistroAbierto] = useState(false);
-  // Pago con PayPhone para activar o renovar la membresía (el mismo formulario de la página de membresía)
-  const [pagoAbierto, setPagoAbierto] = useState(false);
+  // Activar, renovar o más consultas (pago manual): por tarjeta del chat, enviando · hecha (con el correo) · error
+  const [solicitudes, setSolicitudes] = useState<Record<number, "enviando" | { correo: string } | { error: string }>>({});
+  // Con la sesión iniciada no se pide el RUC: se espera a saber quién es antes de saludar
+  const [conSesion, setConSesion] = useState(false);
 
   // Membresía con la que se está consultando
   const [ruc, setRuc] = useState<string | null>(null);
@@ -214,7 +319,7 @@ export const ChatConsulta = () => {
   const [archivos, setArchivos] = useState<File[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
-  const [escribiendo, setEscribiendo] = useState(false);
+  const [escribiendo, setEscribiendo] = useState(() => esperaSesion.current);
   const [progresoEnvio, setProgresoEnvio] = useState<number | null>(null);
   const [arrastrando, setArrastrando] = useState(false);
   // Confirmación antes de enviar: 1) ¿está completa? 2) aviso de que una consulta incompleta se repite y descuenta
@@ -269,7 +374,7 @@ export const ChatConsulta = () => {
 
   // ---------------------------------------------------------------- Entrar a la consulta con un RUC
 
-  const entrarConMembresia = async (rucOk: string, e: EstadoRuc) => {
+  const entrarConMembresia = async (rucOk: string, e: EstadoRuc, sesionIniciada = false) => {
     setRuc(rucOk);
     setMiembro(e);
     guardarRuc(rucOk);
@@ -285,14 +390,56 @@ export const ChatConsulta = () => {
     setPrueba({ restantes: e.restantes, limite: e.limite, vence: e.vence, esPrueba: !!e.es_prueba });
     const que = e.es_prueba ? "Su prueba gratis" : "Su membresía";
     await decir(
-      `Hola, ${e.nombre ?? ""}. Encontré la membresía de ${e.empresa}. ${que} está activa: le quedan ${e.restantes} de ${e.limite} consultas` +
+      // "S.A." ya termina en punto: no se repite
+      (sesionIniciada
+        ? `Hola de nuevo, ${e.nombre ?? ""}. Su sesión está iniciada con ${e.empresa?.replace(/\.$/, "")}. `
+        : `Hola, ${e.nombre ?? ""}. Encontré la membresía de ${e.empresa?.replace(/\.$/, "")}. `) +
+        `${que} está activa: le quedan ${e.restantes} de ${e.limite} consultas` +
         `${e.vence ? `, hasta el ${fechaLarga(e.vence)}` : ""}. Enviaremos la respuesta por escrito a ${e.correo_registrado}.`,
     );
     if (e.estado === "por_renovar" && e.acceso_hasta) {
-      await decir(`Su período ya terminó: tiene hasta el ${fechaLarga(e.acceso_hasta)} para registrar su pago y no perder el acceso.`);
+      await decir(`Su período terminó. Mantiene el acceso hasta el ${fechaLarga(e.acceso_hasta)} mientras se confirma el pago de su renovación.`);
     }
     await decir(PREGUNTA_CONSULTA);
     setFase("consulta");
+  };
+
+  // ---------------------------------------------------------------- Sesión iniciada: sin pedir el RUC
+
+  const iniciarConSesion = useEffectEvent(async () => {
+    const s = await leerSesion(true);
+    const m = s?.membresia;
+    if (m && m.estado !== "no_registrado") {
+      setConSesion(true);
+      await entrarConMembresia(m.ruc, m, true);
+      return;
+    }
+    // Sin sesión válida, o es del equipo / un cliente sin membresía: el chat empieza como siempre
+    esperaSesion.current = false;
+    setEscribiendo(false);
+    setMensajes(saludoInicial(guardado.current));
+    setFase(guardado.current ? "retorno" : "acceso");
+  });
+
+  useEffect(() => {
+    if (esperaSesion.current) iniciarConSesion();
+  }, []);
+
+  // Activar, renovar o pedir más consultas desde la tarjeta del chat
+  const solicitar = async (idTarjeta: number, tipo: TipoSolicitud) => {
+    if (!ruc || solicitudes[idTarjeta] === "enviando") return;
+    setSolicitudes((p) => ({ ...p, [idTarjeta]: "enviando" }));
+    try {
+      const r = await solicitarMembresia(tipo, ruc);
+      setSolicitudes((p) => ({ ...p, [idTarjeta]: { correo: r.correo } }));
+    } catch (e) {
+      const msg = axios.isAxiosError(e) && e.response?.status === 429
+        ? "Hubo varios intentos seguidos. Espere un minuto y vuelva a intentar."
+        : axios.isAxiosError(e) && e.response?.data?.message
+        ? String(e.response.data.message)
+        : "No se pudo enviar su solicitud. Intente de nuevo en unos minutos.";
+      setSolicitudes((p) => ({ ...p, [idTarjeta]: { error: msg } }));
+    }
   };
 
   // ---------------------------------------------------------------- Crear usuario (modal)
@@ -340,6 +487,7 @@ export const ChatConsulta = () => {
   }, []);
 
   const entrarTrasRegistro = async (r: RegistroOk) => {
+    if (r.sesion?.token) setConSesion(true);
     setRuc(r.ruc);
     setMiembro(r);
     guardado.current = r.ruc;
@@ -622,7 +770,7 @@ export const ChatConsulta = () => {
         role="log"
         aria-live="polite"
         aria-label="Conversación con el asistente"
-        className="relative h-[min(68vh,600px)] min-h-95 space-y-3 overflow-y-auto bg-slate-50/70 px-3 py-5 sm:px-5"
+        className="relative h-[min(56vh,600px)] min-h-95 sm:h-[min(68vh,600px)] space-y-3 overflow-y-auto bg-slate-50/70 px-3 py-5 sm:px-5"
       >
         {mensajes.map((m, i) => {
           const anterior = mensajes[i - 1];
@@ -706,43 +854,13 @@ export const ChatConsulta = () => {
                 <div className="space-y-3 px-5 py-5">
                   <p className="text-xs font-semibold uppercase tracking-widest text-brand-500">{TITULO_LIMITE[m.variante]}</p>
                   <p className="text-[0.95rem] leading-relaxed text-white/90">{TEXTO_LIMITE(m.variante, m.vence)}</p>
-                  <div className="flex flex-wrap gap-2 pt-1">
-                    {m.variante === "prueba_vencida" || m.variante === "vencida" ? (
-                      <button
-                        type="button"
-                        onClick={() => setPagoAbierto(true)}
-                        className="inline-flex flex-1 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700"
-                      >
-                        <RefreshCw size={16} /> {m.variante === "vencida" ? "Renovar membresía" : "Activar la membresía"}
-                      </button>
-                    ) : (
-                      <a
-                        href={m.variante === "agotada" ? WHATSAPP_MAS_CONSULTAS : WHATSAPP}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700"
-                      >
-                        <MessageCircle size={16} /> {m.variante === "agotada" ? "Pedir más consultas" : "Escribir por WhatsApp"}
-                      </a>
-                    )}
-                    {m.variante === "desactivada" ? null : m.variante === "vencida" ? (
-                      <a
-                        href={WHATSAPP}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-white/20 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/10"
-                      >
-                        <MessageCircle size={16} /> Escribir por WhatsApp
-                      </a>
-                    ) : (
-                      <a
-                        href="/soluciones/membresia#planes"
-                        className="inline-flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-white/20 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/10"
-                      >
-                        Conocer la Membresía <ArrowRight size={16} />
-                      </a>
-                    )}
-                  </div>
+                  <AccionesLimite
+                    variante={m.variante}
+                    estado={solicitudes[m.id]}
+                    pendiente={miembro?.solicitud ?? null}
+                    conSesion={conSesion}
+                    onSolicitar={(tipo) => solicitar(m.id, tipo)}
+                  />
                 </div>
               </div>
             </div>
@@ -1114,7 +1232,6 @@ export const ChatConsulta = () => {
       </div>
 
       <ModalRegistro isOpen={registroAbierto} onClose={cerrarRegistro} onYaTengoCuenta={elegirRuc} />
-      <ModalMembresia isOpen={pagoAbierto} onClose={() => setPagoAbierto(false)} />
     </div>
   );
 };

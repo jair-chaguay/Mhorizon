@@ -44,6 +44,7 @@ class MembresiaRegistroController extends Controller
             'empresa'           => $m->empresa,
             'nombre'            => explode(' ', trim($m->nombre))[0],
             'correo_registrado' => Consultante::ocultarCorreo($m->correo),
+            'solicitud'         => $m->solicitudPendiente(),
         ];
     }
 
@@ -91,7 +92,7 @@ class MembresiaRegistroController extends Controller
                 }
                 if (Membresia::where('correo', $correo)->exists()) {
                     return ['error' => 409, 'codigo' => 'CORREO_REGISTRADO',
-                        'message' => 'Este correo ya está registrado con otro RUC. Use otro correo o escríbanos por WhatsApp.'];
+                        'message' => 'Este correo ya está registrado con otro RUC. Use otro correo o escríbanos y lo resolvemos.'];
                 }
                 if ($telefono !== '' && ($otra = Membresia::where('telefono_normalizado', $telefono)->first())) {
                     return ['error' => 409, 'codigo' => 'CELULAR_REGISTRADO',
@@ -101,7 +102,7 @@ class MembresiaRegistroController extends Controller
                 [$cuenta, $usuario] = CuentaMiembro::asegurar($data['nombre'], $correo, $data['perfil'], $data['password']);
                 if ($cuenta === 'conflicto') {
                     return ['error' => 409, 'codigo' => 'CORREO_EN_USO',
-                        'message' => 'Este correo ya pertenece a un usuario de MHORIZON. Use otro correo o escríbanos por WhatsApp.'];
+                        'message' => 'Este correo ya pertenece a un usuario de MHORIZON. Use otro correo o escríbanos y lo resolvemos.'];
                 }
 
                 $ahora = now();
@@ -145,12 +146,40 @@ class MembresiaRegistroController extends Controller
             Log::error('No se pudieron enviar los correos del registro de membresía', ['membresia' => $m->id, 'error' => $e->getMessage()]);
         }
 
+        // Cuenta nueva: queda con la sesión iniciada (el sitio la reconoce y no vuelve a pedirle el RUC).
+        // Si el correo ya tenía usuario no se abre sesión: entra con su contraseña de siempre.
+        $sesion = null;
+        if ($resultado['cuenta'] === 'creada' && $m->usuario) {
+            $usuario = $m->usuario;
+            $usuario->forceFill(['ultimo_acceso' => now()])->save();
+            $sesion = ['token' => $usuario->createToken('MHorizonApp')->plainTextToken, 'usuario' => $usuario->fresh()];
+        }
+
         return response()->json([
             'success' => true,
             'cuenta'  => $resultado['cuenta'],
             'ruc'     => $m->ruc,
             'correo'  => $m->correo,
+            'sesion'  => $sesion,
         ] + self::estadoPublico($m), 201);
+    }
+
+    // ---------------------------------------------------------------- Activar, renovar o más consultas (desde el chat)
+
+    public function solicitar(Request $request)
+    {
+        $request->merge(['ruc' => Membresia::limpiarRuc($request->input('ruc'))]);
+        $data = $request->validate([
+            'ruc'  => 'required|string|size:13',
+            'tipo' => ['required', Rule::in(Membresia::SOLICITUDES)],
+        ]);
+
+        $m = Membresia::where('ruc', $data['ruc'])->first();
+        if (!$m) {
+            return response()->json(['message' => 'Este RUC no tiene una membresía registrada.', 'codigo' => 'RUC_NO_REGISTRADO'], 404);
+        }
+
+        return MiembroMembresiaController::registrarSolicitud($m, $data['tipo'], 'el chat de consultoría');
     }
 
     // ---------------------------------------------------------------- "Ingresar mi RUC"

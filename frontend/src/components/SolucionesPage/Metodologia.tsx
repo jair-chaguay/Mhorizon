@@ -71,7 +71,7 @@ export const Metodologia = () => {
 
   return (
     <section ref={sectionRef} className="bg-blue-200 pt-20 pb-24 border-b border-b-gray-100/10 relative overflow-hidden">
-      <div className="absolute inset-0 opacity-5 bg-[radial-gradient(circle_at_center,var(--tw-gradient-stops))] from-white via-transparent to-transparent"></div>
+      <div aria-hidden className="absolute inset-0 fondo-puntos pointer-events-none"></div>
 
       <div className="max-w-7xl mx-auto flex flex-col lg:flex-row gap-12 md:gap-16 px-5 sm:px-8 md:px-12 items-center relative z-10">
         <div className="w-full lg:w-[45%] relative reveal-element">

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Nav } from "./Nav";
+import { IndicadorSesion } from "./IndicadorSesion";
 
 export const Header = () => {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -37,6 +38,9 @@ export const Header = () => {
           <Nav />
         </div>
       </div>
+
+      {/* Sesión iniciada: pestaña colgada bajo el menú, en la esquina derecha */}
+      {!menuOpen && <IndicadorSesion />}
 
       {menuOpen && (
         <div className="absolute top-11 left-0 w-full bg-blue-200 md:hidden shadow-xl">

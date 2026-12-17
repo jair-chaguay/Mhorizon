@@ -1,3 +1,4 @@
+import { Mail, Phone } from "lucide-react"
 import { ScrollReveal } from "../ScrollReveal"
 
 const preguntas: { q: string; a: string }[] = [
@@ -64,14 +65,29 @@ export const PreguntasFre = () => {
                     ))}
                 </div>
 
-                <div className="mt-12 text-center reveal-element delay-200">
-                    <p className="text-gray-600 font-light text-[1.15rem] texto-desc">¿Tiene otra pregunta?</p>
+                {/* Contacto directo, presentado como en el resto del sitio (sin botón de WhatsApp) */}
+                <div className="mt-14 flex flex-col gap-6 rounded-2xl border border-gray-200 bg-gray-50 p-6 sm:p-8 md:flex-row md:items-center md:justify-between reveal-element delay-200">
+                    <div>
+                        <p className="text-[#151E28] font-bold text-[1.25rem]">¿Tiene otra pregunta?</p>
+                        <p className="mt-1 text-gray-600 font-light text-[1.05rem] texto-desc">Un asesor le responde y le ayuda a decidir si la membresía es para su empresa.</p>
+                        <ul className="mt-4 flex flex-col gap-x-7 gap-y-2 text-[0.98rem] sm:flex-row">
+                            <li>
+                                <a href="mailto:consultores@mhorizon.com.ec" className="inline-flex items-center gap-2 text-[#151E28] font-medium hover:text-orange-500 transition-colors">
+                                    <Mail size={17} className="text-orange-500" aria-hidden /> consultores@mhorizon.com.ec
+                                </a>
+                            </li>
+                            <li>
+                                <a href="https://wa.me/593983643310?text=Hola%2C%20tengo%20una%20consulta%20sobre%20la%20membres%C3%ADa%20tributaria" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-[#151E28] font-medium hover:text-orange-500 transition-colors">
+                                    <Phone size={17} className="text-orange-500" aria-hidden /> +593 98 364 3310
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
                     <a
-                        href="https://wa.me/593983643310?text=Hola%2C%20tengo%20una%20consulta%20sobre%20la%20membres%C3%ADa%20tributaria"
-                        target="_blank" rel="noopener noreferrer"
-                        className="mt-4 inline-flex items-center gap-2 bg-transparent text-[#151E28] border border-[#151E28]/30 font-bold tracking-wider uppercase px-8 py-4 rounded-sm hover:bg-[#151E28] hover:text-white transition-all duration-300 font-jakarta"
+                        href="#contacto"
+                        className="shrink-0 inline-block text-center bg-[#151E28] text-white font-bold tracking-wider uppercase px-8 py-4 rounded-sm hover:bg-orange-500 transition-colors duration-300 font-jakarta focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500"
                     >
-                        Escríbanos por WhatsApp
+                        Hablar con un asesor
                     </a>
                 </div>
             </div>

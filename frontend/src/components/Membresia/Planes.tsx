@@ -14,20 +14,6 @@ const incluye = [
     'Atención remota en todo el Ecuador',
 ]
 
-type Volumen = 'hasta4' | 'entre5y10' | 'mas10'
-
-const opcionesVolumen: { id: Volumen; label: string }[] = [
-    { id: 'hasta4', label: 'Hasta 4' },
-    { id: 'entre5y10', label: 'Entre 5 y 10' },
-    { id: 'mas10', label: 'Más de 10' },
-]
-
-const respuestaVolumen: Record<Volumen, string> = {
-    hasta4: 'La membresía cubre hasta 10 consultas al mes, así que tiene margen para los meses de más movimiento.',
-    entre5y10: 'La membresía cubre hasta 10 consultas al mes. Está pensada justamente para empresas como la suya.',
-    mas10: 'Si su empresa necesita más de 10 consultas al mes, conversemos y le proponemos la mejor forma de atenderla.',
-}
-
 const Check = () => (
     <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M5 13l4 4L19 7" />
@@ -36,59 +22,21 @@ const Check = () => (
 
 export const Planes = () => {
     const [isModalOpen, setIsModalOpen] = useState(false)
-    const [volumen, setVolumen] = useState<Volumen | null>(null)
 
     return (
         <>
             <ScrollReveal as={"section"} id="planes" className="bg-[#151E28] py-24 px-5 sm:px-8 md:px-12 overflow-hidden border-b border-white/5 relative scroll-mt-20">
-                <div className="absolute -left-32 top-20 w-96 h-96 bg-orange-500/10 rounded-full blur-[120px] pointer-events-none"></div>
-                <div className="absolute -right-32 bottom-20 w-96 h-96 bg-orange-500/5 rounded-full blur-[120px] pointer-events-none"></div>
+                <div aria-hidden className="absolute inset-0 fondo-puntos"></div>
+                <div aria-hidden className="destello"></div>
 
                 <div className="max-w-350 mx-auto relative z-10">
-                    <div className="text-center mb-12 reveal-element">
+                    <div className="text-center mb-14 reveal-element">
                         <span className="text-orange-500 font-bold tracking-[0.2em] text-[0.85rem] uppercase mb-2 block font-jakarta">
                             Membresía MHORIZON
                         </span>
                         <h2 className="text-white font-extrabold text-[2rem] sm:text-[2.5rem] tracking-tight leading-tight">
                             RESPALDO TRIBUTARIO CON UNA CUOTA FIJA AL MES
                         </h2>
-                    </div>
-
-                    {/* Pregunta en una sola línea desde tablet; en móvil los botones bajan */}
-                    <div className="reveal-element delay-100 max-w-4xl mx-auto mb-14">
-                        <div className="bg-white/5 border border-white/10 rounded-2xl p-5 sm:p-6 flex flex-col md:flex-row md:items-center gap-4 md:gap-6">
-                            <p className="text-white font-bold text-[0.95rem] text-center md:text-left md:whitespace-nowrap md:flex-1 font-jakarta">
-                                ¿Cuántas consultas tributarias o contables necesita al mes?
-                            </p>
-                            <div className="flex gap-2 w-full md:w-auto shrink-0" role="radiogroup" aria-label="Consultas al mes">
-                                {opcionesVolumen.map((op) => (
-                                    <button
-                                        key={op.id}
-                                        type="button"
-                                        role="radio"
-                                        aria-checked={volumen === op.id}
-                                        onClick={() => setVolumen(op.id)}
-                                        className={`cursor-pointer flex-1 md:flex-none px-4 py-2.5 rounded-sm text-[0.85rem] font-bold tracking-wide whitespace-nowrap transition-all duration-300 font-jakarta focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 ${volumen === op.id
-                                            ? 'bg-orange-500 text-white shadow-lg'
-                                            : 'bg-transparent text-gray-300 border border-white/20 hover:border-white/50'}`}
-                                    >
-                                        {op.label}
-                                    </button>
-                                ))}
-                            </div>
-                        </div>
-                        <div aria-live="polite" className="min-h-0">
-                            {volumen && (
-                                <p className="mt-4 text-center text-gray-300 font-light text-[1.05rem] texto-desc px-2">
-                                    {respuestaVolumen[volumen]}
-                                    {volumen === 'mas10' && (
-                                        <button type="button" onClick={() => setIsModalOpen(true)} className="cursor-pointer ml-1 text-orange-400 font-bold underline underline-offset-4 hover:text-orange-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500">
-                                            Hablar con un especialista
-                                        </button>
-                                    )}
-                                </p>
-                            )}
-                        </div>
                     </div>
 
                     {/* Oferta única */}

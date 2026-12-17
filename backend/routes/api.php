@@ -35,6 +35,7 @@ use App\Http\Controllers\Api\PagoMembresiaController;
 use App\Http\Controllers\Api\MembresiaRegistroController;
 use App\Http\Controllers\Api\MembresiaAdminController;
 use App\Http\Controllers\Api\MiembroMembresiaController;
+use App\Http\Controllers\Api\SesionController;
 
 
 Route::get('/track/open', [TrackingController::class, 'trackOpen']);
@@ -130,6 +131,8 @@ Route::middleware('auth:sanctum')->group(function () {
     // Sus consultas de consultoría y, si tiene membresía, su estado
     Route::middleware('rol:2,4')->group(function () {
         Route::get('/mi-membresia', [MiembroMembresiaController::class, 'index']);
+        // Activar, renovar o pedir más consultas: el equipo envía la factura y activa con el pago confirmado
+        Route::post('/mi-membresia/solicitud', [MiembroMembresiaController::class, 'solicitar'])->middleware('throttle:6,1,membresia-solicitud');
         Route::get('/mis-consultas', [ConsultaTributariaClienteController::class, 'index']);
         Route::get('/mis-consultas/{id}/documento', [ConsultaTributariaClienteController::class, 'documento']);
         Route::get('/mis-consultas/{id}/archivo/{indice}', [ConsultaTributariaClienteController::class, 'archivo']);
@@ -244,6 +247,9 @@ Route::post('/membresia/solicitar', [MembresiaController::class, 'solicitar']);
 Route::post('/membresia/registro', [MembresiaRegistroController::class, 'registrar'])->middleware('throttle:10,1,membresia-registro');
 Route::post('/membresia/ruc', [MembresiaRegistroController::class, 'verificar'])->middleware('throttle:20,1,membresia-ruc');
 Route::post('/membresia/consulta', [MembresiaRegistroController::class, 'consultar'])->middleware('throttle:10,1,membresia-consulta');
+Route::post('/membresia/solicitud', [MembresiaRegistroController::class, 'solicitar'])->middleware('throttle:5,1,membresia-solicitud-chat');
+// Quién tiene la sesión iniciada (todos los roles): indicador del sitio público y chat sin pedir el RUC
+Route::get('/sesion', [SesionController::class, 'show'])->middleware('auth:sanctum');
 Route::middleware('throttle:10,1')->group(function () {
     Route::post('/membresia/pago/iniciar', [PagoMembresiaController::class, 'iniciar']);
     Route::post('/membresia/pago/confirmar', [PagoMembresiaController::class, 'confirmar']);

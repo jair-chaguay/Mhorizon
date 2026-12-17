@@ -41,6 +41,8 @@ interface Membresia {
   tiene_usuario: boolean;
   // Con qué entra al Portal Cliente: cliente con servicios (rol 2), miembro (rol 4) o sin usuario
   acceso?: 'cliente' | 'miembro' | null;
+  // El cliente pidió activar, renovar o más consultas (pago manual): hay que enviarle la factura
+  solicitud?: { tipo: 'activacion' | 'renovacion' | 'consultas'; fecha: string | null } | null;
   notas: string | null;
   creada: string;
 }
@@ -656,7 +658,18 @@ const DIAS_SEGUIMIENTO = 15; // días después de vencer en que todavía vale la
 const enDias = (n: number) => (n <= 0 ? 'hoy' : n === 1 ? 'mañana' : `en ${n} días`);
 const haceDias = (n: number) => (n <= 0 ? 'hoy' : n === 1 ? 'ayer' : `hace ${n} días`);
 
+const SOLICITO: Record<NonNullable<Membresia['solicitud']>['tipo'], string> = {
+  activacion: 'Pidió activar la membresía',
+  renovacion: 'Pidió renovar la membresía',
+  consultas: 'Pidió más consultas',
+};
+
 const atencion = (m: Membresia, ahora: number): Atencion | null => {
+  // Lo primero: lo que el cliente pidió. Se le envía la factura y, con el pago confirmado, se activa
+  if (m.solicitud && m.estado !== 'desactivada') {
+    const cuando = m.solicitud.fecha ? ` · ${haceDias(Math.floor((ahora - new Date(m.solicitud.fecha).getTime()) / DIA))}` : '';
+    return { motivo: SOLICITO[m.solicitud.tipo] + cuando, accion: m.solicitud.tipo === 'consultas' ? 'consultas' : 'activar' };
+  }
   if (m.estado === 'por_renovar') return { motivo: 'Pendiente de pago', accion: 'activar' };
   if (puedeConsultar(m) && m.usadas >= m.limite) return { motivo: `Usó sus ${m.limite} consultas`, accion: 'consultas' };
   if (m.estado === 'prueba' && m.dias_periodo <= DIAS_AVISO) return { motivo: `Su prueba termina ${enDias(m.dias_periodo)}`, accion: 'contactar' };
@@ -670,6 +683,13 @@ const atencion = (m: Membresia, ahora: number): Atencion | null => {
 
 // La situación en una frase, para no leer cuatro fechas
 const situacion = (m: Membresia) => {
+  const pedido = m.solicitud && m.estado !== 'desactivada'
+    ? ` ${SOLICITO[m.solicitud.tipo]}${m.solicitud.fecha ? ` el ${fecha(m.solicitud.fecha)}` : ''}: envíele la factura y, con el pago confirmado, ${m.solicitud.tipo === 'consultas' ? 'agregue las consultas' : 'active los días'}.`
+    : '';
+  return situacionBase(m) + pedido;
+};
+
+const situacionBase = (m: Membresia) => {
   switch (m.estado) {
     case 'prueba': return `Prueba gratis hasta el ${fecha(m.periodo_vence)}.`;
     case 'activa': return `Activa hasta el ${fecha(m.periodo_vence)}.`;

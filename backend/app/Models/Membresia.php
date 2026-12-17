@@ -26,8 +26,11 @@ class Membresia extends Model
     protected $fillable = [
         'usuario_id', 'ruc', 'nombre', 'empresa', 'correo', 'telefono', 'telefono_normalizado', 'ciudad', 'perfil',
         'origen', 'activa', 'limite_consultas', 'consultas_extra', 'periodo_inicia_at', 'periodo_vence_at', 'gracia_hasta_at',
-        'ultimo_pago_at', 'notas',
+        'ultimo_pago_at', 'notas', 'solicitud_tipo', 'solicitud_at',
     ];
+
+    // Lo que el cliente puede pedir desde el Portal Cliente o el chat (el pago es manual por ahora)
+    public const SOLICITUDES = ['activacion', 'renovacion', 'consultas'];
 
     protected $casts = [
         'activa'            => 'boolean',
@@ -35,6 +38,7 @@ class Membresia extends Model
         'periodo_vence_at'  => 'datetime',
         'gracia_hasta_at'   => 'datetime',
         'ultimo_pago_at'    => 'datetime',
+        'solicitud_at'      => 'datetime',
     ];
 
     public function eventos()
@@ -130,6 +134,8 @@ class Membresia extends Model
             'periodo_vence_at'  => $vence,
             'gracia_hasta_at'   => $vence->copy()->addDays(self::DIAS_PLAZO_PAGO),
             'ultimo_pago_at'    => $ahora,
+            'solicitud_tipo'    => null,
+            'solicitud_at'      => null,
         ])->save();
 
         $detalle = 'Pago registrado: ' . $dias . ($dias === 1 ? ' día' : ' días') . ' y ' . $this->limite_consultas . ' consultas';
@@ -140,7 +146,11 @@ class Membresia extends Model
     public function agregarConsultas(int $cantidad, ?int $porUsuarioId = null, ?string $motivo = null): void
     {
         $cantidad = max(1, min(self::EXTRA_MAXIMO, $cantidad));
-        $this->forceFill(['consultas_extra' => (int) $this->consultas_extra + $cantidad])->save();
+        $this->forceFill([
+            'consultas_extra' => (int) $this->consultas_extra + $cantidad,
+            'solicitud_tipo'  => $this->solicitud_tipo === 'consultas' ? null : $this->solicitud_tipo,
+            'solicitud_at'    => $this->solicitud_tipo === 'consultas' ? null : $this->solicitud_at,
+        ])->save();
 
         $detalle = '+' . $cantidad . ($cantidad === 1 ? ' consulta' : ' consultas') . ' en este período';
         $this->registrar('consultas', $motivo ? $detalle . ' · ' . $motivo : $detalle, $porUsuarioId);
@@ -155,8 +165,32 @@ class Membresia extends Model
 
     public function desactivar(?int $porUsuarioId = null, ?string $motivo = null): void
     {
-        $this->forceFill(['activa' => false])->save();
+        $this->forceFill(['activa' => false, 'solicitud_tipo' => null, 'solicitud_at' => null])->save();
         $this->registrar('desactivacion', $motivo ?: 'Desactivada por el equipo', $porUsuarioId);
+    }
+
+    // El cliente pide activar, renovar o más consultas. Devuelve false si ya lo había pedido hace menos de 3 días
+    // (así no se repite el correo al equipo cada vez que vuelve a tocar el botón).
+    public function solicitar(string $tipo): bool
+    {
+        if ($this->solicitud_tipo === $tipo && $this->solicitud_at && $this->solicitud_at->greaterThan(now()->subDays(3))) {
+            return false;
+        }
+        $this->forceFill(['solicitud_tipo' => $tipo, 'solicitud_at' => now()])->save();
+        $this->registrar('solicitud', match ($tipo) {
+            'activacion' => 'Pidió activar la membresía',
+            'renovacion' => 'Pidió renovar la membresía',
+            default      => 'Pidió más consultas para este período',
+        });
+
+        return true;
+    }
+
+    public function solicitudPendiente(): ?array
+    {
+        return $this->solicitud_tipo
+            ? ['tipo' => $this->solicitud_tipo, 'fecha' => $this->solicitud_at?->toIso8601String()]
+            : null;
     }
 
     public function registrar(string $tipo, ?string $detalle = null, ?int $porUsuarioId = null): MembresiaEvento

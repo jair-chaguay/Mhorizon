@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Mail\MembresiaRegistroMail;
+use App\Mail\MembresiaSolicitudMail;
 use App\Models\Consultante;
 use App\Models\ConsultaTributaria;
 use App\Models\Membresia;
@@ -30,6 +31,8 @@ class MembresiaTributariaTest extends TestCase
             'database/migrations/2026_12_11_100000_seguimiento_consultas.php',
             'database/migrations/2026_12_15_100000_add_usuario_a_consultas.php',
             'database/migrations/2026_12_16_100000_create_membresias_table.php',
+            'database/migrations/2026_12_17_100000_add_solicitud_a_membresias.php',
+            'database/migrations/2026_03_20_230947_create_personal_access_tokens_table.php',
         ]]);
 
         // Tabla mínima de usuarios (su migración usa SQL propio de MySQL)
@@ -574,5 +577,96 @@ class MembresiaTributariaTest extends TestCase
         foreach (['', '123', '0992345678', '0992345678000', '9992345678001', '0972345678001', '099234567800a'] as $ruc) {
             $this->assertFalse(Membresia::rucValido($ruc), $ruc);
         }
+    }
+
+    // ------------------------------------------------------------------ Sesión iniciada en el sitio
+
+    public function test_al_crear_su_usuario_queda_con_la_sesion_iniciada(): void
+    {
+        $r = $this->postJson('/api/membresia/registro', $this->registro())->assertCreated();
+        $token = $r->json('sesion.token');
+        $this->assertNotEmpty($token);
+        $this->assertSame(4, (int) $r->json('sesion.usuario.rol_id'));
+        $this->assertArrayNotHasKey('password_hash', $r->json('sesion.usuario'));
+
+        // El sitio la reconoce: empresa, portal y membresía (sin pedir el RUC)
+        $this->withToken($token)->getJson('/api/sesion')->assertOk()
+            ->assertJsonPath('tipo', 'miembro')->assertJsonPath('empresa', 'Comercial Andina S.A.')
+            ->assertJsonPath('portal', '/intranetClientes')->assertJsonPath('membresia.ruc', '0992345678001')
+            ->assertJsonPath('membresia.estado', 'prueba')->assertJsonPath('membresia.restantes', 10);
+    }
+
+    public function test_si_el_correo_ya_tenia_usuario_no_se_abre_sesion(): void
+    {
+        Usuario::create(['rol_id' => 4, 'nombre' => 'María', 'correo' => 'maria@andina.com', 'password_hash' => 'x', 'activo' => true]);
+        $this->postJson('/api/membresia/registro', $this->registro())->assertCreated()
+            ->assertJsonPath('cuenta', 'existente')->assertJsonPath('sesion', null);
+    }
+
+    public function test_sesion_del_equipo_y_sin_sesion(): void
+    {
+        $this->getJson('/api/sesion')->assertUnauthorized();
+
+        Sanctum::actingAs($this->personal(1));
+        $this->getJson('/api/sesion')->assertOk()
+            ->assertJsonPath('tipo', 'equipo')->assertJsonPath('empresa', 'MHORIZON')
+            ->assertJsonPath('portal', '/intranet')->assertJsonPath('usuario.nombre', 'Rosa Vera')
+            ->assertJsonPath('membresia', null);
+    }
+
+    // ------------------------------------------------------------------ Pago manual: el cliente lo solicita
+
+    public function test_renovar_desde_el_portal_avisa_al_equipo_una_sola_vez(): void
+    {
+        $m = $this->registrar();
+        Sanctum::actingAs(Usuario::find($m->usuario_id));
+
+        $this->postJson('/api/mi-membresia/solicitud', ['tipo' => 'nada'])->assertUnprocessable();
+        $this->postJson('/api/mi-membresia/solicitud', ['tipo' => 'activacion'])->assertOk()
+            ->assertJsonPath('solicitud.tipo', 'activacion')->assertJsonPath('correo', Consultante::ocultarCorreo('maria@andina.com'));
+        // Volver a tocar el botón no repite el correo
+        $this->postJson('/api/mi-membresia/solicitud', ['tipo' => 'activacion'])->assertOk();
+        Mail::assertSent(MembresiaSolicitudMail::class, 1);
+        Mail::assertSent(MembresiaSolicitudMail::class, fn ($mail) => $mail->hasTo('consultores@mhorizon.com.ec') && $mail->tipo === 'activacion');
+        $this->getJson('/api/mi-membresia')->assertOk()->assertJsonPath('membresia.solicitud.tipo', 'activacion');
+
+        // La intranet la muestra y, al registrar el pago, la solicitud queda atendida
+        Sanctum::actingAs($this->personal(3));
+        $this->getJson('/api/membresias')->assertOk()->assertJsonPath('membresias.0.solicitud.tipo', 'activacion');
+        $this->postJson("/api/membresias/{$m->id}/activar", ['modo' => 'pago', 'dias' => 30])->assertOk();
+        $this->assertNull($m->fresh()->solicitud_tipo);
+        $this->assertSame('solicitud', $m->eventos()->where('tipo', 'solicitud')->first()->tipo);
+    }
+
+    public function test_desde_el_chat_se_pide_con_el_ruc(): void
+    {
+        $m = $this->registrar();
+        $this->postJson('/api/membresia/solicitud', ['ruc' => '1790012345001', 'tipo' => 'renovacion'])->assertNotFound();
+        $this->postJson('/api/membresia/solicitud', ['ruc' => '0992345678001', 'tipo' => 'consultas'])->assertOk()
+            ->assertJsonPath('solicitud.tipo', 'consultas');
+        Mail::assertSent(MembresiaSolicitudMail::class, fn ($mail) => $mail->desde === 'el chat de consultoría');
+        $this->postJson('/api/membresia/ruc', ['ruc' => '0992345678001'])->assertJsonPath('solicitud.tipo', 'consultas');
+
+        // Con las consultas agregadas, se atiende
+        $m = $m->fresh();
+        $m->agregarConsultas(5);
+        $this->assertNull($m->fresh()->solicitud_tipo);
+
+        // Una membresía desactivada no se pide por aquí
+        $m->desactivar();
+        $this->postJson('/api/membresia/solicitud', ['ruc' => '0992345678001', 'tipo' => 'renovacion'])->assertStatus(409);
+    }
+
+    public function test_con_la_membresia_vencida_sigue_entrando_al_portal(): void
+    {
+        $m = $this->registrar();
+        $this->postJson('/api/membresia/consulta', $this->consulta())->assertCreated();
+        $this->travel(45)->days();
+
+        Sanctum::actingAs(Usuario::find($m->usuario_id));
+        $this->getJson('/api/mi-membresia')->assertOk()->assertJsonPath('membresia.estado', 'vencida')
+            ->assertJsonPath('membresia.puede_consultar', false);
+        $this->assertCount(1, $this->getJson('/api/mis-consultas')->assertOk()->json());
+        $this->getJson('/api/sesion')->assertOk()->assertJsonPath('membresia.estado', 'vencida');
     }
 }

@@ -24,7 +24,7 @@ const calculadora: CalculadoraItem[] = [
 export const Calculadora = () => {
   return (
     <section id="calculadora" className="bg-blue-200 py-24 relative overflow-hidden">
-      <div className="absolute inset-0 opacity-5 bg-[radial-gradient(circle_at_center,var(--tw-gradient-stops))] from-white via-transparent to-transparent"></div>
+      <div aria-hidden className="absolute inset-0 fondo-puntos pointer-events-none"></div>
 
       <ScrollReveal className="max-w-350 mx-auto flex flex-col lg:flex-row items-center justify-between gap-12 lg:gap-20 px-5 sm:px-8 md:px-12 relative z-10">
 

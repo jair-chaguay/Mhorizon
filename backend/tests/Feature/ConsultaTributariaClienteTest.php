@@ -25,6 +25,7 @@ class ConsultaTributariaClienteTest extends TestCase
             'database/migrations/2026_12_11_100000_seguimiento_consultas.php',
             'database/migrations/2026_12_15_100000_add_usuario_a_consultas.php',
             'database/migrations/2026_12_16_100000_create_membresias_table.php',
+            'database/migrations/2026_12_17_100000_add_solicitud_a_membresias.php',
         ]]);
 
         // Tablas mínimas de usuarios y clientes (sus migraciones usan SQL propio de MySQL)

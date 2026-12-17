@@ -15,11 +15,11 @@ export const Invitacion = () => {
             <div className="max-w-350 mx-auto">
                 <div className="bg-[#151E28] border border-white/10 rounded-3xl shadow-2xl p-5 sm:p-10 lg:p-16 flex flex-col xl:flex-row gap-10 items-center reveal-element relative overflow-hidden">
                     
-                    <div className="absolute -right-20 -top-20 w-96 h-96 bg-orange-500/10 rounded-full blur-[100px] pointer-events-none"></div>
+                    <div aria-hidden className="absolute inset-0 fondo-puntos pointer-events-none"></div>
 
                     <div className="w-full xl:w-1/2 text-white relative z-10 text-center xl:text-left">
                         <span className="text-orange-500 font-bold tracking-[0.2em] text-[0.85rem] uppercase mb-4 block font-jakarta">Hablemos</span>
-                        <h2 className="font-extrabold text-[2.5rem] sm:text-[3rem] md:text-[3.5rem] leading-[1.05] mb-6 tracking-tight">
+                        <h2 className="font-extrabold text-[2rem] sm:text-[3rem] md:text-[3.5rem] leading-[1.05] mb-6 tracking-tight">
                             Su próxima decisión tributaria merece una segunda opinión.
                         </h2>
                         <p className="text-gray-300 text-[1.2rem] font-light mb-10 max-w-lg mx-auto xl:mx-0 texto-desc">
@@ -59,7 +59,7 @@ export const Invitacion = () => {
                                     <input type="email" name="correo" required className="w-full bg-gray-50 border border-gray-200 rounded-lg p-2.5 sm:p-3 text-sm focus:border-orange-500 focus:ring-1 focus:ring-orange-500 outline-none transition-all text-[#151E28]"/>
                                 </div>
                                 <div className="flex flex-col gap-1.5 sm:gap-2">
-                                    <label className="text-[#151E28] font-semibold text-xs sm:text-sm">WhatsApp / teléfono</label>
+                                    <label className="text-[#151E28] font-semibold text-xs sm:text-sm">Celular</label>
                                     <input type="tel" name="telefono" required className="w-full bg-gray-50 border border-gray-200 rounded-lg p-2.5 sm:p-3 text-sm focus:border-orange-500 focus:ring-1 focus:ring-orange-500 outline-none transition-all text-[#151E28]"/>
                                 </div>
                             </div>
@@ -96,6 +96,7 @@ export const Invitacion = () => {
 
                             <button 
                                 type="submit" 
+                                value="contacto"
                                 disabled={isLoading || isSuccess}
                                 className={`w-full mt-1 text-white font-bold tracking-wider uppercase py-3.5 sm:py-4 rounded-md transition-all duration-300 text-xs sm:text-sm font-jakarta
                                     ${isLoading || isSuccess 

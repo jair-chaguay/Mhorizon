@@ -15,7 +15,6 @@ const PASOS = [
 // Ilustración del servicio: una conversación que se arma al aparecer la sección
 const ChatMuestra = () => (
     <div className="mh-demo reveal-element delay-200 relative">
-        <div aria-hidden className="absolute -inset-6 rounded-[2rem] bg-orange-500/10 blur-2xl" />
         <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-white shadow-2xl shadow-black/30">
             <div className="flex items-center gap-3 border-b border-slate-200 px-4 py-3">
                 <span className="relative flex h-9 w-9 items-center justify-center rounded-xl bg-blue-200">
@@ -77,8 +76,8 @@ const ChatMuestra = () => (
 
 export const ConsultoriaHome = () => (
     <ScrollReveal as="section" aria-labelledby="titulo-consultoria" className="relative overflow-hidden bg-blue-200 px-5 py-20 sm:px-8 sm:py-24 md:px-12">
-        <div aria-hidden className="absolute inset-0 opacity-[0.06] [background-image:radial-gradient(#fff_1px,transparent_1px)] [background-size:22px_22px]" />
-        <div aria-hidden className="absolute -left-32 -top-32 h-80 w-80 rounded-full bg-orange-500/15 blur-[120px]" />
+        <div aria-hidden className="absolute inset-0 fondo-puntos" />
+        <div aria-hidden className="destello" />
 
         <div className="relative mx-auto grid max-w-350 items-center gap-12 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-16">
             <div className="reveal-element">

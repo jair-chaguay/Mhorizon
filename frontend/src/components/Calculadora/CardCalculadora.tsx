@@ -17,7 +17,6 @@ export const CardCalculadora = ({resultados}: any) => {
         <>
             <div className="flex flex-col gap-6">
                 <div className="bg-blue-200 rounded-2xl p-8 text-white relative overflow-hidden shadow-2xl reveal-element delay-100 border border-white/5">
-                    <div className="absolute -right-16 -top-16 w-48 h-48 bg-orange-500/20 rounded-full blur-[60px] pointer-events-none"></div>
 
                     <div className="relative z-10">
                         <div className="flex items-center gap-3 mb-6">

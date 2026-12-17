@@ -1,5 +1,6 @@
 import { Link, useLocation } from "react-router-dom";
 import { useState } from "react";
+import { useSesion } from "../../sesion";
 
 interface NavProps {
   mobile?: boolean; 
@@ -9,6 +10,8 @@ export const Nav = ({ mobile = false }: NavProps) => {
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
 
   const location = useLocation();
+  // Con la sesión iniciada, "Portal Cliente" lleva directo a su portal (o a la intranet, si es del equipo)
+  const sesion = useSesion();
 
   const toggleDropdown = (menu: string) => {
     if (openDropdown === menu) {
@@ -150,7 +153,7 @@ export const Nav = ({ mobile = false }: NavProps) => {
 
 
           <li className={`hover:bg-white hover:text-orange-500 transition-all duration-300 bg-orange-500 rounded-sm px-4 py-3 w-full md:w-auto text-center md:text-left whitespace-nowrap ${mobile ? 'mt-2' : ''}`}>
-            <Link to="/loginPage" className="block w-full">PORTAL CLIENTE</Link>
+            <Link to={sesion ? sesion.portal : "/loginPage"} className="block w-full">{sesion?.tipo === "equipo" ? "INTRANET" : "PORTAL CLIENTE"}</Link>
           </li>
         </ul>
       </nav>

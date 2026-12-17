@@ -1,6 +1,5 @@
 import { useFormMembresia } from './useFormMembresia'; 
 import { useId } from 'react';
-import { PasoPago } from './PasoPago';
 import { ListaDesplegable } from '../ListaDesplegable';
 import { CIUDADES_SOLICITUD, PERFILES_SOLICITUD } from './membresiaApi';
 
@@ -19,7 +18,7 @@ interface ModalMembresiaProps {
 export const PLAN_MEMBRESIA = 'Membresía MHORIZON · Precio de lanzamiento USD 110 + IVA';
 
 export const ModalMembresia = ({ isOpen, onClose }: ModalMembresiaProps) => {
-    const { isLoading, isSuccess, errorMessage, pago, handleSubmit, resetForm, volverAlFormulario } = useFormMembresia();
+    const { isLoading, isSuccess, errorMessage, handleSubmit, resetForm } = useFormMembresia();
     const idForm = useId();
 
     if (!isOpen) return null;
@@ -47,13 +46,12 @@ export const ModalMembresia = ({ isOpen, onClose }: ModalMembresiaProps) => {
                 </button>
 
                 <div className="overflow-y-auto w-full flex-1 custom-scrollbar">
-                    {pago && <PasoPago pago={pago} onVolver={volverAlFormulario} />}
-                    <form onSubmit={handleSubmit} className={pago ? 'hidden' : 'p-7 sm:p-10 lg:p-12 flex flex-col gap-6 relative'}>
+                    <form onSubmit={handleSubmit} className="p-7 sm:p-10 lg:p-12 flex flex-col gap-6 relative">
                         
                         <div className="mb-4 border-b border-gray-100 pb-6 pr-10">
                             <p className="text-orange-500 font-bold text-[0.8rem] uppercase tracking-widest mb-2 font-jakarta">SOLICITUD DE RESPALDO</p>
                             <h2 className="text-[#151E28] text-3xl sm:text-4xl font-extrabold tracking-tighter leading-tight">Solicitar membresía</h2>
-                            <p className="text-gray-500 mt-2.5 text-[1.05rem] font-light max-w-xl texto-desc">Complete sus datos y active su membresía en línea con pago seguro mediante PayPhone. Si lo prefiere, un asesor puede contactarle antes de pagar.</p>
+                            <p className="text-gray-500 mt-2.5 text-[1.05rem] font-light max-w-xl texto-desc">Complete sus datos y un asesor le contactará para enviarle la factura y activar su membresía.</p>
                         </div>
 
                         {/* INPUTS (Simplificados aquí por espacio, deja los mismos que ya tenías) */}
@@ -74,7 +72,7 @@ export const ModalMembresia = ({ isOpen, onClose }: ModalMembresiaProps) => {
                                 <input type="email" name="correo" required placeholder="nombre@empresa.com" className="w-full bg-gray-50/50 border border-gray-200/80 rounded-xl p-3.5 text-[0.9rem] focus:border-orange-500/80 focus:ring-2 focus:ring-orange-500/20 outline-none transition-all text-[#151E28] placeholder:text-gray-400"/>
                             </div>
                             <div className="flex flex-col gap-2">
-                                <label className="text-[#151E28] font-semibold text-sm">WhatsApp / teléfono</label>
+                                <label className="text-[#151E28] font-semibold text-sm">Celular</label>
                                 <input type="tel" name="telefono" required placeholder="+593 99 123 4567" className="w-full bg-gray-50/50 border border-gray-200/80 rounded-xl p-3.5 text-[0.9rem] focus:border-orange-500/80 focus:ring-2 focus:ring-orange-500/20 outline-none transition-all text-[#151E28] placeholder:text-gray-400"/>
                             </div>
                         </div>
@@ -101,7 +99,7 @@ export const ModalMembresia = ({ isOpen, onClose }: ModalMembresiaProps) => {
 
                         {isSuccess && (
                             <div className="bg-green-50 text-green-700 border border-green-200 p-4 rounded-xl text-sm font-medium text-center animate-fade-in">
-                                ✓ Gracias. Su solicitud fue registrada. Un asesor se pondrá en contacto a la brevedad.
+                                ✓ Gracias. Recibimos su solicitud: un asesor le contactará para enviarle la factura y activar su membresía.
                             </div>
                         )}
 
@@ -109,25 +107,15 @@ export const ModalMembresia = ({ isOpen, onClose }: ModalMembresiaProps) => {
                         <div className="mt-2 border-t border-gray-100 pt-5 flex flex-col gap-3">
                             <button
                                 type="submit"
-                                value="pagar"
+                                value="contacto"
                                 disabled={isLoading || isSuccess}
-                                className={`w-full text-white font-bold tracking-wider uppercase py-4.5 rounded-xl transition-all duration-300 text-[0.95rem] font-jakarta group flex items-center justify-center
+                                className={`w-full text-white font-bold tracking-wider uppercase py-4.5 rounded-xl transition-all duration-300 text-[0.95rem] font-jakarta flex items-center justify-center
                                     ${isLoading || isSuccess
                                         ? 'bg-gray-400 cursor-not-allowed'
                                         : 'bg-orange-500 hover:bg-orange-600 shadow-lg hover:shadow-orange-500/20 cursor-pointer'
                                     }`}
                             >
-                                {isLoading ? 'PROCESANDO...' : (
-                                    <>CONTINUAR AL PAGO <span className="inline-block transition-transform group-hover:translate-x-1 ml-1.5">→</span></>
-                                )}
-                            </button>
-                            <button
-                                type="submit"
-                                value="contacto"
-                                disabled={isLoading || isSuccess}
-                                className="cursor-pointer text-sm text-gray-500 hover:text-orange-500 underline disabled:opacity-50 disabled:cursor-not-allowed"
-                            >
-                                {isSuccess ? 'Solicitud enviada ✓' : 'Prefiero que un asesor me contacte antes de pagar'}
+                                {isLoading ? 'ENVIANDO...' : isSuccess ? 'SOLICITUD ENVIADA ✓' : 'SOLICITAR MI MEMBRESÍA'}
                             </button>
                         </div>
                         

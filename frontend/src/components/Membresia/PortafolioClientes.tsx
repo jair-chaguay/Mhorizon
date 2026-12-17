@@ -34,7 +34,7 @@ const delays = ['', 'delay-100', 'delay-200', 'delay-300', 'delay-400']
 export const PortafolioClientes = () => {
     return (
         <ScrollReveal as={"section"} id="clientes" className="bg-[#151E28] py-20 sm:py-24 px-5 sm:px-8 md:px-12 overflow-hidden relative">
-            <div className="absolute -right-40 -top-40 w-[28rem] h-[28rem] bg-orange-500/10 rounded-full blur-[140px] pointer-events-none"></div>
+            <div aria-hidden className="absolute inset-0 fondo-puntos pointer-events-none"></div>
 
             <div className="max-w-350 mx-auto relative z-10">
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-16 items-end mb-12 sm:mb-14 reveal-element">
