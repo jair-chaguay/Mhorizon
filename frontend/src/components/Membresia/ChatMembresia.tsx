@@ -130,7 +130,7 @@ const pasos = [
 ]
 
 export const ChatMembresia = () => (
-    <ScrollReveal as={'section'} id="como-funciona" className="relative overflow-hidden border-b border-white/5 bg-blue-200 py-20 sm:py-24 fondo-puntos">
+    <ScrollReveal as={'section'} id="como-funciona" className="relative overflow-hidden border-b border-white/5 bg-blue-200 py-20 sm:py-24">
       <div aria-hidden className="pointer-events-none absolute inset-0 fondo-puntos" />
         <div className="relative mx-auto max-w-350 px-5 sm:px-8 md:px-12">
             <div className="reveal-element mx-auto mb-12 max-w-3xl text-center sm:mb-14">
@@ -142,11 +142,12 @@ export const ChatMembresia = () => (
             </div>
 
             {/* En celular las pantallas se deslizan de lado para no alargar la página */}
-            <ol className="reveal-element delay-100 -mx-5 flex snap-x snap-mandatory gap-5 overflow-x-auto px-5 pb-4 sm:-mx-8 sm:px-8 md:mx-0 md:grid md:grid-cols-3 md:gap-8 md:overflow-visible md:px-0 md:pb-0">
+            <ol className="reveal-element delay-100 -mx-5 flex snap-x snap-mandatory gap-5 overflow-x-auto px-5 pb-4 sm:-mx-8 sm:px-8 md:mx-0 md:grid md:grid-cols-[repeat(3,minmax(0,1fr))] md:grid-rows-[auto_auto] md:gap-x-8 md:gap-y-0 md:overflow-visible md:px-0 md:pb-0">
                 {pasos.map((p, i) => (
-                    <li key={p.titulo} className="flex w-[84%] shrink-0 snap-center flex-col sm:w-[60%] md:w-auto">
-                        {/* Mismo alto para las tres pantallas, así los pasos de abajo quedan alineados */}
-                        <div className="h-[23rem]">{p.pantalla}</div>
+                    <li key={p.titulo} className="flex w-[84%] shrink-0 snap-center flex-col sm:w-[60%] min-w-0 md:row-span-2 md:grid md:w-auto md:grid-cols-[minmax(0,1fr)] md:grid-rows-subgrid">
+                        {/* Cada pantalla crece hasta mostrar todo su contenido; con subgrid las tres miden lo mismo
+                            y los pasos de abajo quedan alineados */}
+                        <div className="min-h-[23rem]">{p.pantalla}</div>
                         <div className="mt-6 flex gap-4">
                             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-orange-500 font-jakarta text-base font-extrabold text-white">{i + 1}</span>
                             <div>

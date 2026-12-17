@@ -44,13 +44,13 @@ export const PlanificacionAnual = () => {
                 <ol className="mt-12 md:mt-16 grid gap-0 md:grid-cols-3 md:gap-8 lg:gap-12 reveal-element delay-100">
                     {hitos.map((h, i) => (
                         <li key={h.cuando} className="relative pl-10 pb-10 md:pl-0 md:pb-0 md:pt-12 last:pb-0">
-                            {/* Tramo de la línea hacia el siguiente hito */}
+                            {/* Tramo de la línea: va del centro de este círculo al centro del siguiente (los círculos quedan encima) */}
                             {i < hitos.length - 1 && (
-                                <span aria-hidden className="absolute left-[0.6875rem] top-7 bottom-0 w-px bg-gray-300 md:left-7 md:right-[-2rem] lg:right-[-3rem] md:top-[0.6875rem] md:bottom-auto md:h-px md:w-auto"></span>
+                                <span aria-hidden className="absolute left-[0.6875rem] top-3 -bottom-1 w-px bg-gray-300 md:left-[0.6875rem] md:right-[calc(-2rem-0.6875rem)] lg:right-[calc(-3rem-0.6875rem)] md:top-[0.6875rem] md:bottom-auto md:h-px md:w-auto"></span>
                             )}
                             <span
                                 aria-hidden
-                                className={`absolute left-0 top-1 md:top-0 flex h-[1.375rem] w-[1.375rem] items-center justify-center rounded-full border-2 ${i === 0 ? 'border-orange-500 bg-orange-500' : 'border-[#151E28] bg-white'}`}
+                                className={`absolute left-0 top-1 md:top-0 z-10 box-border flex h-[1.375rem] w-[1.375rem] items-center justify-center rounded-full border-2 ${i === 0 ? 'border-orange-500 bg-orange-500' : 'border-[#151E28] bg-white'}`}
                             >
                                 {i === 0 && <span className="h-2 w-2 rounded-full bg-white"></span>}
                             </span>
