@@ -22,7 +22,7 @@ interface Consulta {
 const TIPOS: {id: Tipo; texto: string}[] = [
     { id: 'tributaria', texto: 'Tributaria' },
     { id: 'contable', texto: 'Contable' },
-    { id: 'tributaria_contable', texto: 'Ambas' },
+    { id: 'tributaria-contable', texto: 'Ambas' },
 ];
 
 const MIN = 30;
