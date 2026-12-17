@@ -26,7 +26,7 @@ class Membresia extends Model
     protected $fillable = [
         'usuario_id', 'ruc', 'nombre', 'empresa', 'correo', 'telefono', 'telefono_normalizado', 'ciudad', 'perfil',
         'origen', 'activa', 'limite_consultas', 'consultas_extra', 'periodo_inicia_at', 'periodo_vence_at', 'gracia_hasta_at',
-        'ultimo_pago_at', 'notas', 'solicitud_tipo', 'solicitud_at',
+        'ultimo_pago_at', 'notas', 'solicitud_tipo', 'solicitud_at', 'aviso_fin_at'
     ];
 
     // Lo que el cliente puede pedir desde el Portal Cliente o el chat (el pago es manual por ahora)
@@ -39,6 +39,7 @@ class Membresia extends Model
         'gracia_hasta_at'   => 'datetime',
         'ultimo_pago_at'    => 'datetime',
         'solicitud_at'      => 'datetime',
+        'aviso_fin_at'      => 'datetime',
     ];
 
     public function eventos()

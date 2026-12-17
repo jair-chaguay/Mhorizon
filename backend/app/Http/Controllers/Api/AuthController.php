@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use App\Models\Membresia;
 use App\Models\Usuario;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
@@ -54,9 +55,11 @@ class AuthController extends Controller
                                         ->orWhere('correo_personal', $login);
                         });
             })
-            ->first();
+            ->orWhereIn('id', Membresia::where('ruc', $login)->whereNotNull('usuario_id')->select('usuario_id'))
+            ->get()
+            ->firse(fn ($u) => Hash::check($request->password, $u->password_hash));
 
-        if (!$usuario || !Hash::check($request->password, $usuario->password_hash)) {
+        if (!$usuario) {
             return response()->json(['message' => 'Credenciales incorrectas.', 'status' => 401], 401);
         }
 

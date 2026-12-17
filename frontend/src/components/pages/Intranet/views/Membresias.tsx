@@ -67,6 +67,7 @@ const TIPO_EVENTO: Record<string, string> = {
   consultas: 'Consultas agregadas',
   reactivacion: 'Reactivada',
   desactivacion: 'Desactivada',
+  aviso_fin: 'Se le avisó que terminó la prueba',
 };
 
 const DIAS_RAPIDOS = [30, 60, 90, 180, 365];
