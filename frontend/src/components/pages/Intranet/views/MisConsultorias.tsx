@@ -24,6 +24,11 @@ interface Consulta {
   seguimiento: string | null;
 }
 
+const TIPOS: {id: Tipo; texto: string}[] = [
+    { id: 'tributaria', texto: 'Tributaria' },
+    { id: 'contable', texto: 'Contable' },
+    { id: 'tributaria-contable', texto: 'Ambas' },
+];
 
 const MIN = 30;
 const MAX = 5000;
