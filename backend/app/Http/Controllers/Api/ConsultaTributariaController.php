@@ -10,7 +10,8 @@ use Illuminate\Validation\Rule;
 
 class ConsultaTributariaController extends Controller
 {
-    public const TIPOS = ['tributaria', 'contable', 'tributaria_contable'];
+    // 'otros' = otros temas relacionados; 'tributaria_contable' se conserva para las consultas anteriores
+    public const TIPOS = ['tributaria', 'contable', 'otros', 'tributaria_contable'];
 
     public const INGRESOS = [
         'Hasta USD 20.000',
@@ -97,7 +98,7 @@ class ConsultaTributariaController extends Controller
             'titulo'                => 'titulo o tratamiento',
             'telefono.regex'        => 'El celular no es válido.',
             'ingresos.in'           => 'Elija un rango de ingresos de la lista.',
-            'tipo.in'               => 'Elija el tema de su consulta: tributaria, contable o tributaria y contable.',
+            'tipo.in'               => 'Elija el tema de su consulta: tributaria, contable u otros relacionados.',
             'consulta.min'          => 'Describa su consulta con un poco más de detalle.',
             'archivos.max'          => 'Puede adjuntar máximo 5 archivos.',
             'archivos.*.mimes'      => 'Solo se aceptan archivos PDF.',

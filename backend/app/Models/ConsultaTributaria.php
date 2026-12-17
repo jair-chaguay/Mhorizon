@@ -100,6 +100,7 @@ class ConsultaTributaria extends Model
         return match ($this->tipo) {
             'contable'            => 'contable',
             'tributaria_contable' => 'tributaria y contable',
+            'otros'               => 'de otro tema relacionado',
             default               => 'tributaria',
         };
     }

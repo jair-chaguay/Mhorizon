@@ -12,8 +12,10 @@
         <strong>Prueba hasta:</strong> {{ $m->periodo_vence_at->locale('es')->translatedFormat('j \d\e F \d\e Y') }}<br>
         <strong>Cuenta del portal:</strong>
         @switch($cuenta)
-            @case('creada') creada (rol miembro). El cliente recibió las instrucciones para crear su contraseña. @break
+            @case('creada') creada (rol miembro) con la contraseña que eligió el cliente. @break
+            @case('creada_por_equipo') creada por el equipo (rol miembro). El cliente recibió las instrucciones para crear su contraseña. @break
             @case('existente') ya existía (rol miembro). @break
+            @case('cliente') es un cliente con servicios: la membresía se vinculó a su cuenta del Portal Cliente. @break
             @default no se creó.
         @endswitch
     </p>

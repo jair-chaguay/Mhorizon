@@ -7,7 +7,7 @@ import { PasoPago } from '../Membresia/PasoPago';
 import type { DatosPago } from '../Membresia/useFormMembresia';
 import { PRECIO_MENSUAL, fechaLarga, formatearRuc } from '../Membresia/membresiaApi';
 
-// Renovar (o activar, al terminar la prueba) desde el Portal de Miembros: los datos ya los tenemos, así que el
+// Renovar (o activar, al terminar la prueba) desde el Portal Cliente: los datos ya los tenemos, así que el
 // cliente solo confirma y paga con PayPhone. El equipo activa el nuevo período desde la intranet al confirmar el pago.
 
 export interface DatosRenovacion {
@@ -50,7 +50,7 @@ export const RenovarMembresia = ({ m, onCerrar }: { m: DatosRenovacion; onCerrar
             const { data } = await api.post('/membresia/pago/iniciar', {
                 ...m.contacto,
                 empresa: m.empresa,
-                mensaje: `${activar ? 'Activación' : 'Renovación'} desde el Portal de Miembros · RUC ${m.ruc}`,
+                mensaje: `${activar ? 'Activación' : 'Renovación'} desde el Portal Cliente · RUC ${m.ruc}`,
                 renovacion: !activar,
             });
             setPago(data);

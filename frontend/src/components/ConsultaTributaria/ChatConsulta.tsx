@@ -86,7 +86,12 @@ const PREGUNTA_CONSULTA =
 
 const FALTA_TIPO = "Debe elegir el tema de su consulta para continuar.";
 
-const textoTipo = (t: Tipo) => (t === "tributaria_contable" ? "Tributaria y contable" : t === "tributaria" ? "Tributaria" : "Contable");
+const TEXTO_TIPO: Record<Tipo, string> = {
+  tributaria: "Consulta tributaria",
+  contable: "Consulta contable",
+  otros: "Otro tema relacionado",
+  tributaria_contable: "Consulta tributaria y contable",
+};
 
 const variantePara = (e: EstadoRuc): Variante =>
   e.estado === "desactivada" ? "desactivada" : e.estado === "vencida" ? (e.es_prueba ? "prueba_vencida" : "vencida") : "agotada";
@@ -343,7 +348,7 @@ export const ChatConsulta = () => {
     setFase("espera");
     await decir(
       `¡Listo, ${r.nombre ?? ""}! Su prueba gratis de 30 días está activa${r.vence ? ` hasta el ${fechaLarga(r.vence)}` : ""} y tiene ${r.restantes} consultas. ` +
-        `Le enviamos un correo a ${r.correo} con estos datos y los pasos para entrar al Portal de Miembros.`,
+        `Le enviamos un correo a ${r.correo} con estos datos. Sus consultas e informes quedan en el Portal Cliente.`,
     );
     await decir(PREGUNTA_CONSULTA);
     setFase("consulta");
@@ -636,7 +641,7 @@ export const ChatConsulta = () => {
                 <div className="max-w-[88%] whitespace-pre-wrap wrap-break-word rounded-2xl rounded-br-md bg-navy-900 px-4 py-3 text-[0.92rem] leading-relaxed text-white sm:max-w-[80%]">
                   {m.tipo && (
                     <span className="mb-1.5 inline-block rounded-md bg-white/10 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-brand-500">
-                      Consulta {textoTipo(m.tipo).toLowerCase()}
+                      {TEXTO_TIPO[m.tipo]}
                     </span>
                   )}
                   {m.tipo && <br />}
@@ -678,7 +683,7 @@ export const ChatConsulta = () => {
                       {[
                         "Un especialista de MHORIZON revisa su caso y los documentos.",
                         "Recibe la respuesta en su correo, con un informe en PDF (hasta 2 días hábiles).",
-                        "Todas sus consultas quedan en el Portal de Miembros.",
+                        "Todas sus consultas quedan en el Portal Cliente.",
                       ].map((t, j) => (
                         <li key={t} className="flex gap-2.5">
                           <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-slate-100 text-[11px] font-semibold text-navy-800">

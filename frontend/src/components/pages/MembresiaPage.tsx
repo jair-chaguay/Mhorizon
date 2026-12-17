@@ -1,12 +1,14 @@
 import { Header } from "../Hero/Header"
-import { HeroMembresia, Banner, Respaldo, ExperienciaS, PerfilIdeal, PreguntasFre, Invitacion, Footer, Frase } from '..'
+import { HeroMembresia, Banner, Respaldo, PreguntasFre, Invitacion, Footer, Frase } from '..'
 import { Planes } from "../Membresia/Planes"
 import { Casos } from "../Membresia/Casos"
 import { Planificacion2027 } from "../Membresia/Planificacion2027"
 import { StickyCTA } from "../Membresia/StickyCTA"
 import { PortafolioClientes } from "../Membresia/PortafolioClientes"
-// Orden de venta: promesa → confianza → problema → identificación → para quién → cómo funciona
+import { ChatMembresia } from "../Membresia/ChatMembresia"
+// Orden de venta: promesa → confianza → problema → identificación → cómo funciona (imágenes del chat)
 // → por qué ahora (2027) → precio → objeciones → cierre.
+// Dic-2026: se quitó "Perfil del cliente ideal" (repetía el problema) y "Cómo funciona" pasó a mostrar el chat.
 export const MembresiaPage = () => {
     return (
         <main className="m-auto">
@@ -16,8 +18,7 @@ export const MembresiaPage = () => {
             <PortafolioClientes />
             <Respaldo />
             <Casos />
-            <PerfilIdeal />
-            <ExperienciaS />
+            <ChatMembresia />
             <Planificacion2027 />
             <Planes />
             <PreguntasFre />

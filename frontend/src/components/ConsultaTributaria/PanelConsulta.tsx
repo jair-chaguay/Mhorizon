@@ -106,7 +106,7 @@ const PREGUNTAS = [
   },
   {
     p: "¿Dónde veo mis consultas?",
-    r: "En el Portal de Miembros: al crear su usuario le enviamos un correo con los pasos para crear su contraseña. Ahí verá cada consulta, su estado y el informe en PDF de las que ya fueron respondidas.",
+    r: "En el Portal Cliente: entra con su correo y la contraseña que creó al registrarse. Ahí verá cada consulta, su estado y el informe en PDF de las que ya fueron respondidas.",
   },
 ];
 

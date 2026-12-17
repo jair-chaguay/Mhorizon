@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rule;
 
 // Lo que usa el chat y el modal de la web para la membresía tributaria (sin sesión):
-//  - registrar: crea la membresía con 30 días de prueba gratis y el usuario del Portal de Miembros
+//  - registrar: crea la membresía con 30 días de prueba gratis y el usuario del Portal Cliente
 //  - verificar: "Ingresar mi RUC" → dice si tiene la membresía activa y cuántas consultas le quedan
 //  - consultar: envía una consulta contra la membresía del RUC
 class MembresiaRegistroController extends Controller
@@ -56,7 +56,7 @@ class MembresiaRegistroController extends Controller
         $data = $request->validate([
             'ruc'      => ['required', 'string', function ($atributo, $valor, $fallar) {
                 if (!Membresia::rucValido($valor)) {
-                    $fallar('El RUC no es válido: debe tener 13 dígitos y terminar en 001, por ejemplo 0992345678001.');
+                    $fallar('El RUC no es válido: debe tener 13 dígitos y terminar en 001.');
                 }
             }],
             'empresa'  => 'required|string|max:255',
@@ -65,20 +65,26 @@ class MembresiaRegistroController extends Controller
             'correo'   => 'required|email|max:255',
             'telefono' => ['required', 'string', 'max:20', 'regex:/^[0-9+\s()\-]{7,20}$/'],
             'ciudad'   => 'required|string|max:100',
+            // Con su correo y esta contraseña entra al Portal Cliente
+            'password' => ['required', 'string', 'min:8', 'max:72', 'regex:/[A-Za-zÁÉÍÓÚáéíóúÑñ]/', 'regex:/\d/'],
             'acepta'   => 'accepted',
         ], [
             'required'       => 'Falta el campo :attribute.',
             'email'          => 'El correo no es válido.',
             'telefono.regex' => 'El celular no es válido.',
             'perfil.in'      => 'Elija su perfil de la lista.',
-            'acepta.accepted' => 'Debe aceptar el aviso de privacidad para continuar.',
-        ], ['telefono' => 'celular', 'ruc' => 'RUC']);
+            'password.min'   => 'La contraseña debe tener al menos 8 caracteres.',
+            'password.max'   => 'La contraseña puede tener hasta 72 caracteres.',
+            'password.regex' => 'La contraseña debe tener letras y números.',
+            'acepta.accepted' => 'Debe aceptar los términos y condiciones y el aviso de privacidad para continuar.',
+        ], ['telefono' => 'celular', 'ruc' => 'RUC', 'password' => 'contraseña']);
 
         $correo = mb_strtolower(trim($data['correo']));
         $telefono = Consultante::normalizarTelefono($data['telefono']);
 
         try {
             $resultado = DB::transaction(function () use ($data, $correo, $telefono) {
+                // La contraseña elegida solo se usa si la cuenta es nueva: nunca se cambia la de una cuenta que ya existe
                 if (Membresia::where('ruc', $data['ruc'])->exists()) {
                     return ['error' => 409, 'codigo' => 'RUC_REGISTRADO',
                         'message' => 'Este RUC ya tiene una membresía registrada. Elija “Ingresar mi RUC” para hacer su consulta.'];
@@ -92,7 +98,7 @@ class MembresiaRegistroController extends Controller
                         'message' => 'Este celular ya está registrado con el correo ' . Consultante::ocultarCorreo($otra->correo) . '. Use ese correo o corrija su celular.'];
                 }
 
-                [$cuenta, $usuario] = CuentaMiembro::asegurar($data['nombre'], $correo, $data['perfil']);
+                [$cuenta, $usuario] = CuentaMiembro::asegurar($data['nombre'], $correo, $data['perfil'], $data['password']);
                 if ($cuenta === 'conflicto') {
                     return ['error' => 409, 'codigo' => 'CORREO_EN_USO',
                         'message' => 'Este correo ya pertenece a un usuario de MHORIZON. Use otro correo o escríbanos por WhatsApp.'];
@@ -174,7 +180,7 @@ class MembresiaRegistroController extends Controller
             'archivos.*' => 'file|mimes:pdf|max:10240', // 10 MB por archivo
         ], [
             'required'         => 'Falta el campo :attribute.',
-            'tipo.in'          => 'Elija el tema de su consulta: tributaria, contable o tributaria y contable.',
+            'tipo.in'          => 'Elija el tema de su consulta: tributaria, contable u otros relacionados.',
             'consulta.min'     => 'Describa su consulta con un poco más de detalle.',
             'archivos.max'     => 'Puede adjuntar máximo 5 archivos.',
             'archivos.*.mimes' => 'Solo se aceptan archivos PDF.',

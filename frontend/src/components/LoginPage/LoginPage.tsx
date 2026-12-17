@@ -45,9 +45,7 @@ export const LoginPage = () => {
             }
 
             const user = data.usuario;
-            if (user.rol_id == 4) {
-                navigate("/portal-miembro");
-            } else if (user.rol_id == 2 || user.cliente_id !== null) {
+            if (user.rol_id == 2 || user.rol_id == 4 || user.cliente_id !== null) {
                 navigate("/intranetClientes");
             } else {
                 navigate("/intranet")

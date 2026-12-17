@@ -23,7 +23,8 @@ export interface EstadoRuc {
 
 export interface RegistroOk extends EstadoRuc {
     success: true;
-    cuenta: 'creada' | 'existente';
+    // creada: usuario nuevo con la contraseña que eligió; existente / cliente: ya tenía usuario y entra con su contraseña de siempre
+    cuenta: 'creada' | 'existente' | 'cliente';
     ruc: string;
     correo: string;
 }
@@ -36,6 +37,7 @@ export interface DatosRegistro {
     perfil: string;
     correo: string;
     telefono: string;
+    password: string;
     acepta: boolean;
 }
 
@@ -75,7 +77,7 @@ export const errorRuc = (valor: string): string | null => {
     const provincia = Number(r.slice(0, 2));
     const tercero = Number(r[2]);
     if (!((provincia >= 1 && provincia <= 24) || provincia === 30) || !(tercero <= 6 || tercero === 9) || r.slice(10) === '000') {
-        return 'Revise el RUC: no parece válido. Debe terminar en 001, por ejemplo 0992345678001.';
+        return 'Revise el RUC: debe tener 13 dígitos y terminar en 001.';
     }
     return null;
 };
@@ -94,6 +96,15 @@ export const errorNombre = (v: string): string | null => {
     if (!t) return 'Escriba su nombre y apellido.';
     if (t.split(/\s+/).length < 2) return 'Escriba al menos un nombre y un apellido.';
     return /\d/.test(t) ? 'El nombre no debe llevar números.' : null;
+};
+
+// Igual que el servidor: 8 a 72 caracteres, con letras y números
+export const errorPassword = (v: string): string | null => {
+    if (!v) return 'Cree una contraseña para entrar al Portal Cliente.';
+    if (v.length < 8) return `La contraseña debe tener al menos 8 caracteres; faltan ${8 - v.length}.`;
+    if (v.length > 72) return 'La contraseña es demasiado larga.';
+    if (!/[A-Za-zÁÉÍÓÚáéíóúÑñ]/.test(v) || !/\d/.test(v)) return 'La contraseña debe tener letras y números.';
+    return null;
 };
 
 export const errorEmpresa = (v: string): string | null =>

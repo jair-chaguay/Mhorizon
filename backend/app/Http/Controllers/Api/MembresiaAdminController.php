@@ -3,8 +3,16 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Mail\MembresiaRegistroMail;
+use App\Models\Consultante;
 use App\Models\Membresia;
+use App\Models\Usuario;
+use App\Services\CuentaMiembro;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Validation\Rule;
 
 // Intranet (roles 1 y 3): clientes registrados en la membresía, con su prueba, sus consultas y el botón de activar o desactivar.
 class MembresiaAdminController extends Controller
@@ -39,6 +47,8 @@ class MembresiaAdminController extends Controller
             'dias_restantes'    => now()->lessThanOrEqualTo($acceso) ? (int) ceil(now()->floatDiffInDays($acceso)) : 0,
             'dias_periodo'      => $m->diasDelPeriodo(),
             'tiene_usuario'     => (bool) $m->usuario_id,
+            // Cómo entra al Portal Cliente: con su cuenta de cliente (rol 2) o como miembro (rol 4)
+            'acceso'            => $m->usuario_id ? ((int) optional($m->usuario)->rol_id === CuentaMiembro::ROL_CLIENTE ? 'cliente' : 'miembro') : null,
             'notas'             => $m->notas,
             'creada'            => $m->created_at?->toIso8601String(),
         ];
@@ -47,6 +57,7 @@ class MembresiaAdminController extends Controller
     public function index()
     {
         $membresias = Membresia::query()
+            ->with('usuario:id,rol_id')
             ->withCount([
                 'consultas as consultas_total',
                 'consultas as usadas_periodo' => fn ($q) => $q->whereColumn('consultas_tributarias.created_at', '>=', 'membresias.periodo_inicia_at'),
@@ -67,6 +78,155 @@ class MembresiaAdminController extends Controller
             ],
             'membresias' => $lista,
         ]);
+    }
+
+    // ------------------------------------------------------------ Añadir una membresía desde la intranet
+    // Para un cliente que ya tenemos (se elige su usuario) o para alguien nuevo (se crea su usuario de miembro).
+    public function crear(Request $request)
+    {
+        $request->merge(['ruc' => Membresia::limpiarRuc($request->input('ruc'))]);
+        $data = $request->validate([
+            'usuario_id' => 'nullable|integer|exists:usuarios,id',
+            'ruc'        => ['required', 'string', function ($atributo, $valor, $fallar) {
+                if (!Membresia::rucValido($valor)) {
+                    $fallar('El RUC no es válido: debe tener 13 dígitos y terminar en 001.');
+                }
+            }],
+            'empresa'    => 'required|string|max:255',
+            'nombre'     => 'required|string|max:255',
+            'perfil'     => ['required', 'string', Rule::in(MembresiaRegistroController::PERFILES)],
+            'correo'     => 'required_without:usuario_id|nullable|email|max:255',
+            'telefono'   => ['required', 'string', 'max:20', 'regex:/^[0-9+\s()\-]{7,20}$/'],
+            'ciudad'     => 'required|string|max:100',
+            'origen'     => 'required|in:prueba,pago',
+            'dias'       => 'required|integer|min:1|max:' . Membresia::DIAS_MAXIMO,
+            'nota'       => 'nullable|string|max:150',
+            'avisar'     => 'boolean',
+        ], [
+            'required'                => 'Falta el campo :attribute.',
+            'correo.required_without' => 'Escriba el correo del cliente.',
+            'email'                   => 'El correo no es válido.',
+            'telefono.regex'          => 'El celular no es válido.',
+            'perfil.in'               => 'Elija el perfil de la lista.',
+            'dias.min'                => 'Indique al menos 1 día.',
+            'dias.max'                => 'Puede activar hasta ' . Membresia::DIAS_MAXIMO . ' días de una vez.',
+        ], ['telefono' => 'celular', 'ruc' => 'RUC']);
+
+        $existente = null;
+        if (!empty($data['usuario_id'])) {
+            $existente = Usuario::find($data['usuario_id']);
+            if (!in_array((int) $existente->rol_id, [CuentaMiembro::ROL_CLIENTE, CuentaMiembro::ROL_MIEMBRO], true)) {
+                return response()->json(['message' => 'Ese usuario es del equipo de MHORIZON: elija un cliente.'], 422);
+            }
+            $data['correo'] = $existente->correo;
+        }
+        $correo = mb_strtolower(trim($data['correo']));
+        $telefono = Consultante::normalizarTelefono($data['telefono']);
+        $autor = $request->user()->id;
+
+        $resultado = DB::transaction(function () use ($data, $correo, $telefono, $existente, $autor) {
+            if ($existente && Membresia::where('usuario_id', $existente->id)->exists()) {
+                return ['error' => 'Este usuario ya tiene una membresía. Búsquela en la lista para activarle días.'];
+            }
+            if (Membresia::where('ruc', $data['ruc'])->exists()) {
+                return ['error' => 'Este RUC ya tiene una membresía. Búsquela en la lista para activarle días.'];
+            }
+            if (Membresia::where('correo', $correo)->exists()) {
+                return ['error' => 'Este correo ya tiene una membresía con otro RUC.'];
+            }
+            if ($telefono !== '' && Membresia::where('telefono_normalizado', $telefono)->exists()) {
+                return ['error' => 'Este celular ya está registrado en otra membresía.'];
+            }
+
+            if ($existente) {
+                $cuenta = (int) $existente->rol_id === CuentaMiembro::ROL_CLIENTE ? 'cliente' : 'existente';
+                $usuario = $existente;
+            } else {
+                [$cuenta, $usuario] = CuentaMiembro::asegurar($data['nombre'], $correo, $data['perfil']);
+                if ($cuenta === 'conflicto') {
+                    return ['error' => 'Ese correo es de alguien del equipo de MHORIZON. Use el correo del cliente.'];
+                }
+                // Lo creó el equipo: el cliente crea su contraseña con "Recuperar credenciales"
+                if ($cuenta === 'creada') {
+                    $cuenta = 'creada_por_equipo';
+                }
+            }
+
+            $ahora = now();
+            $dias = (int) $data['dias'];
+            $vence = $ahora->copy()->addDays($dias);
+            $pagada = $data['origen'] === 'pago';
+            $m = Membresia::create([
+                'usuario_id'           => $usuario?->id,
+                'ruc'                  => $data['ruc'],
+                'nombre'               => trim($data['nombre']),
+                'empresa'              => trim($data['empresa']),
+                'correo'               => $correo,
+                'telefono'             => trim($data['telefono']),
+                'telefono_normalizado' => $telefono,
+                'ciudad'               => $data['ciudad'],
+                'perfil'               => $data['perfil'],
+                'origen'               => $data['origen'],
+                'activa'               => true,
+                'limite_consultas'     => Membresia::LIMITE,
+                'periodo_inicia_at'    => $ahora,
+                'periodo_vence_at'     => $vence,
+                'gracia_hasta_at'      => $pagada ? $vence->copy()->addDays(Membresia::DIAS_PLAZO_PAGO) : null,
+                'ultimo_pago_at'       => $pagada ? $ahora : null,
+            ]);
+            $detalle = 'Añadida por el equipo: ' . $dias . ($dias === 1 ? ' día' : ' días') . ($pagada ? ' pagados' : ' de prueba sin costo');
+            $m->registrar('registro', !empty($data['nota']) ? $detalle . ' · ' . $data['nota'] : $detalle, $autor);
+
+            return ['membresia' => $m, 'cuenta' => $cuenta];
+        });
+
+        if (isset($resultado['error'])) {
+            return response()->json(['message' => $resultado['error']], 409);
+        }
+
+        /** @var Membresia $m */
+        $m = $resultado['membresia'];
+        if ($data['avisar'] ?? true) {
+            try {
+                Mail::to($m->correo)->send(new MembresiaRegistroMail($m, true, $resultado['cuenta']));
+            } catch (\Throwable $e) {
+                Log::error('No se pudo enviar el correo de la membresía añadida', ['membresia' => $m->id, 'error' => $e->getMessage()]);
+            }
+        }
+
+        return response()->json(['success' => true, 'cuenta' => $resultado['cuenta'], 'membresia' => $this->formato($m->fresh())], 201);
+    }
+
+    // Clientes que ya tenemos y todavía no tienen membresía: usuarios del Portal Cliente (rol 2) y miembros (rol 4)
+    public function usuarios(Request $request)
+    {
+        $q = trim((string) $request->query('buscar', ''));
+        if (mb_strlen($q) < 2) {
+            return response()->json([]);
+        }
+        $like = '%' . str_replace(['%', '_'], ['\\%', '\\_'], $q) . '%';
+
+        $usuarios = Usuario::query()
+            ->whereIn('rol_id', [CuentaMiembro::ROL_CLIENTE, CuentaMiembro::ROL_MIEMBRO])
+            ->whereNotIn('id', Membresia::whereNotNull('usuario_id')->select('usuario_id'))
+            ->where(function ($w) use ($like) {
+                $w->where('nombre', 'like', $like)->orWhere('apellido', 'like', $like)->orWhere('correo', 'like', $like)
+                    ->orWhereHas('cliente', fn ($c) => $c->where('razon_social_nombres', 'like', $like)->orWhere('identificacion', 'like', $like));
+            })
+            ->with('cliente:id,razon_social_nombres,identificacion')
+            ->orderBy('nombre')
+            ->limit(8)
+            ->get();
+
+        return response()->json($usuarios->map(fn (Usuario $u) => [
+            'id'      => $u->id,
+            'nombre'  => trim($u->nombre . ' ' . $u->apellido),
+            'correo'  => $u->correo,
+            'cargo'   => $u->cargo,
+            'tipo'    => (int) $u->rol_id === CuentaMiembro::ROL_CLIENTE ? 'cliente' : 'miembro',
+            'empresa' => $u->cliente?->razon_social_nombres,
+            'ruc'     => $u->cliente && strlen((string) $u->cliente->identificacion) === 13 ? $u->cliente->identificacion : null,
+        ])->values());
     }
 
     public function show(int $id)

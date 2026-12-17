@@ -8,7 +8,7 @@ use App\Models\Membresia;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
-// Portal de Miembros (rol 4): el estado de su membresía y las consultas que ha hecho
+// Portal Cliente (roles 2 y 4): el estado de la membresía del usuario, si tiene, y sus consultas
 class MiembroMembresiaController extends Controller
 {
     private function membresia(Request $request): ?Membresia

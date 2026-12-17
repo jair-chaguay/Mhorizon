@@ -3,9 +3,11 @@ import axios from 'axios';
 import { createPortal } from 'react-dom';
 import {
   AlertTriangle, CalendarPlus, CheckCircle2, ChevronRight, FileText, Inbox, KeyRound, Loader2, Mail, MessageCircle, Minus, Phone, Plus,
-  Power, PowerOff, RefreshCw, Search, UserRound, X,
+  Power, PowerOff, RefreshCw, Search, UserPlus, UserRound, X,
 } from 'lucide-react';
 import api from '../../../../api/axios';
+import { ListaDesplegable } from '../../../ListaDesplegable';
+import { CIUDADES, PERFILES } from '../../../Membresia/membresiaApi';
 
 // Intranet (roles 1 y 3): clientes registrados en la consultoría. Se abre en "Por atender": cada fila dice qué
 // necesita el cliente y ofrece ese botón. Todo lo demás (contacto, notas, historial) está en el panel de la membresía.
@@ -37,6 +39,8 @@ interface Membresia {
   dias_restantes: number;
   dias_periodo: number;
   tiene_usuario: boolean;
+  // Con qué entra al Portal Cliente: cliente con servicios (rol 2), miembro (rol 4) o sin usuario
+  acceso?: 'cliente' | 'miembro' | null;
   notas: string | null;
   creada: string;
 }
@@ -313,7 +317,303 @@ const DialogoEstado = ({ m, modo, onCerrar, onHecho }: { m: Membresia; modo: 'de
   );
 };
 
-const Ventana = ({ titulo, subtitulo, onCerrar, enviando, children }: { titulo: string; subtitulo: string; onCerrar: () => void; enviando: boolean; children: React.ReactNode }) => {
+// ------------------------------------------------------------------------------------------- Añadir membresía
+// Para un cliente que ya tenemos (se busca su usuario y solo se le asignan los días) o para uno nuevo (creamos el usuario).
+interface UsuarioCliente { id: number; nombre: string; correo: string; cargo: string | null; tipo: 'cliente' | 'miembro'; empresa: string | null; ruc: string | null }
+
+const soloDigitos = (v: string) => v.replace(/\D/g, '');
+const rucValido = (v: string) => {
+  const r = soloDigitos(v);
+  if (r.length !== 13) return false;
+  const provincia = Number(r.slice(0, 2));
+  const tercero = Number(r[2]);
+  return ((provincia >= 1 && provincia <= 24) || provincia === 30) && (tercero <= 6 || tercero === 9) && r.slice(10) !== '000';
+};
+const correoValido = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim());
+const celularValido = (v: string) => /^[0-9+\s()-]{7,20}$/.test(v.trim()) && soloDigitos(v).length >= 7;
+const OPCIONES_CIUDAD = CIUDADES.map((c) => ({ valor: c === 'Otra ciudad' ? 'Otra' : c, texto: c }));
+const PERFIL_VALIDO = new Set(PERFILES.map((p) => p.valor));
+
+const Etiqueta = ({ htmlFor, id, children }: { htmlFor?: string; id?: string; children: React.ReactNode }) => (
+  <label htmlFor={htmlFor} id={id} className="mb-1 block text-sm font-medium text-slate-700">{children}</label>
+);
+
+const DialogoNueva = ({ onCerrar, onHecho }: { onCerrar: () => void; onHecho: (texto: string) => void }) => {
+  const [modo, setModo] = useState<'existente' | 'nuevo'>('existente');
+  const [buscar, setBuscar] = useState('');
+  const [resultados, setResultados] = useState<UsuarioCliente[]>([]);
+  const [buscando, setBuscando] = useState(false);
+  const [elegido, setElegido] = useState<UsuarioCliente | null>(null);
+  const [f, setF] = useState({ correo: '', ruc: '', empresa: '', nombre: '', perfil: '', telefono: '', ciudad: '' });
+  const [origen, setOrigen] = useState<'prueba' | 'pago'>('pago');
+  const [dias, setDias] = useState('30');
+  const [nota, setNota] = useState('');
+  const [avisar, setAvisar] = useState(true);
+  const [intento, setIntento] = useState(false);
+  const [error, setError] = useState('');
+  const [enviando, setEnviando] = useState(false);
+  const [ahora] = useState(() => Date.now());
+
+  // Búsqueda con una pausa corta para no consultar en cada tecla
+  useEffect(() => {
+    if (modo !== 'existente' || elegido) return;
+    const q = buscar.trim();
+    if (q.length < 2) {
+      setResultados([]);
+      return;
+    }
+    let vivo = true;
+    setBuscando(true);
+    const t = setTimeout(async () => {
+      try {
+        const { data } = await api.get<UsuarioCliente[]>('/membresias/usuarios', { params: { buscar: q } });
+        if (vivo) setResultados(data);
+      } catch {
+        if (vivo) setResultados([]);
+      } finally {
+        if (vivo) setBuscando(false);
+      }
+    }, 250);
+    return () => {
+      vivo = false;
+      clearTimeout(t);
+    };
+  }, [buscar, modo, elegido]);
+
+  const cambiar = (campo: keyof typeof f, valor: string) => {
+    setF((x) => ({ ...x, [campo]: valor }));
+    setError('');
+  };
+
+  const elegir = (u: UsuarioCliente) => {
+    setElegido(u);
+    // Lo que ya sabemos del cliente se completa solo; el resto lo escribe el equipo
+    setF((x) => ({
+      ...x,
+      ruc: u.ruc ?? x.ruc,
+      empresa: u.empresa ?? x.empresa,
+      nombre: u.nombre || x.nombre,
+      perfil: u.cargo && PERFIL_VALIDO.has(u.cargo) ? u.cargo : x.perfil,
+    }));
+    setError('');
+  };
+
+  const n = Number(dias);
+  const diasOk = Number.isInteger(n) && n >= 1 && n <= DIAS_MAXIMO;
+  const errores = {
+    usuario: modo === 'existente' && !elegido ? 'Busque y elija al cliente.' : '',
+    correo: modo === 'nuevo' && !correoValido(f.correo) ? 'Escriba un correo válido.' : '',
+    ruc: !rucValido(f.ruc) ? 'El RUC debe tener 13 dígitos y terminar en 001.' : '',
+    empresa: f.empresa.trim().length < 2 ? 'Escriba la razón social.' : '',
+    nombre: f.nombre.trim().length < 3 ? 'Escriba el nombre del contacto.' : '',
+    perfil: !f.perfil ? 'Elija el cargo.' : '',
+    telefono: !celularValido(f.telefono) ? 'Escriba un celular válido.' : '',
+    ciudad: !f.ciudad ? 'Elija la ciudad.' : '',
+    dias: !diasOk ? `Entre 1 y ${DIAS_MAXIMO} días.` : '',
+  };
+  const err = (c: keyof typeof errores) => (intento && errores[c] ? errores[c] : '');
+  const vence = ahora + (diasOk ? n : 0) * DIA;
+
+  const guardar = async () => {
+    setIntento(true);
+    if (Object.values(errores).some(Boolean)) return setError('Revise los campos marcados.');
+    setEnviando(true);
+    setError('');
+    try {
+      const { data } = await api.post('/membresias', {
+        usuario_id: elegido?.id,
+        correo: modo === 'nuevo' ? f.correo.trim().toLowerCase() : undefined,
+        ruc: soloDigitos(f.ruc),
+        empresa: f.empresa.trim(),
+        nombre: f.nombre.trim(),
+        perfil: f.perfil,
+        telefono: f.telefono.trim(),
+        ciudad: f.ciudad,
+        origen,
+        dias: n,
+        nota: nota.trim() || undefined,
+        avisar,
+      });
+      const acceso = data.cuenta === 'creada_por_equipo'
+        ? ' Se creó su usuario: el cliente crea su contraseña en "Recuperar credenciales".'
+        : ' Entra al Portal Cliente con su usuario de siempre.';
+      onHecho(`${f.empresa.trim()}: ${origen === 'pago' ? 'activa' : 'en prueba'} hasta el ${fecha(vence)} con 10 consultas.${acceso}`);
+    } catch (e) {
+      setError(mensajeError(e, 'No se pudo añadir la membresía. Intente de nuevo.'));
+      setEnviando(false);
+    }
+  };
+
+  const campo = (c: keyof typeof f, etiqueta: string, props: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
+    <div>
+      <Etiqueta htmlFor={`nueva-${c}`}>{etiqueta}</Etiqueta>
+      <input
+        id={`nueva-${c}`}
+        value={f[c]}
+        onChange={(e) => cambiar(c, e.target.value)}
+        aria-invalid={!!err(c as keyof typeof errores)}
+        className={`${CAMPO} ${err(c as keyof typeof errores) ? 'border-rose-400' : ''}`}
+        {...props}
+      />
+      {err(c as keyof typeof errores) && <p className="mt-1 text-xs text-rose-600">{err(c as keyof typeof errores)}</p>}
+    </div>
+  );
+
+  const lista = (c: 'perfil' | 'ciudad', etiqueta: string, opciones: { valor: string; texto: string }[]) => (
+    <div>
+      <Etiqueta id={`nueva-${c}-etiqueta`}>{etiqueta}</Etiqueta>
+      <ListaDesplegable id={`nueva-${c}`} labelledBy={`nueva-${c}-etiqueta`} opciones={opciones} value={f[c]} onChange={(v) => cambiar(c, v)} invalido={!!err(c)} className={`${CAMPO} text-left`} />
+      {err(c) && <p className="mt-1 text-xs text-rose-600">{err(c)}</p>}
+    </div>
+  );
+
+  return (
+    <Ventana titulo="Añadir membresía" subtitulo="Para un cliente que ya tenemos o para uno nuevo." onCerrar={onCerrar} enviando={enviando} ancho>
+      <div className="grid grid-cols-2 gap-1 rounded-lg bg-slate-100 p-1" role="radiogroup" aria-label="Usuario">
+        {([
+          ['existente', 'Ya tiene usuario'],
+          ['nuevo', 'Crear usuario nuevo'],
+        ] as const).map(([valor, texto]) => (
+          <button
+            key={valor}
+            type="button"
+            role="radio"
+            aria-checked={modo === valor}
+            onClick={() => { setModo(valor); setError(''); }}
+            className={`cursor-pointer rounded-md px-3 py-1.5 text-sm transition ${modo === valor ? 'bg-white font-semibold text-slate-800 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
+          >
+            {texto}
+          </button>
+        ))}
+      </div>
+
+      <div className="mt-4 space-y-3">
+        {modo === 'existente' ? (
+          elegido ? (
+            <div className="flex items-start gap-3 rounded-lg border border-brand-600/40 bg-brand-50/40 px-3.5 py-3">
+              <UserRound size={18} className="mt-0.5 shrink-0 text-brand-700" />
+              <div className="min-w-0 flex-1 text-sm">
+                <p className="font-semibold text-slate-800">{elegido.nombre}</p>
+                <p className="truncate text-xs text-slate-500">{elegido.correo}{elegido.empresa ? ` · ${elegido.empresa}` : ''}</p>
+                <p className="mt-1 text-xs text-slate-500">{elegido.tipo === 'cliente' ? 'Cliente con servicios: sigue viendo su panel y biblioteca.' : 'Ya entra al Portal Cliente.'} No cambiamos su contraseña.</p>
+              </div>
+              <button type="button" onClick={() => { setElegido(null); setBuscar(''); }} className="cursor-pointer text-xs font-medium text-brand-700 hover:underline">Cambiar</button>
+            </div>
+          ) : (
+            <div>
+              <Etiqueta htmlFor="nueva-buscar">Buscar cliente</Etiqueta>
+              <div className="relative">
+                <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                <input id="nueva-buscar" value={buscar} onChange={(e) => setBuscar(e.target.value)} placeholder="Nombre, correo, empresa o RUC" autoComplete="off" className={`${CAMPO} pl-9 ${err('usuario') ? 'border-rose-400' : ''}`} />
+                {buscando && <Loader2 size={15} className="absolute right-3 top-1/2 -translate-y-1/2 animate-spin text-slate-400" />}
+              </div>
+              {buscar.trim().length >= 2 && !buscando && (
+                resultados.length ? (
+                  <ul className="mt-2 max-h-52 divide-y divide-slate-100 overflow-y-auto rounded-lg border border-slate-200">
+                    {resultados.map((u) => (
+                      <li key={u.id}>
+                        <button type="button" onClick={() => elegir(u)} className="flex w-full cursor-pointer items-center gap-3 px-3 py-2.5 text-left text-sm hover:bg-slate-50">
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate font-medium text-slate-800">{u.nombre}</span>
+                            <span className="block truncate text-xs text-slate-500">{u.correo}{u.empresa ? ` · ${u.empresa}` : ''}</span>
+                          </span>
+                          <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">{u.tipo === 'cliente' ? 'Cliente' : 'Miembro'}</span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="mt-2 text-xs text-slate-500">
+                    Ningún cliente sin membresía coincide.{' '}
+                    <button type="button" onClick={() => { setModo('nuevo'); cambiar('correo', buscar.includes('@') ? buscar.trim() : ''); }} className="cursor-pointer font-medium text-brand-700 hover:underline">Crear usuario nuevo</button>
+                  </p>
+                )
+              )}
+              {err('usuario') && <p className="mt-1 text-xs text-rose-600">{err('usuario')}</p>}
+            </div>
+          )
+        ) : (
+          <div>
+            {campo('correo', 'Correo del cliente', { type: 'email', autoComplete: 'off', placeholder: 'nombre@empresa.com' })}
+            <p className="mt-1 text-xs text-slate-500">Será su usuario del Portal Cliente. Crea su contraseña con "Recuperar credenciales"; se lo explicamos en el correo.</p>
+          </div>
+        )}
+
+        <div className="grid gap-3 sm:grid-cols-2">
+          {campo('ruc', 'RUC', { inputMode: 'numeric', maxLength: 16, autoComplete: 'off' })}
+          {campo('empresa', 'Razón social', { autoComplete: 'off' })}
+          {campo('nombre', 'Nombre del contacto', { autoComplete: 'off' })}
+          {lista('perfil', 'Cargo', PERFILES)}
+          {campo('telefono', 'Celular', { type: 'tel', autoComplete: 'off' })}
+          {lista('ciudad', 'Ciudad', OPCIONES_CIUDAD)}
+        </div>
+      </div>
+
+      <fieldset className="mt-5 border-t border-slate-100 pt-4">
+        <legend className="sr-only">Membresía</legend>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {([
+            ['pago', 'Pagada', `Con plazo de ${PLAZO_PAGO} días para el siguiente pago`],
+            ['prueba', 'Prueba sin costo', 'Al terminar, se desactiva sola'],
+          ] as const).map(([valor, titulo, ayuda]) => (
+            <label key={valor} className={`flex cursor-pointer items-start gap-2.5 rounded-lg border p-3 text-sm transition ${origen === valor ? 'border-brand-600 bg-brand-50/50' : 'border-slate-200 hover:border-slate-300'}`}>
+              <input type="radio" name="origen" checked={origen === valor} onChange={() => setOrigen(valor)} className="mt-0.5 accent-brand-600" />
+              <span>
+                <span className="block font-medium text-slate-800">{titulo}</span>
+                <span className="block text-xs text-slate-500">{ayuda}</span>
+              </span>
+            </label>
+          ))}
+        </div>
+
+        <p className="mt-4 text-sm font-medium text-slate-700" id="nueva-dias-etiqueta">Días</p>
+        <div className="mt-2 flex flex-wrap items-center gap-1.5" role="group" aria-labelledby="nueva-dias-etiqueta">
+          {DIAS_RAPIDOS.map((d) => (
+            <button
+              key={d}
+              type="button"
+              aria-pressed={n === d}
+              onClick={() => setDias(String(d))}
+              className={`cursor-pointer rounded-lg border px-3 py-1.5 text-sm transition ${n === d ? 'border-brand-600 bg-brand-50 font-semibold text-brand-700' : 'border-slate-200 text-slate-600 hover:border-slate-300'}`}
+            >
+              {d}
+            </button>
+          ))}
+          <label className="ml-1 flex items-center gap-2 text-sm text-slate-500">
+            <span className="sr-only">Otra cantidad de días</span>
+            <input type="number" inputMode="numeric" min={1} max={DIAS_MAXIMO} value={dias} onChange={(e) => setDias(e.target.value)} onFocus={(e) => e.currentTarget.select()} aria-invalid={!diasOk} className={`${CAMPO} w-24 py-1.5`} />
+            días
+          </label>
+        </div>
+
+        <label className="mt-4 block text-sm font-medium text-slate-700">
+          {origen === 'pago' ? 'Referencia del pago' : 'Nota'} <span className="font-normal text-slate-400">(opcional)</span>
+          <input value={nota} onChange={(e) => setNota(e.target.value)} maxLength={150} placeholder={origen === 'pago' ? 'Transferencia, factura 001-001-000123' : 'Cliente de auditoría, pidió probar'} className={`${CAMPO} mt-1.5`} />
+        </label>
+
+        <label className="mt-3 flex cursor-pointer items-center gap-2.5 text-sm text-slate-700">
+          <input type="checkbox" checked={avisar} onChange={(e) => setAvisar(e.target.checked)} className="h-4 w-4 accent-brand-600" />
+          Enviar al cliente un correo con su acceso
+        </label>
+      </fieldset>
+
+      <div className="mt-4 rounded-lg bg-slate-50 px-4 py-3 text-sm text-slate-600" aria-live="polite">
+        {diasOk ? (
+          <>
+            {origen === 'pago' ? 'Activa' : 'En prueba'} hasta el <b className="text-slate-800">{fecha(vence)}</b> con <b className="text-slate-800">10 consultas</b>.
+            {origen === 'pago' && <> Plazo para el siguiente pago: hasta el {fecha(vence + PLAZO_PAGO * DIA)}.</>}
+          </>
+        ) : (
+          <span className="text-rose-700">Escriba un número de días entre 1 y {DIAS_MAXIMO}.</span>
+        )}
+      </div>
+
+      <Pie error={error} enviando={enviando} onCerrar={onCerrar} onConfirmar={guardar} texto="Añadir membresía" />
+    </Ventana>
+  );
+};
+
+const Ventana = ({ titulo, subtitulo, onCerrar, enviando, children, ancho }: { titulo: string; subtitulo: string; onCerrar: () => void; enviando: boolean; children: React.ReactNode; ancho?: boolean }) => {
   useEffect(() => {
     const alTeclear = (e: KeyboardEvent) => e.key === 'Escape' && !enviando && onCerrar();
     document.addEventListener('keydown', alTeclear);
@@ -323,7 +623,7 @@ const Ventana = ({ titulo, subtitulo, onCerrar, enviando, children }: { titulo: 
   // Se dibuja sobre toda la intranet (fuera del contenedor con scroll) para que la barra superior no la tape
   return createPortal(
     <div className="font-intranet fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/50 p-4 text-slate-800" onClick={() => !enviando && onCerrar()}>
-      <div role="dialog" aria-modal="true" aria-labelledby="dialogo-titulo" onClick={(e) => e.stopPropagation()} className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
+      <div role="dialog" aria-modal="true" aria-labelledby="dialogo-titulo" onClick={(e) => e.stopPropagation()} className={`max-h-[92vh] w-full overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl ${ancho ? 'max-w-xl' : 'max-w-md'}`}>
         <h3 id="dialogo-titulo" className="text-base font-semibold text-slate-800">{titulo}</h3>
         <p className="mb-4 mt-0.5 text-sm text-slate-500">{subtitulo}</p>
         {children}
@@ -430,6 +730,7 @@ const Membresias: React.FC = () => {
   const [detalle, setDetalle] = useState<Detalle | null>(null);
   const [abriendo, setAbriendo] = useState<number | null>(null);
   const [dialogo, setDialogo] = useState<{ tipo: Dialogo; m: Membresia } | null>(null);
+  const [nueva, setNueva] = useState(false);
   const [notas, setNotas] = useState('');
   const [estadoNota, setEstadoNota] = useState<'' | 'guardando' | 'guardada' | 'error'>('');
   const [verHistorial, setVerHistorial] = useState(false);
@@ -547,6 +848,9 @@ const Membresias: React.FC = () => {
           <button type="button" onClick={cargar} disabled={cargando} className={`${BOTON} text-slate-500 hover:text-brand-700`}>
             <RefreshCw size={15} className={cargando ? 'animate-spin' : ''} /> Actualizar
           </button>
+          <button type="button" onClick={() => setNueva(true)} className={`${BOTON} bg-brand-600 font-semibold text-white hover:bg-brand-700`}>
+            <UserPlus size={16} /> Añadir membresía
+          </button>
         </div>
 
         {busqueda.trim() ? (
@@ -600,7 +904,7 @@ const Membresias: React.FC = () => {
               </thead>
               <tbody className="divide-y divide-slate-100 border-t border-slate-100">
                 {visibles.map(({ m, a }) => (
-                  <tr key={m.id} onClick={() => abrirDetalle(m.id)} className="cursor-pointer transition hover:bg-slate-50">
+                  <tr key={m.id} onClick={() => abrirDetalle(m.id)} className="cursor-pointer align-top transition hover:bg-slate-50">
                     <td className="px-4 py-3">
                       <p className="font-semibold text-slate-800">{m.empresa}</p>
                       <p className="text-xs text-slate-500">RUC {m.ruc} · {m.nombre}</p>
@@ -612,12 +916,13 @@ const Membresias: React.FC = () => {
                       </div>
                     </td>
                     <td className="hidden px-4 py-3 md:table-cell">
+                      {/* La línea de abajo empieza donde empieza el texto de la etiqueta */}
                       <Insignia estado={m.estado} />
-                      <p className="mt-1 text-xs text-slate-400">{m.origen === 'prueba' ? 'Prueba gratis' : 'Pagada'}</p>
+                      <p className="mt-1 pl-2.5 text-xs text-slate-400">{m.origen === 'prueba' ? 'Prueba gratis' : 'Pagada'}</p>
                     </td>
                     <td className="hidden px-4 py-3 md:table-cell"><Consultas m={m} /></td>
                     <td className="hidden px-4 py-3 md:table-cell"><Vence m={m} /></td>
-                    <td className="px-4 py-3 text-right">
+                    <td className="px-4 py-3 text-right align-middle">
                       <div className="flex items-center justify-end gap-1">
                         {a && <BotonAccion m={m} accion={a.accion} onDialogo={(tipo) => abrirDialogo(tipo, m)} compacto />}
                         <button
@@ -717,14 +1022,16 @@ const Membresias: React.FC = () => {
                     </dd>
                   </div>
                   <div className="flex items-start gap-3 px-3.5 py-2.5">
-                    <dt className="sr-only">Portal de Miembros</dt>
+                    <dt className="sr-only">Portal Cliente</dt>
                     <KeyRound size={15} className="mt-0.5 shrink-0 text-slate-400" />
                     <dd className="min-w-0 flex-1 text-slate-700">
-                      {detalle.tiene_usuario ? 'Tiene acceso al Portal de Miembros' : 'Sin acceso al Portal de Miembros'}
+                      {!detalle.tiene_usuario ? 'Sin acceso al Portal Cliente' : detalle.acceso === 'cliente' ? 'Cliente con servicios en el Portal Cliente' : 'Tiene acceso al Portal Cliente'}
                       <span className="block text-xs text-slate-400">
-                        {detalle.tiene_usuario
-                          ? 'Entra con su correo. Si olvidó la contraseña, la crea en "Recuperar credenciales".'
-                          : 'Su correo ya pertenece a otra cuenta de MHORIZON.'}
+                        {!detalle.tiene_usuario
+                          ? 'Su correo ya pertenece a otra cuenta de MHORIZON.'
+                          : detalle.acceso === 'cliente'
+                            ? 'Ve su panel, biblioteca, consultas e informativos. Entra con su usuario de siempre.'
+                            : 'Ve sus consultas e informativos. Entra con su correo; si olvidó la contraseña, la crea en "Recuperar credenciales".'}
                       </span>
                     </dd>
                   </div>
@@ -813,6 +1120,7 @@ const Membresias: React.FC = () => {
         document.body,
       )}
 
+      {nueva && <DialogoNueva onCerrar={() => setNueva(false)} onHecho={(texto) => { setNueva(false); setAviso({ tipo: 'ok', texto }); setPestana('todas'); cargar(); }} />}
       {dialogo?.tipo === 'activar' && <DialogoActivar m={dialogo.m} onCerrar={() => setDialogo(null)} onHecho={alTerminar} />}
       {dialogo?.tipo === 'consultas' && <DialogoConsultas m={dialogo.m} onCerrar={() => setDialogo(null)} onHecho={alTerminar} />}
       {(dialogo?.tipo === 'desactivar' || dialogo?.tipo === 'reactivar') && (

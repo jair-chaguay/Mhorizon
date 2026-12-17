@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Cliente;
 use App\Models\ConsultaTributaria;
+use App\Models\Membresia;
 use App\Models\Usuario;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -46,14 +47,18 @@ class ConsultaTributariaClienteController extends Controller
         return Storage::disk('local')->download($archivo['ruta'], $archivo['nombre'] ?? null);
     }
 
+    // Consultas de su empresa (por los correos de sus usuarios y representantes) y las de su membresía, si tiene
     private function consultasDe(Usuario $usuario)
     {
         $correos = $this->correosDe($usuario);
+        $membresias = Membresia::where('usuario_id', $usuario->id)->pluck('id')->all();
 
-        return ConsultaTributaria::query()->whereHas(
-            'consultante',
-            fn ($q) => $q->whereIn('correo', $correos->all())
-        );
+        return ConsultaTributaria::query()->where(function ($q) use ($correos, $membresias) {
+            $q->whereHas('consultante', fn ($c) => $c->whereIn('correo', $correos->all()));
+            if ($membresias) {
+                $q->orWhereIn('membresia_id', $membresias);
+            }
+        });
     }
 
     private function correosDe(Usuario $usuario): Collection

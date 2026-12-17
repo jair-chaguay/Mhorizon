@@ -25,7 +25,9 @@ class MembresiaRegistroMail extends Mailable
             from: new Address(config('mail.from.address'), 'MHORIZON'),
             replyTo: [new Address('consultores@mhorizon.com.ec', 'MHORIZON')],
             subject: $this->paraCliente
-                ? 'Su prueba gratis de 30 días de la Membresía MHORIZON está activa'
+                ? ($this->membresia->origen === 'prueba'
+                    ? 'Su prueba gratis de la Membresía MHORIZON está activa'
+                    : 'Su Membresía MHORIZON está activa')
                 : 'Nueva membresía en prueba: ' . $this->membresia->empresa . ' (RUC ' . $this->membresia->ruc . ')',
         );
     }

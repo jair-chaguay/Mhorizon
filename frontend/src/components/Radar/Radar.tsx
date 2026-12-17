@@ -44,22 +44,26 @@ export const Radar = () => {
 
     return (
         <ScrollReveal>
-            <section className="py-8 bg-[#101720] border-y border-white/5 overflow-hidden relative reveal-element">
-                <div className="max-w-350 mx-auto px-5 sm:px-8 md:px-12 flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+            {/* Franja clara entre la Calculadora (azul) y los Informativos (blanco): se distingue de las secciones
+                oscuras y ya no se confunde con el cierre y el footer */}
+            <section className="py-10 sm:py-12 bg-[#eef1f5] border-y border-slate-200 overflow-hidden relative reveal-element" aria-labelledby="titulo-radar">
+                <div className="max-w-350 mx-auto px-5 sm:px-8 md:px-12 flex flex-col md:flex-row md:items-end justify-between gap-2 md:gap-6 mb-6">
                     <div className="flex items-center gap-3">
                         <span className="relative flex h-3 w-3">
-                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-orange-400 opacity-75"></span>
+                            <span className="motion-safe:animate-ping absolute inline-flex h-full w-full rounded-full bg-orange-400 opacity-75"></span>
                             <span className="relative inline-flex rounded-full h-3 w-3 bg-orange-500"></span>
                         </span>
-                        <h2 className="text-[0.95rem] text-white font-extrabold uppercase tracking-widest">
+                        <h2 id="titulo-radar" className="text-[0.95rem] text-[#151E28] font-extrabold uppercase tracking-widest">
                             RADAR FINANCIERO ECUADOR
                         </h2>
                     </div>
+                    <p className="text-[0.95rem] text-slate-500 font-light">Noticias del entorno tributario, societario y económico del país.</p>
                 </div>
 
-                {/* Gradientes para suavizar la entrada y salida de las tarjetas */}
-                <div className="absolute left-0 top-0 bottom-0 w-12 sm:w-24 bg-linear-to-r from-[#101720] to-transparent z-10 pointer-events-none"></div>
-                <div className="absolute right-0 top-0 bottom-0 w-12 sm:w-24 bg-linear-to-l from-[#101720] to-transparent z-10 pointer-events-none"></div>
+                <div className="relative">
+                {/* Gradientes para suavizar la entrada y salida de las tarjetas (solo sobre las tarjetas, no sobre el título) */}
+                <div className="absolute left-0 top-0 bottom-0 w-12 sm:w-24 bg-linear-to-r from-[#eef1f5] to-transparent z-10 pointer-events-none"></div>
+                <div className="absolute right-0 top-0 bottom-0 w-12 sm:w-24 bg-linear-to-l from-[#eef1f5] to-transparent z-10 pointer-events-none"></div>
 
                 <Swiper
                     modules={[Autoplay, FreeMode]}
@@ -90,6 +94,7 @@ export const Radar = () => {
                         </SwiperSlide>
                     ))}
                 </Swiper>
+                </div>
             </section>
         </ScrollReveal>
     );

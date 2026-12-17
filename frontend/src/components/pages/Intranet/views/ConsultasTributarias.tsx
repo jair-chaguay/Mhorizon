@@ -108,6 +108,7 @@ const ESTADOS: Record<Estado, { texto: string; clase: string; punto: string }> =
 const TIPOS: Record<string, string> = {
   tributaria: 'Tributaria',
   contable: 'Contable',
+  otros: 'Otros relacionados',
   tributaria_contable: 'Tributaria y contable',
   fuera_de_alcance: 'Fuera de alcance',
 };

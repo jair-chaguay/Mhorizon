@@ -72,7 +72,7 @@ return (
     <Header />
 
     {/* Orden: quiénes somos y prueba (logos), qué hacemos, el servicio nuevo, quién lo hace,
-        la herramienta sin costo y, al final, contenido y contacto */}
+        la herramienta sin costo y, al final, la actualidad (Radar), nuestro contenido y contacto */}
     <Hero />
     <Eslogan />
     <LogosClientes />
@@ -80,8 +80,8 @@ return (
     <ConsultoriaHome />
     <EquipoHome />
     <CalculadoraHome />
-    <InfoRelaci />
     <Radar />
+    <InfoRelaci />
 
     <section className='bg-blue-200'>
       <Frase blanco='¿QUÉ DESAFÍO NECESITA ' naranja='RESOLVER SU EMPRESA?' styles='font-extrabold text-[2.2rem] sm:text-[2.8rem] md:text-[3rem] leading-[1.1] mb-6 uppercase' />

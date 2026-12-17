@@ -63,6 +63,7 @@ class MembresiaTributariaTest extends TestCase
             'correo'   => 'maria@andina.com',
             'telefono' => '099 123 4567',
             'ciudad'   => 'Guayaquil',
+            'password' => 'Andina2026',
             'acepta'   => true,
         ], $cambios);
     }
@@ -106,6 +107,8 @@ class MembresiaTributariaTest extends TestCase
 
         $u = Usuario::where('correo', 'maria@andina.com')->first();
         $this->assertSame(4, (int) $u->rol_id);
+        // Entra al Portal Cliente con la contraseña que eligió
+        $this->assertTrue(\Illuminate\Support\Facades\Hash::check('Andina2026', $u->password_hash));
         $this->assertSame($u->id, $m->usuario_id);
         $this->assertSame('registro', $m->eventos()->first()->tipo);
 
@@ -125,6 +128,11 @@ class MembresiaTributariaTest extends TestCase
             ->assertStatus(422)->assertJsonValidationErrors(['acepta']);
         $this->postJson('/api/membresia/registro', $this->registro(['ruc' => '1790012345001', 'correo' => 'otra@x.com', 'telefono' => '0988888888', 'perfil' => 'Dios']))
             ->assertStatus(422)->assertJsonValidationErrors(['perfil']);
+        // Contraseña: 8 caracteres o más, con letras y números
+        foreach (['', 'corta1', 'solosletras', '1234567890'] as $clave) {
+            $this->postJson('/api/membresia/registro', $this->registro(['ruc' => '1790012345001', 'correo' => 'otra@x.com', 'telefono' => '0988888888', 'password' => $clave]))
+                ->assertStatus(422)->assertJsonValidationErrors(['password']);
+        }
     }
 
     public function test_un_ruc_un_correo_un_celular(): void
@@ -157,6 +165,18 @@ class MembresiaTributariaTest extends TestCase
         $u = Usuario::create(['rol_id' => 4, 'nombre' => 'María', 'apellido' => 'López', 'correo' => 'maria@andina.com', 'password_hash' => 'x', 'activo' => true]);
         $this->postJson('/api/membresia/registro', $this->registro())->assertCreated()->assertJson(['cuenta' => 'existente']);
         $this->assertSame($u->id, Membresia::first()->usuario_id);
+        $this->assertSame(1, Usuario::count());
+        // Nunca se cambia la contraseña de una cuenta que ya existe
+        $this->assertSame('x', $u->fresh()->password_hash);
+    }
+
+    public function test_un_cliente_con_servicios_queda_vinculado_sin_tocar_su_cuenta(): void
+    {
+        $c = Usuario::create(['rol_id' => 2, 'nombre' => 'María', 'apellido' => 'López', 'correo' => 'maria@andina.com', 'password_hash' => 'x', 'activo' => true]);
+        $this->postJson('/api/membresia/registro', $this->registro())->assertCreated()->assertJson(['cuenta' => 'cliente']);
+        $this->assertSame($c->id, Membresia::first()->usuario_id);
+        $this->assertSame(2, (int) $c->fresh()->rol_id);
+        $this->assertSame('x', $c->fresh()->password_hash);
         $this->assertSame(1, Usuario::count());
     }
 
@@ -408,9 +428,112 @@ class MembresiaTributariaTest extends TestCase
         $ajena = ConsultaTributaria::where('membresia_id', $b->id)->first();
         $this->getJson("/api/miembro/consultas/{$ajena->id}/documento")->assertNotFound();
 
-        // El personal no usa el portal de miembros
+        // El mismo Portal Cliente: sus consultas y el informe, y nada de otra empresa
+        $lista = $this->getJson('/api/mis-consultas')->assertOk()->json();
+        $this->assertCount(1, $lista);
+        $this->getJson('/api/mi-membresia')->assertOk()->assertJsonPath('membresia.ruc', '0992345678001');
+        $this->getJson("/api/mis-consultas/{$ajena->id}/documento")->assertNotFound();
+
+        // El personal no usa el portal
         Sanctum::actingAs($this->personal(1));
         $this->getJson('/api/miembro/membresia')->assertForbidden();
+        $this->getJson('/api/mis-consultas')->assertForbidden();
+    }
+
+    public function test_un_cliente_con_membresia_ve_sus_consultas_en_el_portal(): void
+    {
+        $c = Usuario::create(['rol_id' => 2, 'nombre' => 'Luis', 'apellido' => 'Mora', 'correo' => 'luis@andina.com', 'password_hash' => 'x', 'activo' => true]);
+        $this->registrar(['correo' => 'luis@andina.com']);
+        $this->postJson('/api/membresia/consulta', $this->consulta())->assertCreated();
+
+        Sanctum::actingAs($c);
+        $this->assertCount(1, $this->getJson('/api/mis-consultas')->assertOk()->json());
+        $this->getJson('/api/mi-membresia')->assertOk()->assertJsonPath('membresia.estado', 'prueba');
+    }
+
+    public function test_tema_otros_relacionados(): void
+    {
+        $this->registrar();
+        $this->postJson('/api/membresia/consulta', $this->consulta('0992345678001', ['tipo' => 'otros']))->assertCreated();
+        $this->assertSame('otros', ConsultaTributaria::first()->tipo);
+        $this->postJson('/api/membresia/consulta', $this->consulta('0992345678001', ['tipo' => 'ambas']))->assertStatus(422);
+    }
+
+    // ------------------------------------------------------------------ Añadir desde la intranet
+
+    private function clientes(): void
+    {
+        Schema::create('clientes', function (Blueprint $t) {
+            $t->id();
+            $t->string('tipo_persona')->nullable();
+            $t->string('razon_social_nombres');
+            $t->string('identificacion', 13)->unique();
+            $t->timestamps();
+            $t->softDeletes();
+        });
+    }
+
+    private function nueva(array $cambios = []): array
+    {
+        return array_merge([
+            'ruc' => '1790012345001', 'empresa' => 'Importadora Pacífico', 'nombre' => 'Carlos Zambrano', 'perfil' => 'Contador',
+            'correo' => 'carlos@pacifico.ec', 'telefono' => '0987654321', 'ciudad' => 'Quito', 'origen' => 'pago', 'dias' => 90,
+        ], $cambios);
+    }
+
+    public function test_el_equipo_anade_una_membresia_y_crea_el_usuario(): void
+    {
+        Sanctum::actingAs($this->personal(1));
+        $r = $this->postJson('/api/membresias', $this->nueva(['nota' => 'Factura 001-001-000123']))->assertCreated();
+        $r->assertJson(['cuenta' => 'creada_por_equipo'])->assertJsonPath('membresia.estado', 'activa')->assertJsonPath('membresia.acceso', 'miembro');
+
+        $m = Membresia::first();
+        $this->assertTrue($m->periodo_vence_at->isSameDay(now()->addDays(90)));
+        $this->assertTrue($m->gracia_hasta_at->isSameDay(now()->addDays(100)));
+        $this->assertSame(4, (int) $m->usuario->rol_id);
+        $this->assertStringContainsString('90 días pagados', $m->eventos()->first()->detalle);
+        Mail::assertSent(MembresiaRegistroMail::class, fn ($mail) => $mail->hasTo('carlos@pacifico.ec') && $mail->cuenta === 'creada_por_equipo');
+
+        // Prueba sin costo y sin correo al cliente
+        $this->postJson('/api/membresias', $this->nueva(['ruc' => '0992345678001', 'correo' => 'ana@x.ec', 'telefono' => '0981112233', 'origen' => 'prueba', 'dias' => 15, 'avisar' => false]))
+            ->assertCreated()->assertJsonPath('membresia.estado', 'prueba');
+        $this->assertNull(Membresia::where('ruc', '0992345678001')->first()->gracia_hasta_at);
+        Mail::assertNotSent(MembresiaRegistroMail::class, fn ($mail) => $mail->hasTo('ana@x.ec'));
+
+        // Mismo RUC, correo de personal, datos incompletos
+        $this->postJson('/api/membresias', $this->nueva(['correo' => 'otro@x.ec', 'telefono' => '0980000009']))->assertStatus(409);
+        $this->postJson('/api/membresias', $this->nueva(['ruc' => '0190987654001', 'correo' => 'rol1@mhorizon.com.ec', 'telefono' => '0980000009']))->assertStatus(409);
+        $this->postJson('/api/membresias', $this->nueva(['dias' => 0]))->assertStatus(422)->assertJsonValidationErrors(['dias']);
+    }
+
+    public function test_el_equipo_anade_la_membresia_a_un_cliente_que_ya_tenemos(): void
+    {
+        $this->clientes();
+        \DB::table('clientes')->insert(['id' => 7, 'razon_social_nombres' => 'Agrícola El Rosal S.A.', 'identificacion' => '0190987654001']);
+        $cliente = Usuario::create(['rol_id' => 2, 'cliente_id' => 7, 'nombre' => 'Jorge', 'apellido' => 'Mendieta', 'correo' => 'jorge@elrosal.ec', 'password_hash' => 'x', 'activo' => true]);
+        $this->personal(3);
+        Sanctum::actingAs($this->personal(1));
+
+        // Se busca por empresa, RUC, nombre o correo; el personal no aparece
+        $this->getJson('/api/membresias/usuarios?buscar=rosal')->assertOk()
+            ->assertJsonPath('0.id', $cliente->id)->assertJsonPath('0.tipo', 'cliente')->assertJsonPath('0.ruc', '0190987654001');
+        $this->assertCount(0, $this->getJson('/api/membresias/usuarios?buscar=mhorizon')->json());
+
+        $this->postJson('/api/membresias', $this->nueva(['usuario_id' => $cliente->id, 'ruc' => '0190987654001', 'empresa' => 'Agrícola El Rosal S.A.', 'correo' => null]))
+            ->assertCreated()->assertJson(['cuenta' => 'cliente'])->assertJsonPath('membresia.acceso', 'cliente');
+        $m = Membresia::first();
+        $this->assertSame($cliente->id, $m->usuario_id);
+        $this->assertSame('jorge@elrosal.ec', $m->correo);
+        $this->assertSame('x', $cliente->fresh()->password_hash);
+
+        // Ya no aparece para añadir de nuevo, y no se puede elegir a alguien del equipo
+        $this->assertCount(0, $this->getJson('/api/membresias/usuarios?buscar=rosal')->json());
+        $this->postJson('/api/membresias', $this->nueva(['usuario_id' => Usuario::where('rol_id', 3)->first()->id, 'ruc' => '0992345678001', 'telefono' => '0981112233']))
+            ->assertStatus(422);
+
+        // Solo el personal
+        Sanctum::actingAs($cliente);
+        $this->postJson('/api/membresias', $this->nueva())->assertForbidden();
     }
 
     // ------------------------------------------------------------------ Seguimiento (pedir información)

@@ -6,20 +6,33 @@ use App\Models\Usuario;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
-// Acceso al Portal de Miembros (rol 4) de quien se registra en la membresía.
-// Misma regla que el pago con PayPhone: nunca se toca una cuenta de personal o de cliente.
+// Acceso al Portal Cliente de quien tiene membresía. Los miembros (rol 4) entran al mismo portal que los clientes
+// con servicios (rol 2): ven Mis consultas, Informativos y Configuración.
+// Nunca se cambia la contraseña ni los datos de una cuenta que ya existe.
 class CuentaMiembro
 {
+    public const ROL_CLIENTE = 2;
     public const ROL_MIEMBRO = 4;
 
-    /** @return array{0: string, 1: ?Usuario}  creada | existente | conflicto */
-    public static function asegurar(string $nombre, string $correo, ?string $cargo): array
+    /**
+     * creada: usuario nuevo de rol 4 (con la contraseña que eligió o, si la crea el equipo, una al azar que nadie conoce)
+     * existente: ya era miembro (rol 4); se reactiva si estaba dado de baja
+     * cliente: es un cliente con servicios (rol 2); la membresía se le vincula sin tocar su cuenta
+     * conflicto: el correo es de alguien del equipo de MHORIZON; no se vincula
+     *
+     * @return array{0: string, 1: ?Usuario}
+     */
+    public static function asegurar(string $nombre, string $correo, ?string $cargo, ?string $password = null): array
     {
         $correo = mb_strtolower(trim($correo));
         $existente = Usuario::withTrashed()->where('correo', $correo)->first();
 
         if ($existente) {
-            if ((int) $existente->rol_id !== self::ROL_MIEMBRO) {
+            $rol = (int) $existente->rol_id;
+            if ($rol === self::ROL_CLIENTE && !$existente->trashed()) {
+                return ['cliente', $existente];
+            }
+            if ($rol !== self::ROL_MIEMBRO) {
                 return ['conflicto', null];
             }
             if ($existente->trashed()) {
@@ -36,8 +49,8 @@ class CuentaMiembro
             'nombre'        => $partes[0],
             'apellido'      => $partes[1] ?? '',
             'correo'        => $correo,
-            // Contraseña aleatoria que nadie conoce: el cliente crea la suya con "Recuperar credenciales"
-            'password_hash' => Hash::make(Str::random(40)),
+            // Sin contraseña elegida (la crea el equipo), el cliente crea la suya con "Recuperar credenciales"
+            'password_hash' => Hash::make($password ?? Str::random(40)),
             'cargo'         => $cargo,
             'activo'        => true,
         ]);

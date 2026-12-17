@@ -1,16 +1,17 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import axios from 'axios';
-import { ArrowLeft, ArrowRight, Check, CircleAlert, CircleCheck, LoaderCircle, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, CircleAlert, CircleCheck, Eye, EyeOff, LoaderCircle, X } from 'lucide-react';
 import { sugerirCorreo } from '../ConsultaTributaria/datos';
 import { ListaDesplegable } from '../ListaDesplegable';
 import {
     CIUDADES, DIAS_PRUEBA, LIMITE_CONSULTAS, PERFILES, avisarRegistro, guardarRuc, errorCorreo, errorEmpresa, errorNombre,
-    errorRuc, errorTelefono, fechaLarga, formatearRuc, registrarMembresia, soloDigitos,
+    errorPassword, errorRuc, errorTelefono, fechaLarga, formatearRuc, registrarMembresia, soloDigitos,
     type DatosRegistro, type RegistroOk,
 } from './membresiaApi';
 
-// Registro previo de la consultoría: un diálogo corto, de una columna y en 2 pasos (empresa y contacto).
+// Registro previo de la consultoría: un diálogo corto, de una columna y en 3 pasos (empresa, contacto y acceso).
 // Solo pide lo indispensable y no repite la publicidad de la página: quien lo abre ya decidió probar.
+// En el último paso crea su contraseña (con ella entra al Portal Cliente) y acepta los términos.
 
 interface Props {
     isOpen: boolean;
@@ -24,11 +25,13 @@ interface Props {
 type Campo = keyof DatosRegistro;
 type Errores = Partial<Record<Campo, string>>;
 
-const VACIO: DatosRegistro = { ruc: '', empresa: '', ciudad: '', nombre: '', perfil: '', correo: '', telefono: '', acepta: false };
+const VACIO: DatosRegistro = { ruc: '', empresa: '', ciudad: '', nombre: '', perfil: '', correo: '', telefono: '', password: '', acepta: false };
 const PASOS = [
     { titulo: 'Su empresa', campos: ['ruc', 'empresa', 'ciudad'] as Campo[] },
-    { titulo: 'Sus datos de contacto', campos: ['nombre', 'perfil', 'correo', 'telefono', 'acepta'] as Campo[] },
+    { titulo: 'Sus datos de contacto', campos: ['nombre', 'perfil', 'correo', 'telefono'] as Campo[] },
+    { titulo: 'Su acceso al Portal Cliente', campos: ['password', 'acepta'] as Campo[] },
 ];
+const ULTIMO = PASOS.length - 1;
 
 const validar = (c: Campo, d: DatosRegistro): string | null => {
     switch (c) {
@@ -39,7 +42,8 @@ const validar = (c: Campo, d: DatosRegistro): string | null => {
         case 'perfil': return d.perfil ? null : 'Elija su cargo.';
         case 'correo': return errorCorreo(d.correo);
         case 'telefono': return errorTelefono(d.telefono);
-        case 'acepta': return d.acepta ? null : 'Acepte el aviso de privacidad para crear su usuario.';
+        case 'password': return errorPassword(d.password);
+        case 'acepta': return d.acepta ? null : 'Acepte los términos y condiciones y el aviso de privacidad para crear su usuario.';
     }
 };
 
@@ -64,6 +68,7 @@ const Contenido = ({ onClose, onRegistrado, onYaTengoCuenta }: Omit<Props, 'isOp
     const [aviso, setAviso] = useState<string | null>(null);
     const [sugerencia, setSugerencia] = useState<string | null>(null);
     const [enviando, setEnviando] = useState(false);
+    const [verClave, setVerClave] = useState(false);
     const [hecho, setHecho] = useState<RegistroOk | null>(null);
     const sugerenciaVista = useRef(false);
     const devolverFoco = useRef<HTMLElement | null>(null);
@@ -127,8 +132,8 @@ const Contenido = ({ onClose, onRegistrado, onYaTengoCuenta }: Omit<Props, 'isOp
 
     const enviar = async () => {
         if (enviando) return;
-        if (!revisarPaso(0)) return setPaso(0);
-        if (!revisarPaso(1)) return;
+        for (let n = 0; n < ULTIMO; n++) if (!revisarPaso(n)) return setPaso(n);
+        if (!revisarPaso(ULTIMO)) return;
         setEnviando(true);
         setAviso(null);
         try {
@@ -255,8 +260,12 @@ const Contenido = ({ onClose, onRegistrado, onYaTengoCuenta }: Omit<Props, 'isOp
                         </span>
                         <h2 id={`${idBase}-titulo`} className="mt-4 text-xl font-bold text-navy-900">Su prueba está activa</h2>
                         <p id={`${idBase}-desc`} className="mx-auto mt-2 max-w-[22rem] text-[0.92rem] leading-relaxed text-slate-600">
-                            Tiene {hecho.limite} consultas hasta el {fechaLarga(hecho.vence)}. Le enviamos a <span className="font-semibold text-navy-900">{hecho.correo}</span> los
-                            pasos para entrar a su Portal de Miembros.
+                            Tiene {hecho.limite} consultas hasta el {fechaLarga(hecho.vence)}. Le enviamos los detalles a <span className="font-semibold text-navy-900">{hecho.correo}</span>.
+                        </p>
+                        <p className="mx-auto mt-3 max-w-[22rem] rounded-lg bg-slate-50 px-4 py-3 text-[0.86rem] leading-relaxed text-slate-600">
+                            {hecho.cuenta === 'creada'
+                                ? 'Para ver sus consultas e informes, entre al Portal Cliente con su correo y la contraseña que acaba de crear.'
+                                : 'Su correo ya tenía un usuario: entre al Portal Cliente con su contraseña de siempre. Ahí verá también estas consultas.'}
                         </p>
                         <button
                             type="button"
@@ -274,8 +283,8 @@ const Contenido = ({ onClose, onRegistrado, onYaTengoCuenta }: Omit<Props, 'isOp
                         noValidate
                         onSubmit={(e) => {
                             e.preventDefault();
-                            if (paso === 0) {
-                                if (revisarPaso(0)) setPaso(1);
+                            if (paso < ULTIMO) {
+                                if (revisarPaso(paso)) setPaso(paso + 1);
                             } else enviar();
                         }}
                         className="flex min-h-0 flex-1 flex-col"
@@ -296,18 +305,19 @@ const Contenido = ({ onClose, onRegistrado, onYaTengoCuenta }: Omit<Props, 'isOp
                         </header>
 
                         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 pb-2 sm:px-7">
-                            {paso === 0 ? (
+                            {paso === 0 && (
                                 <>
                                     {texto('ruc', 'RUC de la empresa', { inputMode: 'numeric', autoComplete: 'off', maxLength: 16 }, 'Con este RUC ingresará al chat para consultar.')}
                                     {texto('empresa', 'Razón social', { autoComplete: 'organization' })}
                                     {lista('ciudad', 'Ciudad', CIUDADES.map((c) => ({ valor: c === 'Otra ciudad' ? 'Otra' : c, texto: c })))}
                                 </>
-                            ) : (
+                            )}
+                            {paso === 1 && (
                                 <>
                                     {texto('nombre', 'Nombre y apellido', { autoComplete: 'name' })}
                                     {lista('perfil', 'Cargo', PERFILES)}
                                     <div>
-                                        {texto('correo', 'Correo', { type: 'email', inputMode: 'email', autoComplete: 'email', autoCapitalize: 'none', spellCheck: false }, sugerencia ? undefined : 'Aquí recibirá las respuestas.')}
+                                        {texto('correo', 'Correo', { type: 'email', inputMode: 'email', autoComplete: 'email', autoCapitalize: 'none', spellCheck: false }, sugerencia ? undefined : 'Aquí recibirá las respuestas. También es su usuario del Portal Cliente.')}
                                         {sugerencia && (
                                             <p className="mt-1.5 text-[0.8rem] text-amber-800">
                                                 ¿Quiso decir <strong>{sugerencia}</strong>?{' '}
@@ -318,7 +328,60 @@ const Contenido = ({ onClose, onRegistrado, onYaTengoCuenta }: Omit<Props, 'isOp
                                         )}
                                     </div>
                                     {texto('telefono', 'Celular', { type: 'tel', inputMode: 'tel', autoComplete: 'tel' })}
+                                </>
+                            )}
+                            {paso === 2 && (
+                                <>
+                                    {/* El usuario es el correo: se muestra para que sepa con qué entrar (y lo guarde el gestor de contraseñas) */}
                                     <div>
+                                        <p className="mb-1.5 text-[0.84rem] font-semibold text-navy-900">Usuario</p>
+                                        <p className="truncate rounded-lg bg-slate-50 px-3.5 py-2.5 text-[0.94rem] text-slate-700">{d.correo.trim().toLowerCase()}</p>
+                                        <input type="email" name="username" autoComplete="username" value={d.correo.trim().toLowerCase()} readOnly hidden />
+                                    </div>
+                                    <div>
+                                        {etiqueta('password', 'Cree su contraseña')}
+                                        <div className="relative">
+                                            <input
+                                                id={id('password')}
+                                                name="password"
+                                                type={verClave ? 'text' : 'password'}
+                                                value={d.password}
+                                                onChange={(e) => cambiar('password', e.target.value)}
+                                                onBlur={() => alSalir('password')}
+                                                aria-invalid={!!errores.password}
+                                                aria-describedby={describe('password', true)}
+                                                autoComplete="new-password"
+                                                maxLength={72}
+                                                disabled={enviando}
+                                                className={CLASE_CAMPO.replace('pr-9', 'pr-11')}
+                                            />
+                                            <button
+                                                type="button"
+                                                onClick={() => setVerClave((v) => !v)}
+                                                aria-label={verClave ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                                                aria-pressed={verClave}
+                                                className="absolute right-1.5 top-1/2 flex h-9 w-9 -translate-y-1/2 cursor-pointer items-center justify-center rounded-md text-slate-400 transition hover:bg-slate-100 hover:text-navy-900"
+                                            >
+                                                {verClave ? <EyeOff size={17} /> : <Eye size={17} />}
+                                            </button>
+                                        </div>
+                                        {!errores.password && (
+                                            <ul id={ayudaId('password')} className="mt-2 space-y-1 text-[0.78rem]">
+                                                {[
+                                                    { ok: d.password.length >= 8, texto: '8 caracteres o más' },
+                                                    { ok: /[A-Za-zÁÉÍÓÚáéíóúÑñ]/.test(d.password) && /\d/.test(d.password), texto: 'Letras y números' },
+                                                ].map((r) => (
+                                                    <li key={r.texto} className={`flex items-center gap-1.5 ${r.ok ? 'text-emerald-700' : 'text-slate-500'}`}>
+                                                        {r.ok ? <Check size={13} aria-hidden /> : <span className="mx-[3px] h-[7px] w-[7px] rounded-full border border-current" aria-hidden />}
+                                                        {r.texto}
+                                                        <span className="sr-only">{r.ok ? ' (cumple)' : ' (falta)'}</span>
+                                                    </li>
+                                                ))}
+                                            </ul>
+                                        )}
+                                        <MensajeError id={errorId('password')} texto={errores.password} />
+                                    </div>
+                                    <div className="pt-1">
                                         <label className="flex cursor-pointer items-start gap-2.5 text-[0.84rem] leading-snug text-slate-600">
                                             <input
                                                 id={id('acepta')}
@@ -330,7 +393,9 @@ const Contenido = ({ onClose, onRegistrado, onYaTengoCuenta }: Omit<Props, 'isOp
                                                 className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-brand-600"
                                             />
                                             <span>
-                                                Acepto el{' '}
+                                                Acepto los{' '}
+                                                <a href="/terminos-de-uso#membresia" target="_blank" rel="noopener noreferrer" className="font-medium text-navy-900 underline underline-offset-2">términos y condiciones</a>{' '}
+                                                y el{' '}
                                                 <a href="/politicas-de-privacidad" target="_blank" rel="noopener noreferrer" className="font-medium text-navy-900 underline underline-offset-2">aviso de privacidad</a>.
                                             </span>
                                         </label>
@@ -348,7 +413,7 @@ const Contenido = ({ onClose, onRegistrado, onYaTengoCuenta }: Omit<Props, 'isOp
                             {paso > 0 && (
                                 <button
                                     type="button"
-                                    onClick={() => { setAviso(null); setPaso(0); }}
+                                    onClick={() => { setAviso(null); setPaso(paso - 1); }}
                                     disabled={enviando}
                                     className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-2 py-2.5 text-sm font-medium text-slate-600 transition hover:text-navy-900 disabled:opacity-50"
                                 >
@@ -362,7 +427,7 @@ const Contenido = ({ onClose, onRegistrado, onYaTengoCuenta }: Omit<Props, 'isOp
                             >
                                 {enviando ? (
                                     <><LoaderCircle size={17} className="animate-spin" /> Creando…</>
-                                ) : paso === 0 ? (
+                                ) : paso < ULTIMO ? (
                                     <>Continuar <ArrowRight size={17} /></>
                                 ) : (
                                     'Crear mi usuario'

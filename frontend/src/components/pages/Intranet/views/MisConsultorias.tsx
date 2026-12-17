@@ -1,12 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import axios from 'axios';
 import {
-  AlertTriangle, ArrowLeft, CheckCircle2, Clock, CloudUpload, Copy, Download, FileText, Inbox,
+  AlertTriangle, ArrowLeft, CheckCircle2, Clock, CloudUpload, Copy, Download, ExternalLink, FileText, Inbox,
   Loader2, MessageSquareText, Paperclip, Plus, RefreshCw, Search, Send, X,
 } from 'lucide-react';
 import api from '../../../../api/axios';
 
-type Tipo = 'tributaria' | 'contable' | 'tributaria_contable';
+type Tipo = 'tributaria' | 'contable' | 'otros' | 'tributaria_contable';
 type Filtro = 'todas' | 'en_revision' | 'respondida';
 
 interface Consulta {
@@ -79,6 +79,7 @@ const MisConsultorias: React.FC = () => {
   const [arrastrando, setArrastrando] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [bajando, setBajando] = useState<number | null>(null);
+  const [viendo, setViendo] = useState<number | null>(null);
   const [borradorGuardado, setBorradorGuardado] = useState(false);
   const inputArchivos = useRef<HTMLInputElement>(null);
   const areaConsulta = useRef<HTMLTextAreaElement>(null);
@@ -203,6 +204,29 @@ const MisConsultorias: React.FC = () => {
       setAviso({ tipo: 'error', texto: 'No se pudo descargar el informe.' });
     } finally {
       setBajando(null);
+    }
+  };
+
+  // Ver el informe en una pestaña aparte: la pestaña se abre en el mismo clic (si no, el navegador la bloquea)
+  // y se llena cuando llega el PDF con la sesión del colaborador
+  const verInforme = async (c: Consulta) => {
+    const pestana = window.open('', '_blank');
+    setViendo(c.id);
+    try {
+      const { data } = await api.get(`/mis-consultorias/${c.id}/documento`, { responseType: 'blob' });
+      const url = URL.createObjectURL(new Blob([data as Blob], { type: 'application/pdf' }));
+      if (pestana) {
+        pestana.opener = null;
+        pestana.location.href = url;
+      } else {
+        window.open(url, '_blank', 'noopener');
+      }
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    } catch {
+      pestana?.close();
+      setAviso({ tipo: 'error', texto: 'No se pudo abrir el informe.' });
+    } finally {
+      setViendo(null);
     }
   };
 
@@ -385,9 +409,14 @@ const MisConsultorias: React.FC = () => {
             <p className="mt-1 text-sm text-emerald-900/80">La respuesta también llegó a su correo, con el informe adjunto.</p>
             <div className="mt-3 flex flex-wrap gap-2">
               {c.tiene_informe && (
-                <button type="button" onClick={() => descargar(c)} disabled={bajando === c.id} className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-brand-600 px-3.5 py-2 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-50">
-                  {bajando === c.id ? <Loader2 size={15} className="animate-spin" /> : <Download size={15} />} Descargar informe PDF
-                </button>
+                <>
+                  <button type="button" onClick={() => verInforme(c)} disabled={viendo === c.id} className="inline-flex cursor-pointer items-center gap-2 rounded-lg bg-brand-600 px-3.5 py-2 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-50">
+                    {viendo === c.id ? <Loader2 size={15} className="animate-spin" /> : <ExternalLink size={15} />} Ver informe PDF
+                  </button>
+                  <button type="button" onClick={() => descargar(c)} disabled={bajando === c.id} className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 hover:border-brand-500 hover:text-brand-700 disabled:opacity-50">
+                    {bajando === c.id ? <Loader2 size={15} className="animate-spin" /> : <Download size={15} />} Descargar
+                  </button>
+                </>
               )}
               {c.seguimiento && (
                 <a href={c.seguimiento} target="_blank" rel="noreferrer" className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 hover:border-brand-500 hover:text-brand-700">

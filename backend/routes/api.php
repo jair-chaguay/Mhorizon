@@ -107,6 +107,8 @@ Route::middleware('auth:sanctum')->group(function () {
 
         // Membresías tributarias: clientes registrados, su prueba de 30 días, activar y desactivar
         Route::get('/membresias', [MembresiaAdminController::class, 'index']);
+        Route::post('/membresias', [MembresiaAdminController::class, 'crear']);
+        Route::get('/membresias/usuarios', [MembresiaAdminController::class, 'usuarios']);
         Route::get('/membresias/{id}', [MembresiaAdminController::class, 'show']);
         Route::post('/membresias/{id}/activar', [MembresiaAdminController::class, 'activar']);
         Route::post('/membresias/{id}/desactivar', [MembresiaAdminController::class, 'desactivar']);
@@ -124,8 +126,10 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::delete('/usuario/{id}', [UsuarioController::class, 'destroy']);
     });
 
-    // Portal del cliente: sus consultas de consultoría tributaria y contable
-    Route::middleware('rol:2')->group(function () {
+    // Portal Cliente: lo usan los clientes con servicios (rol 2) y los miembros de la membresía (rol 4).
+    // Sus consultas de consultoría y, si tiene membresía, su estado
+    Route::middleware('rol:2,4')->group(function () {
+        Route::get('/mi-membresia', [MiembroMembresiaController::class, 'index']);
         Route::get('/mis-consultas', [ConsultaTributariaClienteController::class, 'index']);
         Route::get('/mis-consultas/{id}/documento', [ConsultaTributariaClienteController::class, 'documento']);
         Route::get('/mis-consultas/{id}/archivo/{indice}', [ConsultaTributariaClienteController::class, 'archivo']);

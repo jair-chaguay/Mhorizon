@@ -48,9 +48,24 @@ export const Terminos = () => {
                         </p>
                     </div>
 
+                    {/* Borrador para revisión de MHORIZON: condiciones de la membresía de consultoría y del Portal Cliente */}
+                    <div id="membresia">
+                        <h2 className="text-lg md:text-xl font-semibold text-gray-900 mb-3">
+                            5. Membresía de Consultoría Tributaria y Contable y Portal Cliente
+                        </h2>
+                        <ul className="list-disc space-y-2 pl-5">
+                            <li>Cada empresa puede tener una sola membresía, asociada a su RUC, a un correo y a un número de celular. El usuario declara que los datos que registra son verdaderos y que está autorizado para consultar en nombre de la empresa.</li>
+                            <li>El acceso al Portal Cliente es personal. El usuario es responsable de mantener su contraseña en reserva y de las consultas que se envíen con su cuenta.</li>
+                            <li>La prueba sin costo dura 30 días e incluye hasta 10 consultas. Al terminar, no se pueden enviar nuevas consultas hasta que se active la membresía; las consultas y los informes anteriores siguen disponibles en el Portal Cliente.</li>
+                            <li>La membresía incluye hasta 10 consultas por período. Las consultas que no se usan en un período no se acumulan para el siguiente. Al terminar cada período hay un plazo de 10 días para el pago de la renovación.</li>
+                            <li>Las respuestas se entregan por escrito y se basan en la información y los documentos que el usuario envía. Si la información está incompleta, MHORIZON puede pedir que se complete antes de responder.</li>
+                            <li>MHORIZON puede desactivar el acceso de una cuenta que se use de forma contraria a estos términos.</li>
+                        </ul>
+                    </div>
+
                     <div>
                         <h2 className="text-lg md:text-xl font-semibold text-gray-900 mb-3">
-                            5. Jurisdicción y Ley Aplicable
+                            6. Jurisdicción y Ley Aplicable
                         </h2>
                         <p>
                             Los presentes términos se rigen e interpretan de acuerdo con las leyes de la República del Ecuador. Para cualquier controversia que pudiera derivarse del acceso o uso de este sitio web, las partes se someten a la jurisdicción de los tribunales competentes de la ciudad de Guayaquil.
