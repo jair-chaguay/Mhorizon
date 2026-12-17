@@ -8,7 +8,7 @@ export const HeroLogistico = () => {
 
             <div className="relative z-10 w-full md:w-[75%] lg:w-[65%] pt-0 reveal-element">
                 <div className="max-w-3xl">
-                    <p className="inline-block bg-white/10 text-orange-500 border border-orange-500/30 px-4 py-2 text-center rounded-sm text-[0.75rem] font-bold tracking-widest uppercase mb-4 backdrop-blur-sm">
+                    <p className="etiqueta mb-4">
                         MERCADO GLOBAL
                     </p>
 

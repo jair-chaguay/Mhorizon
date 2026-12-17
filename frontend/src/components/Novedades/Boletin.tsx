@@ -22,7 +22,7 @@ export const Boletin = ({ boletines, loading, currentPage, totalPages, onPageCha
     };
 
     return (
-        <section className="py-10 bg-gray-50 pb-24">
+        <section className="py-10 bg-gray-800 pb-24">
             <ScrollReveal className="max-w-350 mx-auto px-5 sm:px-8 md:px-12">
 
                 {loading ? (
@@ -61,7 +61,7 @@ export const Boletin = ({ boletines, loading, currentPage, totalPages, onPageCha
                                         <p className="text-white/90 font-light text-[0.95rem] mb-8 leading-relaxed">Suscríbase para recibir mensualmente una síntesis de los cambios regulatorios e informativos.</p>
                                         <form className="space-y-4">
                                             <input className="w-full bg-white/10 border border-white/30 rounded-md px-4 py-3 text-[0.95rem] placeholder:text-white/70 focus:bg-white/20 focus:border-white outline-none transition-all" placeholder="Correo electrónico" type="email" required />
-                                            <button type="button" className="w-full bg-blue-200 text-white font-bold py-3.5 rounded-md text-[0.85rem] hover:bg-white hover:text-blue-200 transition-colors duration-300 uppercase tracking-widest shadow-md cursor-pointer">SUSCRIBIRME</button>
+                                            <button type="button" className="w-full bg-blue-200 text-white font-bold py-3.5 rounded-sm text-[0.85rem] hover:bg-white hover:text-blue-200 transition-colors duration-300 uppercase tracking-widest shadow-md cursor-pointer">SUSCRIBIRME</button>
                                         </form>
                                     </div>
                                 </article>

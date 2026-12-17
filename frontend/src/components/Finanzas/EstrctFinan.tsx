@@ -28,7 +28,7 @@ export const EstrctFinan = () => {
             <ScrollReveal className="max-w-350 mx-auto px-5 sm:px-8 md:px-12 relative z-10">
 
                 <div className="text-center mb-16 reveal-element">
-                    <span className="text-orange-500 font-bold tracking-[0.2em] text-[0.85rem] uppercase mb-2 block">
+                    <span className="etiqueta mb-2">
                         Ingeniería de negocios
                     </span>
                     <div>
@@ -52,7 +52,7 @@ export const EstrctFinan = () => {
                 <div className="mt-16 flex justify-center reveal-element delay-300">
                     <div className="inline-flex items-center gap-4 bg-orange-500/10 border border-orange-500/30 px-6 py-6 rounded-full">
                         <span className="text-orange-500 text-3xl font-extrabold leading-none">100%</span>
-                        <span className="text-orange-500 text-[0.88rem] font-bold uppercase tracking-widest border-l border-orange-500/30 pl-4 py-1">Precisión Auditada</span>
+                        <span className="etiqueta">Precisión Auditada</span>
                     </div>
                 </div>
             </ScrollReveal>

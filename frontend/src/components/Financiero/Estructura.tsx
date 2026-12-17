@@ -45,12 +45,12 @@ export const Estructura = () => {
                                 "La confianza del mercado se construye sobre la solidez financiera y el cumplimiento estricto."
 
                             </p>
-                            <p className="text-orange-500 font-bold text-[0.75rem] uppercase tracking-widest mt-6">Filosofía Corporativa</p>
+                            <p className="etiqueta mt-6">Filosofía Corporativa</p>
                         </div>
                     </div>
 
                     <div className="w-full lg:w-[55%] reveal-element delay-100 mt-8 lg:mt-0">
-                        <span className="text-orange-500 font-bold tracking-[0.2em] text-[0.85rem] uppercase mb-2 block">
+                        <span className="etiqueta mb-2">
                             Serivicios especializados
                         </span>
                         <h2 className="text-blue-200 font-extrabold text-[2rem] sm:text-[2.5rem] tracking-tight leading-tight mb-12">

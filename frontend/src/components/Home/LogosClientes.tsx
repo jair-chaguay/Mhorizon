@@ -36,7 +36,8 @@ const FILAS = [
     { logos: CLIENTES.slice(mitad), sentido: 'derecha', duracion: '70s' },
 ]
 
-const Logo = ({ src, nombre, oculto }: { src: string; nombre: string; oculto?: boolean }) => (
+// La misma tarjeta se usa en el portafolio de cada sector (Clients/PortafolioSector.tsx)
+export const TarjetaLogo = ({ src, nombre, oculto }: { src: string; nombre: string; oculto?: boolean }) => (
     <li aria-hidden={oculto || undefined} className="shrink-0 px-1.5 sm:px-2">
         <div className="flex aspect-[2/1] w-[150px] items-center justify-center rounded-xl border border-slate-200/80 bg-white p-1.5 shadow-[0_1px_3px_rgba(23,30,39,0.06)] transition duration-300 hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-[0_10px_24px_-12px_rgba(23,30,39,0.28)] sm:w-[188px] sm:p-2">
             <img
@@ -55,7 +56,7 @@ const Logo = ({ src, nombre, oculto }: { src: string; nombre: string; oculto?: b
 export const LogosClientes = () => (
     <ScrollReveal as="section" aria-labelledby="titulo-clientes" className="overflow-hidden border-b border-gray-200 bg-gray-800 py-14 sm:py-16">
         <div className="mx-auto mb-9 max-w-350 px-5 text-center sm:px-8 md:px-12 reveal-element">
-            <span className="mb-2 block text-[0.8rem] font-bold uppercase tracking-[0.2em] text-orange-500">
+            <span className="etiqueta mb-2">
                 Portafolio de clientes actuales e históricos
             </span>
             <h2 id="titulo-clientes" className="text-[1.5rem] font-extrabold uppercase leading-tight tracking-tight text-blue-200 sm:text-[1.9rem]">
@@ -75,11 +76,11 @@ export const LogosClientes = () => (
                         style={{ ['--duracion' as string]: fila.duracion }}
                     >
                         {fila.logos.map(([src, nombre]) => (
-                            <Logo key={src} src={src} nombre={nombre} />
+                            <TarjetaLogo key={src} src={src} nombre={nombre} />
                         ))}
                         {/* Copia para que el desfile no tenga cortes */}
                         {fila.logos.map(([src, nombre]) => (
-                            <Logo key={`${src}-copia`} src={src} nombre={nombre} oculto />
+                            <TarjetaLogo key={`${src}-copia`} src={src} nombre={nombre} oculto />
                         ))}
                     </ul>
                 </div>

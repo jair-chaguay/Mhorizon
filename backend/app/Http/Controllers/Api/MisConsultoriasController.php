@@ -36,13 +36,14 @@ class MisConsultoriasController extends Controller
         $data = $request->validate([
             'titulo'     => 'required|string|max:30',
             'ciudad'     => 'required|string|max:100',
-            'tipo'       => ['required', 'string', Rule::in(ConsultaTributariaController::TIPOS)],
+            // El equipo no clasifica su consulta al enviarla: el tipo queda vacío y se puede definir al revisarla
+            'tipo'       => ['nullable', 'string', Rule::in(ConsultaTributariaController::TIPOS)],
             'consulta'   => 'required|string|min:30|max:5000',
             'archivos'   => 'nullable|array|max:5',
             'archivos.*' => 'file|mimes:pdf|max:10240', // 10 MB por archivo
         ], [
             'required'         => 'Falta el campo :attribute.',
-            'tipo.in'          => 'Indique si la consulta es tributaria, contable o ambas.',
+            'tipo.in'          => 'Elija el tema de su consulta: tributaria, contable u otros relacionados.',
             'consulta.min'     => 'Describa la consulta con un poco más de detalle (mínimo 30 caracteres).',
             'consulta.max'     => 'La consulta puede tener máximo 5000 caracteres.',
             'archivos.max'     => 'Puede adjuntar máximo 5 archivos.',
@@ -69,7 +70,7 @@ class MisConsultoriasController extends Controller
             $consulta = $consultante->consultas()->create([
                 'usuario_id' => $usuario->id,
                 'consulta'   => trim($data['consulta']),
-                'tipo'       => $data['tipo'],
+                'tipo'       => $data['tipo'] ?? null,
                 'estado'     => 'pendiente',
             ]);
 

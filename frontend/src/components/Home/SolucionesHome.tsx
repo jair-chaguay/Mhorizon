@@ -92,7 +92,7 @@ const Detalle = ({ s, compacto = false }: { s: Servicio; compacto?: boolean }) =
       <div className={compacto ? "mt-6" : "mt-auto pt-7"}>
         <Link
           to={s.ruta}
-          className="group inline-flex items-center gap-2 rounded-md bg-blue-200 px-5 py-3 text-sm font-bold uppercase tracking-wider text-white shadow-md transition-colors duration-300 hover:bg-orange-500"
+          className="group inline-flex items-center gap-2 rounded-sm bg-blue-200 px-5 py-3 text-sm font-bold uppercase tracking-wider text-white shadow-md transition-colors duration-300 hover:bg-orange-500"
         >
           Conocer el servicio
           <ArrowRight size={17} className="transition-transform group-hover:translate-x-1" />

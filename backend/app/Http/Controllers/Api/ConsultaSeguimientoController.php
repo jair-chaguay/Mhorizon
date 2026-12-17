@@ -12,7 +12,7 @@ class ConsultaSeguimientoController extends Controller
     private function buscar(string $token): ConsultaTributaria
     {
         abort_unless(strlen($token) >= 32, 404);
-        return ConsultaTributaria::with(['consultante', 'aclaraciones', 'reestructuracion:id,consulta_origen_id,token'])
+        return ConsultaTributaria::with(['consultante', 'membresia', 'aclaraciones', 'reestructuracion:id,consulta_origen_id,token'])
             ->where('token', $token)
             ->firstOrFail();
     }
@@ -27,6 +27,8 @@ class ConsultaSeguimientoController extends Controller
             default          => 'en_revision',
         };
         $p = $c->consultante;
+        // Con membresía, las consultas disponibles son las de su período (no se acumulan)
+        $m = $c->membresia;
 
         return [
             'numero'                 => 'CT-' . $c->id,
@@ -50,8 +52,8 @@ class ConsultaSeguimientoController extends Controller
             'aclaracion_hasta'       => $c->aclaracionHasta()?->toIso8601String(),
             // Información pedida por el revisor
             'solicitud'              => $estado === 'esperando_info' ? $c->solicitud_informacion : null,
-            'cupos'                  => $p ? $p->cuposSinVencimiento() : 0,
-            'limite'                 => $p ? (int) $p->limite_consultas : 0,
+            'cupos'                  => $m ? ($m->activa ? $m->restantes() : 0) : ($p ? $p->cuposSinVencimiento() : 0),
+            'limite'                 => $m ? $m->limite() : ($p ? (int) $p->limite_consultas : 0),
             // Cuando ya completó la información: el número de la consulta nueva
             'nueva'                  => $c->reestructuracion ? [
                 'numero' => 'CT-' . $c->reestructuracion->id,
@@ -106,7 +108,7 @@ class ConsultaSeguimientoController extends Controller
         ]);
 
         return DB::transaction(function () use ($request, $token, $data) {
-            $original = ConsultaTributaria::with('consultante')->where('token', $token)->lockForUpdate()->firstOrFail();
+            $original = ConsultaTributaria::with(['consultante', 'membresia'])->where('token', $token)->lockForUpdate()->firstOrFail();
 
             if ($original->estado !== 'esperando_info') {
                 return response()->json(['message' => 'Esta consulta no está esperando información.'], 409);
@@ -114,7 +116,12 @@ class ConsultaSeguimientoController extends Controller
 
             // Como la información la pidió MHORIZON, se permite aunque la prueba haya vencido,
             // pero solo si le queda al menos una consulta
-            if ($original->consultante->cuposSinVencimiento() <= 0) {
+            // Si es de una membresía, cuenta su período; mientras la membresía no esté desactivada a mano.
+            $membresia = $original->membresia;
+            $sinCupo = $membresia
+                ? (!$membresia->activa || $membresia->restantes() <= 0)
+                : $original->consultante->cuposSinVencimiento() <= 0;
+            if ($sinCupo) {
                 return response()->json([
                     'codigo'  => 'SIN_CONSULTAS',
                     'message' => 'Ya no le quedan consultas disponibles para reestructurar esta consultoría.',
@@ -122,6 +129,7 @@ class ConsultaSeguimientoController extends Controller
             }
 
             $nueva = $original->consultante->consultas()->create([
+                'membresia_id'       => $original->membresia_id,
                 'consulta_origen_id' => $original->id,
                 'consulta'           => $original->consulta . "\n\nInformación adicional:\n" . trim($data['informacion']),
                 'tipo'               => $original->tipo,
@@ -147,7 +155,7 @@ class ConsultaSeguimientoController extends Controller
                 'success' => true,
                 'numero'  => 'CT-' . $nueva->id,
                 'token'   => $nueva->token,
-                'cupos'   => $original->consultante->cuposSinVencimiento(),
+                'cupos'   => $membresia ? $membresia->fresh()->restantes() : $original->consultante->cuposSinVencimiento(),
             ], 201);
         });
     }

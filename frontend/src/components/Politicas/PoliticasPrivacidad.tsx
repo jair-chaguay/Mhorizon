@@ -1,10 +1,10 @@
 
 export const PoliticasPrivacidad = () => {
     return (
-        <section className="bg-white py-16 md:py-24 ">
+        <section className="bg-white py-16 md:py-24">
             <div className="max-w-4xl mx-auto px-5 sm:px-8 md:px-12">
                 <div className="mb-14">
-                    <h1 className="text-[2rem] border-l-6 border-l-orange-500 pl-10  md:text-[2.5rem] font-bold text-gray-900 mb-6">
+                    <h1 className="text-[2rem] md:text-[2.5rem] font-bold text-gray-900 mb-6">
                         POLÍTICAS DE PRIVACIDAD Y SEGURIDAD DE LA INFORMACIÓN
                     </h1>
                 </div>

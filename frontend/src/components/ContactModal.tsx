@@ -111,7 +111,7 @@ export const ContactModal = ({ isOpen, onClose }: ContactModalProps) => {
                     </svg>
                 </button>
 
-                <span className="text-orange-500 font-bold tracking-[0.2em] text-[0.8rem] uppercase mb-2 block text-center sm:text-left">
+                <span className="etiqueta mb-2 text-center sm:text-left">
                     Formulario de Contacto
                 </span>
                 <h2 className="text-blue-200 font-extrabold text-[1.8rem] sm:text-[2.2rem] leading-tight text-center sm:text-left mb-8 tracking-tight">
@@ -179,7 +179,7 @@ export const ContactModal = ({ isOpen, onClose }: ContactModalProps) => {
                         <button
                             type="submit"
                             disabled={loading}
-                            className="bg-orange-500 cursor-pointer text-white font-bold tracking-wider uppercase px-10 py-4 rounded-md hover:bg-blue-200 shadow-xl hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-1 w-full sm:w-auto"
+                            className="bg-orange-500 cursor-pointer text-white font-bold tracking-wider uppercase px-10 py-4 rounded-sm hover:bg-blue-200 shadow-xl hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-1 w-full sm:w-auto"
                         >
                             {loading ? "ENVIANDO..." : "ENVIAR"}
                         </button>

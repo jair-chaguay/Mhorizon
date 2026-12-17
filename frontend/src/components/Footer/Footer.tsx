@@ -47,7 +47,7 @@ export const Footer = () => {
       </ul>
       <div className="flex flex-col md:flex-row items-center justify-between gap-3 md:gap-6 w-full max-w-6xl text-center md:text-left">
         <p className="text-white/70 text-[0.75rem] sm:text-[0.80rem]">
-          © 2026 MHORIZON. TODOS LOS DERECHOS RESERVADOS 
+          © {new Date().getFullYear()} MHORIZON. TODOS LOS DERECHOS RESERVADOS 
         </p>
         <p className="text-white/70 text-[0.75rem] sm:text-[0.80rem]">
           <Link className="hover:text-white transition-colors duration-300" to={"/terminos-de-uso"}>TÉRMINOS DE USO</Link> | <Link className="hover:text-white transition-colors duration-300" to="/politicas-de-privacidad">POLÍTICAS DE PRIVACIDAD</Link>

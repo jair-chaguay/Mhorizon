@@ -3,7 +3,8 @@
 
 export type Campo = "nombres" | "titulo" | "correo" | "telefono" | "empresa" | "ciudad" | "cargo" | "actividad_economica" | "ingresos";
 export type Datos = Record<Campo, string>;
-export type Tipo = "tributaria" | "contable" | "tributaria_contable";
+// "tributaria_contable" ya no se ofrece, pero se conserva para las consultas anteriores
+export type Tipo = "tributaria" | "contable" | "otros" | "tributaria_contable";
 
 export type DefCampo = {
   campo: Campo;
@@ -19,9 +20,9 @@ export type DefCampo = {
   validar?: (v: string) => string | null; // formato, cuando no está vacío
 };
 
-// Prueba por tiempo limitado
-export const LIMITE = 5;
-export const DIAS_PRUEBA = 7;
+// Prueba gratis de la membresía: 10 consultas durante 30 días desde el registro (igual que Membresia.php)
+export const LIMITE = 10;
+export const DIAS_PRUEBA = 30;
 
 export const MAX_ARCHIVOS = 5;
 export const MAX_MB = 10;
@@ -31,6 +32,10 @@ export const MEMBRESIA = "/soluciones/membresia";
 export const WHATSAPP =
   "https://wa.me/593983643310?text=" +
   encodeURIComponent("Hola, quisiera hablar con un especialista sobre una consultoría tributaria.");
+// Para pedir consultas sueltas cuando se acabaron las del período (el equipo las agrega desde la intranet)
+export const WHATSAPP_MAS_CONSULTAS =
+  "https://wa.me/593983643310?text=" +
+  encodeURIComponent("Hola, usé todas las consultas de mi membresía y quisiera agregar más a este período.");
 
 export const VACIO: Datos = {
   nombres: "",
@@ -49,7 +54,7 @@ export const INGRESOS = ["Hasta USD 20.000", "USD 20.001 a 300.000", "USD 300.00
 export const TIPOS: { id: Tipo; texto: string }[] = [
   { id: "tributaria", texto: "Tributaria" },
   { id: "contable", texto: "Contable" },
-  { id: "tributaria_contable", texto: "Ambas" },
+  { id: "otros", texto: "Otros relacionados" },
 ];
 
 const digitos = (v: string) => v.replace(/\D/g, "");
@@ -175,31 +180,37 @@ export const limpiar = (d: Datos): Datos => {
 export const CONSEJOS = ["Qué ocurrió y desde cuándo", "Montos, fechas y documentos", "Qué necesita decidir o presentar"];
 
 const EJEMPLOS_TRIBUTARIA = [
-  "El período o la fecha de la operación (ej.: facturas de marzo de 2026, ejercicio fiscal 2025).",
-  "Los montos involucrados (ej.: pago de USD 15.000 por servicios, dividendos por USD 200.000).",
-  "Quién es la otra parte y dónde reside (ej.: persona natural residente en España, sociedad en Panamá).",
-  "Su condición tributaria (ej.: contribuyente especial, RIMPE, agente de retención, sin fines de lucro).",
-  "Qué necesita decidir o presentar (ej.: qué retención aplicar, si el gasto es deducible, si debe declarar).",
+  "El período o la fecha de la operación (facturas de marzo de 2026, ejercicio fiscal 2025).",
+  "Los montos involucrados (pago de USD 15.000 por servicios, dividendos por USD 200.000).",
+  "Quién es la otra parte y dónde reside (persona natural residente en España, sociedad en Panamá).",
+  "Su condición tributaria (contribuyente especial, RIMPE, agente de retención, sin fines de lucro).",
+  "Qué necesita decidir o presentar (qué retención aplicar, si el gasto es deducible, si debe declarar).",
 ];
 
 const EJEMPLOS_CONTABLE = [
   "El marco contable que aplica la empresa (NIIF completas o NIIF para las PYMES).",
-  "La transacción y su fecha (ej.: compra de maquinaria en enero de 2026, préstamo de un accionista).",
-  "Los montos y cómo está registrado hoy (ej.: se registró como gasto y no como activo).",
-  "Las condiciones relevantes (ej.: plazos, intereses, garantías, cláusulas del contrato).",
-  "Qué necesita resolver (ej.: cómo reconocerlo, medirlo o presentarlo en los estados financieros).",
+  "La transacción y su fecha (compra de maquinaria en enero de 2026, préstamo de un accionista).",
+  "Los montos y cómo está registrado hoy (se registró como gasto y no como activo).",
+  "Las condiciones relevantes (plazos, intereses, garantías, cláusulas del contrato).",
+  "Qué necesita resolver (cómo reconocerlo, medirlo o presentarlo en los estados financieros).",
 ];
 
 export const EJEMPLOS_CONSULTA: Record<Tipo, string[]> = {
   tributaria: EJEMPLOS_TRIBUTARIA,
   contable: EJEMPLOS_CONTABLE,
+  otros: [
+    "Qué ocurrió y desde cuándo (una notificación, un trámite pendiente, un cambio en la empresa).",
+    "Los montos o valores involucrados, si los hay.",
+    "Quiénes intervienen (la empresa, sus socios, empleados, proveedores o una entidad de control).",
+    "Qué necesita decidir, presentar o responder, y para cuándo.",
+  ],
   tributaria_contable: [
     EJEMPLOS_TRIBUTARIA[0],
     EJEMPLOS_TRIBUTARIA[1],
     EJEMPLOS_TRIBUTARIA[2],
     EJEMPLOS_TRIBUTARIA[3],
     EJEMPLOS_CONTABLE[0],
-    "Qué necesita resolver en lo tributario y en lo contable (ej.: retención aplicable y cómo registrarla).",
+    "Qué necesita resolver en lo tributario y en lo contable (retención aplicable y cómo registrarla).",
   ],
 };
 

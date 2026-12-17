@@ -3,11 +3,11 @@ import { ScrollReveal } from '../ScrollReveal'
 export const Trayectoria = () => {
     return (
         <section className="py-24 bg-blue-200 relative overflow-hidden border-b border-white/5">
-            <div className="absolute inset-0 opacity-5 bg-[radial-gradient(circle_at_center,var(--tw-gradient-stops))] from-white via-transparent to-transparent"></div>
+            <div aria-hidden className="absolute inset-0 fondo-puntos pointer-events-none"></div>
 
             <ScrollReveal className="max-w-300 mx-auto px-5 sm:px-8 md:px-12 relative z-10">
                 <div className="text-center mb-24 reveal-element">
-                    <span className="text-orange-500 font-bold text-[0.85rem] tracking-[0.2em] uppercase mb-4 block">
+                    <span className="etiqueta mb-4">
                         Nuestra Trayectoria
                     </span>
                     <h2 className="font-bold text-[2.2rem] sm:text-[2.8rem] md:text-[3.2rem] text-white uppercase tracking-tight leading-tight">

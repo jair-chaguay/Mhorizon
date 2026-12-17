@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { ScrollReveal } from "../ScrollReveal"
 import { ModalMembresia } from './ModalMembresia'
 
@@ -13,20 +14,6 @@ const incluye = [
     'Atención remota en todo el Ecuador',
 ]
 
-type Volumen = 'hasta4' | 'entre5y10' | 'mas10'
-
-const opcionesVolumen: { id: Volumen; label: string }[] = [
-    { id: 'hasta4', label: 'Hasta 4' },
-    { id: 'entre5y10', label: 'Entre 5 y 10' },
-    { id: 'mas10', label: 'Más de 10' },
-]
-
-const respuestaVolumen: Record<Volumen, string> = {
-    hasta4: 'La membresía cubre hasta 10 consultas al mes, así que tiene margen para los meses de más movimiento.',
-    entre5y10: 'La membresía cubre hasta 10 consultas al mes. Está pensada justamente para empresas como la suya.',
-    mas10: 'Si su empresa necesita más de 10 consultas al mes, conversemos y le proponemos la mejor forma de atenderla.',
-}
-
 const Check = () => (
     <svg className="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true">
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M5 13l4 4L19 7" />
@@ -35,59 +22,20 @@ const Check = () => (
 
 export const Planes = () => {
     const [isModalOpen, setIsModalOpen] = useState(false)
-    const [volumen, setVolumen] = useState<Volumen | null>(null)
 
     return (
         <>
-            <ScrollReveal as={"section"} id="planes" className="bg-[#151E28] py-24 px-5 sm:px-8 md:px-12 overflow-hidden border-b border-white/5 relative scroll-mt-20">
-                <div className="absolute -left-32 top-20 w-96 h-96 bg-orange-500/10 rounded-full blur-[120px] pointer-events-none"></div>
-                <div className="absolute -right-32 bottom-20 w-96 h-96 bg-orange-500/5 rounded-full blur-[120px] pointer-events-none"></div>
+            <ScrollReveal as={"section"} id="planes" className="bg-blue-200 py-24 px-5 sm:px-8 md:px-12 overflow-hidden border-b border-white/5 relative scroll-mt-20">
+                <div aria-hidden className="absolute inset-0 fondo-puntos"></div>
 
                 <div className="max-w-350 mx-auto relative z-10">
-                    <div className="text-center mb-12 reveal-element">
-                        <span className="text-orange-500 font-bold tracking-[0.2em] text-[0.85rem] uppercase mb-2 block font-jakarta">
+                    <div className="text-center mb-14 reveal-element">
+                        <span className="etiqueta mb-2">
                             Membresía MHORIZON
                         </span>
                         <h2 className="text-white font-extrabold text-[2rem] sm:text-[2.5rem] tracking-tight leading-tight">
                             RESPALDO TRIBUTARIO CON UNA CUOTA FIJA AL MES
                         </h2>
-                    </div>
-
-                    {/* Pregunta en una sola línea desde tablet; en móvil los botones bajan */}
-                    <div className="reveal-element delay-100 max-w-4xl mx-auto mb-14">
-                        <div className="bg-white/5 border border-white/10 rounded-2xl p-5 sm:p-6 flex flex-col md:flex-row md:items-center gap-4 md:gap-6">
-                            <p className="text-white font-bold text-[0.95rem] text-center md:text-left md:whitespace-nowrap md:flex-1 font-jakarta">
-                                ¿Cuántas consultas tributarias o contables necesita al mes?
-                            </p>
-                            <div className="flex gap-2 w-full md:w-auto shrink-0" role="radiogroup" aria-label="Consultas al mes">
-                                {opcionesVolumen.map((op) => (
-                                    <button
-                                        key={op.id}
-                                        type="button"
-                                        role="radio"
-                                        aria-checked={volumen === op.id}
-                                        onClick={() => setVolumen(op.id)}
-                                        className={`cursor-pointer flex-1 md:flex-none px-4 py-2.5 rounded-sm text-[0.85rem] font-bold tracking-wide whitespace-nowrap transition-all duration-300 font-jakarta focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 ${volumen === op.id
-                                            ? 'bg-orange-500 text-white shadow-lg'
-                                            : 'bg-transparent text-gray-300 border border-white/20 hover:border-white/50'}`}
-                                    >
-                                        {op.label}
-                                    </button>
-                                ))}
-                            </div>
-                        </div>
-                        <div aria-live="polite" className="min-h-0">
-                            {volumen && (
-                                <p className="mt-4 text-center text-gray-300 font-light text-[1.05rem] texto-desc px-2">
-                                    {respuestaVolumen[volumen]}
-                                    {volumen === 'mas10' && (
-                                        <button type="button" onClick={() => setIsModalOpen(true)} className="cursor-pointer ml-1 text-orange-400 font-bold underline underline-offset-4 hover:text-orange-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500">
-                                            Hablar con un especialista
-                                        </button>
-                                    )}
-                                </p>
-                            )}
-                        </div>
                     </div>
 
                     {/* Oferta única */}
@@ -121,16 +69,22 @@ export const Planes = () => {
                                 <p className="mt-3 text-[#151E28] font-medium text-[0.92rem]">Precio de lanzamiento por tiempo limitado.</p>
 
                                 <div className="mt-auto pt-10">
+                                    <Link
+                                        to="/consulta-tributaria"
+                                        className="block text-center bg-orange-500 text-white font-bold tracking-wider uppercase w-full px-8 py-4 rounded-sm hover:bg-[#151E28] shadow-xl hover:shadow-orange-500/20 transition-all duration-300 font-jakarta focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500"
+                                    >
+                                        Probar 30 días sin costo
+                                    </Link>
+                                    <p className="mt-3 text-center text-[0.875rem] font-light text-gray-500 texto-desc">
+                                        Pruébela con sus propias consultas. Si decide continuar, activamos su membresía con el pago.
+                                    </p>
                                     <button
                                         type="button"
                                         onClick={() => setIsModalOpen(true)}
-                                        className="cursor-pointer bg-orange-500 text-white font-bold tracking-wider uppercase w-full px-8 py-4 rounded-sm hover:bg-[#151E28] shadow-xl hover:shadow-orange-500/20 transition-all duration-300 font-jakarta focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500"
+                                        className="cursor-pointer mt-2 w-full text-center text-[0.9rem] font-semibold text-[#151E28] underline underline-offset-4 decoration-gray-300 hover:decoration-orange-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500"
                                     >
-                                        Solicitar mi membresía
+                                        Prefiero solicitarla ahora
                                     </button>
-                                    <p className="mt-3 text-center text-[0.875rem] font-light text-gray-500 texto-desc">
-                                        Sin permanencia · Cancele antes del siguiente ciclo
-                                    </p>
                                 </div>
                             </div>
 

@@ -22,7 +22,7 @@ export const CumplimientoNorm = () => {
         <section className="py-24 bg-gray-800 relative overflow-hidden">
             <ScrollReveal as={"div"} className="max-w-7xl mx-auto flex flex-col lg:flex-row gap-12 lg:gap-20 px-5 sm:px-8 md:px-12 items-center relative z-10">
                 <div className="w-full md:w-[55%] lg:w-[50%] mt-2 md:mt-0">
-                    <span className="text-orange-500 font-bold tracking-[0.2em] text-[0.8rem] uppercase mb-2 block text-center lg:text-left">
+                    <span className="etiqueta mb-2 text-center lg:text-left">
                         Gobernanza Corporativa
                     </span>
                     <h2 className="text-blue-200 font-extrabold text-[2rem] md:text-[2.4rem] text-center lg:text-left leading-tight">

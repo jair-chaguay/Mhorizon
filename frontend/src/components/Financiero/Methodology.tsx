@@ -7,10 +7,10 @@ export const Methodology = () => {
 
                 <div className="flex flex-col md:flex-row justify-between items-center mb-20 gap-8 reveal-element">
                     <div className="max-w-2xl w-full">
-                        <span className="text-orange-500 font-bold tracking-[0.2em] text-[0.85rem] uppercase mb-2 block">
+                        <span className="etiqueta mb-2">
                             Enfoque estratégico
                         </span>
-                        <h2 className="text-blue-200 border-l-6 border-l-orange-500 pl-4 font-extrabold text-[2rem] sm:text-[2.5rem] tracking-tight leading-tight">
+                        <h2 className="text-blue-200 font-extrabold text-[2rem] sm:text-[2.5rem] tracking-tight leading-tight">
                             CUMPLIMIENTO Y RENTABILIDAD
                         </h2>
                     </div>

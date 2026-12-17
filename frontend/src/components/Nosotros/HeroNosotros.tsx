@@ -11,7 +11,7 @@ export const HeroNosotros = () => {
 
             <div className="relative z-10 w-full md:w-[85%] lg:w-[70%] reveal-element">
                 <div className="max-w-6xl">
-                    <p className="inline-block bg-white/10 sm:mt-0 mt-5 text-orange-500 border border-orange-500/30 px-4 py-2 text-center rounded-sm text-[0.75rem] font-bold tracking-widest uppercase mb-6 backdrop-blur-sm shadow-lg">
+                    <p className="etiqueta sm:mt-0 mt-5 mb-6">
                         CREANDO NUEVOS HORIZONTES
                     </p>
 

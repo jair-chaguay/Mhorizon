@@ -2,7 +2,7 @@ import { ScrollReveal } from '../ScrollReveal'
 
 export const Banner = () => {
     return (
-        <ScrollReveal className="py-6 bg-orange-500 border-b border-gray-100 relative z-20">
+        <ScrollReveal className="py-6 bg-orange-500 relative z-20">
             <div className="max-w-350 mx-auto px-4 sm:px-6 lg:px-8 md:px-12 ">
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-y-6 sm:gap-y-0 divide-y sm:divide-y-0 sm:divide-x divide-white/20">
                     

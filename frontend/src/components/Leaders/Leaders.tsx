@@ -67,7 +67,7 @@ export const Leaders = () => {
         </div>
 
         <div className="w-full lg:w-[50%] lg:pl-10 reveal-element delay-200">
-          <span className="text-orange-500 font-bold tracking-[0.2em] text-[0.85rem] uppercase mb-2 block">
+          <span className="etiqueta mb-2">
             Directorio Ejecutivo
           </span>
           <div className="relative pl-6 flex items-center">

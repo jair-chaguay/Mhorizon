@@ -8,7 +8,7 @@ export const HeroCalculadora = () => {
             </div>
 
             <div className="relative z-10 w-full md:w-[75%] lg:w-[75%] pt-0 reveal-element">
-                <p className="inline-block bg-white/10 text-orange-500 border border-orange-500/30 px-4 py-1 text-center rounded-sm text-[0.75rem] fon-medium tracking-widest uppercase mb-4 backdrop-blur-sm">
+                <p className="etiqueta mb-4">
                     HERRAMIENTAS PROFESIONALES
                 </p>
                 <h1 className="text-white drop-shadow-lg text-[2.6rem] sm:text-[3rem] md:text-[3.2rem] font-bold w-full tracking-tight leading-[1.05]">

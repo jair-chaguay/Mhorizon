@@ -45,9 +45,7 @@ export const LoginPage = () => {
             }
 
             const user = data.usuario;
-            if (user.rol_id == 4) {
-                navigate("/portal-miembro");
-            } else if (user.rol_id == 2 || user.cliente_id !== null) {
+            if (user.rol_id == 2 || user.rol_id == 4 || user.cliente_id !== null) {
                 navigate("/intranetClientes");
             } else {
                 navigate("/intranet")
@@ -195,7 +193,7 @@ export const LoginPage = () => {
 
             <footer className="relative z-10 w-full py-6 px-5 border-t border-white/10 reveal-element delay-200">
                 <div className="max-w-350 mx-auto flex flex-col sm:flex-row justify-between items-center gap-4 text-[0.75rem] text-white/50 font-light">
-                    <p>&copy; 2026 MHORIZON ECUADOR. Todos los derechos reservados.</p>
+                    <p>&copy; {new Date().getFullYear()} MHORIZON ECUADOR. Todos los derechos reservados.</p>
                     <div className="flex gap-6 uppercase tracking-wider">
                         <Link to="/politicas-de-privacidad" target='_blank' className="hover:text-orange-500 transition-colors duration-300">Políticas de Privacidad</Link>
                         <Link to="/terminos-de-uso" target='_blank' className="hover:text-orange-500 transition-colors duration-300">Términos de uso</Link>

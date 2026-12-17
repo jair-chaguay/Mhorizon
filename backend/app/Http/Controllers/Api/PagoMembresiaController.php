@@ -27,7 +27,11 @@ class PagoMembresiaController extends Controller
             'ciudad'   => 'required|string|max:100',
             'perfil'   => 'required|string|max:100',
             'mensaje'  => 'nullable|string|max:2000',
+            // Renovación desde el portal de miembros o el chat (solo cambia la referencia que ve el cliente en PayPhone)
+            'renovacion' => 'nullable|boolean',
         ]);
+        $renovacion = (bool) ($data['renovacion'] ?? false);
+        unset($data['renovacion']);
 
         $base = (int) config('services.payphone.precio_centavos');
         $iva  = (int) round($base * config('services.payphone.iva') / 100);
@@ -48,7 +52,7 @@ class PagoMembresiaController extends Controller
             'amountWithTax'       => $pago->monto_base,
             'tax'                 => $pago->iva,
             'currency'            => 'USD',
-            'reference'           => 'Membresía MHORIZON - primer mes',
+            'reference'           => $renovacion ? 'Membresía MHORIZON - renovación' : 'Membresía MHORIZON - primer mes',
             'iva'                 => (int) config('services.payphone.iva'),
         ]);
     }
@@ -61,7 +65,7 @@ class PagoMembresiaController extends Controller
         ]);
 
         $pago = PagoMembresia::where('client_transaction_id', $data['clientTransactionId'])->first();
-        if(!pago){
+        if (!$pago) {
             return response()->json(['estado'=>'error', 'mensaje'=> 'No encontramos este pago.'], 404);
         }
         

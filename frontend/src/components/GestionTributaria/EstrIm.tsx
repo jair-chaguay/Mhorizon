@@ -14,7 +14,7 @@ export const EstrIm = () => {
                 </div>
 
                 <div className="w-full md:w-[50%] mt-8 md:mt-0 reveal-element delay-200">
-                    <span className="text-orange-500 font-bold tracking-[0.2em] text-[0.8rem] uppercase mb-2 block">
+                    <span className="etiqueta mb-2">
                         Metodología Financiera
                     </span>
                     <h2 className="text-[2rem] md:text-[2.4rem] font-extrabold text-white leading-tight">

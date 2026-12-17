@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { type ViewClienteID } from './type'; 
+import { type ViewClienteID, esMiembro, VISTAS_MIEMBRO } from './type';
 import { useNavigate } from 'react-router-dom';
 import api from '../../api/axios';
 
@@ -31,6 +31,14 @@ const SidebarCliente: React.FC<Props> = ({ activeView, onViewChange, isOpen, set
             console.error("Error al obtener la razón social:", error);
             setRazonSocial('Empresa no encontrada');
           }
+        } else {
+          // Miembro de la membresía de consultoría: la empresa sale de su membresía
+          try {
+            const res = await api.get('/mi-membresia');
+            setRazonSocial(res.data?.membresia?.empresa || user.nombre || 'Mi empresa');
+          } catch {
+            setRazonSocial(user.nombre || 'Mi empresa');
+          }
         }
       }
     };
@@ -56,7 +64,9 @@ const SidebarCliente: React.FC<Props> = ({ activeView, onViewChange, isOpen, set
     }
   }
   
-  const menuItems = [
+  const miembro = esMiembro();
+
+  const todasLasOpciones = [
     { 
       id: 'dashboard-view', 
       label: 'Panel de Control', 
@@ -94,6 +104,8 @@ const SidebarCliente: React.FC<Props> = ({ activeView, onViewChange, isOpen, set
       )
     },
   ];
+  // Mismo portal para clientes y miembros; los miembros solo ven Mis Consultas e Informativos (y Configuración)
+  const menuItems = miembro ? todasLasOpciones.filter((o) => VISTAS_MIEMBRO.includes(o.id as ViewClienteID)) : todasLasOpciones;
 
   const fullName = `${razonSocial.substring(0,2)}`.toUpperCase();
   const avatarName = encodeURIComponent(fullName || 'User');
@@ -166,7 +178,7 @@ const SidebarCliente: React.FC<Props> = ({ activeView, onViewChange, isOpen, set
             </div>
             <div className="min-w-0 overflow-hidden">
               <p className="text-sm font-semibold text-white truncate" title={razonSocial}>{razonSocial}</p>
-              <p className="text-xs text-slate-400 truncate">Empresa Activa</p>
+              <p className="text-xs text-slate-400 truncate">{miembro ? 'Membresía de consultoría' : 'Empresa Activa'}</p>
             </div>
           </div>
         </div>

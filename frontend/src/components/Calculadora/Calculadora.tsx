@@ -24,13 +24,13 @@ const calculadora: CalculadoraItem[] = [
 export const Calculadora = () => {
   return (
     <section id="calculadora" className="bg-blue-200 py-24 relative overflow-hidden">
-      <div className="absolute inset-0 opacity-5 bg-[radial-gradient(circle_at_center,var(--tw-gradient-stops))] from-white via-transparent to-transparent"></div>
+      <div aria-hidden className="absolute inset-0 fondo-puntos pointer-events-none"></div>
 
       <ScrollReveal className="max-w-350 mx-auto flex flex-col lg:flex-row items-center justify-between gap-12 lg:gap-20 px-5 sm:px-8 md:px-12 relative z-10">
 
 
         <div className="w-full lg:w-[55%] reveal-element">
-          <span className="text-orange-500 font-bold tracking-[0.2em] text-[0.85rem] uppercase mb-2 block">
+          <span className="etiqueta mb-2">
             Herramienta Analítica
           </span>
           <h2 className="text-white font-extrabold text-[2.2rem] sm:text-[2.5rem] md:text-[2.8rem] leading-tight text-center lg:text-left">
@@ -65,7 +65,7 @@ export const Calculadora = () => {
 
             <Link
               to={"/calculadora"}
-              className="block w-full bg-blue-200 text-white font-bold tracking-wider uppercase rounded-md text-[1.05rem] py-4 hover:bg-orange-500 transition-colors text-center shadow-md hover:shadow-xl duration-300"
+              className="block w-full bg-blue-200 text-white font-bold tracking-wider uppercase rounded-sm text-[1.05rem] py-4 hover:bg-orange-500 transition-colors text-center shadow-md hover:shadow-xl duration-300"
             >
               ACCEDER AL SIMULADOR
             </Link>

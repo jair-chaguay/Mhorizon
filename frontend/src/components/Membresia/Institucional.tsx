@@ -7,11 +7,11 @@ export const Institucional = () => {
                 <div className="flex flex-col lg:flex-row items-center gap-16">
 
                     <div className="lg:w-[50%] reveal-element">
-                        <span className="text-orange-500 font-bold tracking-[0.2em] text-[0.85rem] uppercase mb-2 block font-jakarta">
+                        <span className="etiqueta mb-2">
                             RESPALDO INSTITUCIONAL
                         </span>
                         <h2 className="text-white font-extrabold text-[2rem] sm:text-[2.5rem] tracking-tight leading-tight mb-6">
-                            TRANSFORMAMOS EXPERIENCIA SENIOR EN UN SERVICIO ACCESIBLE.
+                            TRANSFORMAMOS EXPERIENCIA SENIOR EN UN SERVICIO ACCESIBLE
                         </h2>
 
                         <p className="text-gray-300 font-light text-[1.05rem] leading-relaxed mb-6">
@@ -87,7 +87,7 @@ export const Institucional = () => {
                             </div>
                             <div className="absolute bottom-0 inset-x-0 p-8 md:p-10 flex flex-col justify-end text-white">
                                 <div className="w-16 h-1 bg-orange-500 mb-4"></div>
-                                <p className="text-orange-500 font-bold text-[0.85rem] uppercase tracking-widest mb-1 font-jakarta">Presidente y Socio</p>
+                                <p className="etiqueta mb-1">Presidente y Socio</p>
                                 <h4 className="font-extrabold text-[2rem] tracking-tight">Milton Montecé Q.</h4>
                             </div>
                         </div>

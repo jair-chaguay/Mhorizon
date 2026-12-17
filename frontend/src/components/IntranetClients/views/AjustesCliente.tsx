@@ -53,6 +53,16 @@ const AjustesCliente: React.FC = () => {
                         setIdentificacion('Datos no encontrados');
                         setTipoPersona('Datos no encontrados');
                     }
+                } else {
+                    // Miembro de la membresía de consultoría: empresa y RUC de su membresía
+                    try {
+                        const res = await api.get('/mi-membresia');
+                        const m = res.data?.membresia;
+                        setRazonSocial(m?.empresa || user.nombre || '');
+                        setIdentificacion(m?.ruc || '');
+                    } catch {
+                        setRazonSocial(user.nombre || '');
+                    }
                 }
             }
         }
@@ -148,10 +158,12 @@ const AjustesCliente: React.FC = () => {
                                     <p className="text-xs text-slate-400 font-medium">RUC</p>
                                     <p className="text-slate-900 font-medium text-sm" title={identificacion}>{identificacion}</p>
                                 </div>
-                                <div>
-                                    <p className="text-xs text-slate-400 font-medium">Tipo Contribuidor</p>
-                                    <p className="text-slate-900 font-medium text-sm" title={tipoPersona}>{tipoPersona}</p>
-                                </div>
+                                {tipoPersona && (
+                                    <div>
+                                        <p className="text-xs text-slate-400 font-medium">Tipo Contribuidor</p>
+                                        <p className="text-slate-900 font-medium text-sm" title={tipoPersona}>{tipoPersona}</p>
+                                    </div>
+                                )}
                             </div>
                             <div className="mt-6 pt-4 border-t border-slate-100">
                                 <p className="text-xs text-slate-500 italic">Para modificar la información corporativa o de facturación, comuníquese con su Gerente de Cuenta en MHorizon.</p>

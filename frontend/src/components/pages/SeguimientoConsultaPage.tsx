@@ -123,7 +123,7 @@ function FormAclaracion({ token, datos, onListo }: { token: string; datos: Segui
             value={pregunta}
             onChange={(e) => setPregunta(e.target.value.slice(0, MAX_PREGUNTA))}
             rows={4}
-            placeholder="Ej.: ¿La retención del 100% también aplica al IVA de esa factura?"
+            placeholder="Escriba aquí su pregunta sobre la respuesta que recibió."
             className="mt-2 w-full resize-y rounded-xl border border-slate-300 px-4 py-3 text-[0.95rem] text-slate-800 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20"
           />
           <div className="mt-1 flex justify-between text-xs text-slate-500">
@@ -353,7 +353,7 @@ export const SeguimientoConsultaPage = () => {
       <div className="font-intranet bg-slate-50">
         <section className="bg-navy-900 px-5 pb-24 pt-10 sm:px-8">
           <div className="mx-auto max-w-3xl">
-            <span className="text-[11px] font-semibold uppercase tracking-widest text-brand-500">Consultoría tributaria y contable</span>
+            <span className="etiqueta">Consultoría tributaria y contable</span>
             <h1 className="mt-2 text-2xl font-bold tracking-tight text-white sm:text-3xl">
               {datos ? `Su consulta ${datos.numero}` : "Su consulta"}
             </h1>

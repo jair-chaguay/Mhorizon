@@ -54,7 +54,8 @@ const TarjetaSocio = ({ s }: { s: Socio }) => (
         className="mt-3 inline-flex min-w-0 items-start gap-2 text-[0.85rem] text-slate-600 transition-colors hover:text-orange-500 sm:mt-4"
       >
         <Mail size={15} className="mt-0.5 shrink-0 text-slate-400" />
-        <span className="min-w-0 break-all">{s.correo}</span>
+        {/* Si no cabe, corta en la arroba y no a mitad del dominio */}
+        <span className="min-w-0 break-words">{s.correo.split("@")[0]}<wbr />@{s.correo.split("@")[1]}</span>
       </a>
 
       <div className="mt-3 flex items-center gap-2 sm:mt-auto sm:pt-5">
@@ -93,7 +94,7 @@ export const EquipoHome = () => (
 
         <Link
           to="/nosotros"
-          className="group mt-8 inline-flex items-center gap-2 rounded-md bg-blue-200 px-5 py-3 text-sm font-bold uppercase tracking-wider text-white transition-colors hover:bg-orange-500"
+          className="group mt-8 inline-flex items-center gap-2 rounded-sm bg-blue-200 px-5 py-3 text-sm font-bold uppercase tracking-wider text-white transition-colors hover:bg-orange-500"
         >
           Conocer a la firma
           <ArrowRight size={17} className="transition-transform group-hover:translate-x-1" />

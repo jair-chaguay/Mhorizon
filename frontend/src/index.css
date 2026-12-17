@@ -22,6 +22,11 @@
 
   /* Fuente de la intranet: Plus Jakarta Sans con cada peso en su propio archivo (ver @font-face más abajo) */
   --font-intranet: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  /* Línea gráfica (dic-2026): todas las tarjetas con la misma esquina de 12 px.
+     rounded-2xl y rounded-3xl quedan iguales a rounded-xl. */
+  --radius-2xl: 0.75rem;
+  --radius-3xl: 0.75rem;
 }
 
 /* Plus Jakarta Sans para la intranet. La familia "Inter" de abajo solo declara normal y Bold, así que
@@ -128,8 +133,17 @@
 }
 
 
+/* La web es clara: si el navegador o la app que la muestra está en modo oscuro, no debe cambiar el fondo
+   ni los colores por defecto (dejaba secciones sin fondo en gris oscuro y textos o campos ilegibles) */
+html {
+  color-scheme: light;
+  background-color: #fff;
+}
+
 body {
   font-family: "Inter";
+  background-color: #fff;
+  color: #000;
 }
 
 .clients-swiper .swiper-wrapper {
@@ -312,4 +326,27 @@ html::-webkit-scrollbar-thumb:hover {
     scrollbar-width: thin;
     scrollbar-color: rgba(128, 138, 150, 0.6) transparent;
   }
+}
+
+/* Línea gráfica MHORIZON (dic-2026). Detalle en frontend/DESIGN.md.
+   - fondo-puntos: retícula de puntos de 22 px en blanco tenue, para secciones azul marino.
+   - fondo-puntos-claro: la misma retícula en azul marino tenue, para secciones blancas o grises.
+   - etiqueta: la etiqueta naranja que va sobre los títulos de sección (una sola en toda la web).
+   Sin destellos ni luces de color: la textura de puntos es el único recurso de fondo. */
+@utility fondo-puntos {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+@utility fondo-puntos-claro {
+  background-image: radial-gradient(rgba(23, 30, 39, 0.075) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+@utility etiqueta {
+  display: block;
+  font-size: 0.78rem;
+  line-height: 1.5;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--color-orange-500);
 }

@@ -45,7 +45,7 @@ export const Integrales = () => {
             <div className="absolute inset-0 bg-linear-to-r from-[#0f172a] via-[#0f172a]/80 to-transparent"></div>
 
             <div className='w-full md:w-[60%] relative flex flex-col justify-center mt-0 z-10 reveal-element'>
-                <p className='inline-block w-fit bg-white/10 text-orange-500 border border-orange-500/30 px-4 py-2  items-center text-center rounded-sm text-[0.75rem] md:text-[0.85rem] font-bold tracking-widest uppercase mb-4 backdrop-blur-sm'>
+                <p className='etiqueta w-fit mb-4'>
                     EXPERTISE GLOBAL
                 </p>
 

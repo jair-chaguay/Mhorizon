@@ -32,6 +32,10 @@ use App\Http\Controllers\Api\CampaignController;
 use App\Http\Controllers\Api\RemitenteController;
 use App\Http\Controllers\Api\ConsultaTributariaAdminController;
 use App\Http\Controllers\Api\PagoMembresiaController;
+use App\Http\Controllers\Api\MembresiaRegistroController;
+use App\Http\Controllers\Api\MembresiaAdminController;
+use App\Http\Controllers\Api\MiembroMembresiaController;
+use App\Http\Controllers\Api\SesionController;
 
 
 Route::get('/track/open', [TrackingController::class, 'trackOpen']);
@@ -68,6 +72,9 @@ Route::middleware(['auth:sanctum', 'rol:4'])->prefix('miembro')->group(function 
     Route::put('/perfil', [MiembroController::class, 'actualizarPerfil']);
     Route::put('/password', [MiembroController::class, 'cambiarPassword']);
     Route::post('/logout', [AuthController::class, 'logout']);
+    // Estado de su membresía y sus consultas
+    Route::get('/membresia', [MiembroMembresiaController::class, 'index']);
+    Route::get('/consultas/{id}/documento', [MiembroMembresiaController::class, 'documento']);
 });
 
 // Usuarios, clientes, roles y correos de la calculadora: antes estaban abiertos a cualquiera.
@@ -98,6 +105,16 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/mis-consultorias', [MisConsultoriasController::class, 'index']);
         Route::post('/mis-consultorias', [MisConsultoriasController::class, 'store']);
         Route::get('/mis-consultorias/{id}/documento', [MisConsultoriasController::class, 'documento']);
+
+        // Membresías tributarias: clientes registrados, su prueba de 30 días, activar y desactivar
+        Route::get('/membresias', [MembresiaAdminController::class, 'index']);
+        Route::post('/membresias', [MembresiaAdminController::class, 'crear']);
+        Route::get('/membresias/usuarios', [MembresiaAdminController::class, 'usuarios']);
+        Route::get('/membresias/{id}', [MembresiaAdminController::class, 'show']);
+        Route::post('/membresias/{id}/activar', [MembresiaAdminController::class, 'activar']);
+        Route::post('/membresias/{id}/desactivar', [MembresiaAdminController::class, 'desactivar']);
+        Route::post('/membresias/{id}/consultas', [MembresiaAdminController::class, 'agregarConsultas']);
+        Route::put('/membresias/{id}/notas', [MembresiaAdminController::class, 'notas']);
     });
 
     // Solo administradores (Gestor de Usuarios)
@@ -110,8 +127,12 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::delete('/usuario/{id}', [UsuarioController::class, 'destroy']);
     });
 
-    // Portal del cliente: sus consultas de consultoría tributaria y contable
-    Route::middleware('rol:2')->group(function () {
+    // Portal Cliente: lo usan los clientes con servicios (rol 2) y los miembros de la membresía (rol 4).
+    // Sus consultas de consultoría y, si tiene membresía, su estado
+    Route::middleware('rol:2,4')->group(function () {
+        Route::get('/mi-membresia', [MiembroMembresiaController::class, 'index']);
+        // Activar, renovar o pedir más consultas: el equipo envía la factura y activa con el pago confirmado
+        Route::post('/mi-membresia/solicitud', [MiembroMembresiaController::class, 'solicitar'])->middleware('throttle:6,1,membresia-solicitud');
         Route::get('/mis-consultas', [ConsultaTributariaClienteController::class, 'index']);
         Route::get('/mis-consultas/{id}/documento', [ConsultaTributariaClienteController::class, 'documento']);
         Route::get('/mis-consultas/{id}/archivo/{indice}', [ConsultaTributariaClienteController::class, 'archivo']);
@@ -221,6 +242,14 @@ Route::post('/correo-informativo', [CorreoInformativoController::class, 'store']
 Route::get('/correo-informativo', [CorreoInformativoController::class, 'index']);
 
 Route::post('/membresia/solicitar', [MembresiaController::class, 'solicitar']);
+
+// Membresía tributaria: registro con 30 días de prueba, "Ingresar mi RUC" y consulta de un miembro (cada límite con su prefijo)
+Route::post('/membresia/registro', [MembresiaRegistroController::class, 'registrar'])->middleware('throttle:10,1,membresia-registro');
+Route::post('/membresia/ruc', [MembresiaRegistroController::class, 'verificar'])->middleware('throttle:20,1,membresia-ruc');
+Route::post('/membresia/consulta', [MembresiaRegistroController::class, 'consultar'])->middleware('throttle:10,1,membresia-consulta');
+Route::post('/membresia/solicitud', [MembresiaRegistroController::class, 'solicitar'])->middleware('throttle:5,1,membresia-solicitud-chat');
+// Quién tiene la sesión iniciada (todos los roles): indicador del sitio público y chat sin pedir el RUC
+Route::get('/sesion', [SesionController::class, 'show'])->middleware('auth:sanctum');
 Route::middleware('throttle:10,1')->group(function () {
     Route::post('/membresia/pago/iniciar', [PagoMembresiaController::class, 'iniciar']);
     Route::post('/membresia/pago/confirmar', [PagoMembresiaController::class, 'confirmar']);

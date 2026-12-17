@@ -1,5 +1,5 @@
 import { Suspense, lazy } from "react"; // 1. Importamos Suspense y lazy
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { ScrollToTop } from "./components/ScrollTop";
 import { ProtectedRoute } from "./ProtectedRoute";
 import { AnalyticsTracker, CookieBanner } from "./components/Analytics";
@@ -24,7 +24,6 @@ const GestionPage = lazy(() => import("./components").then(m => ({ default: m.Ge
 const OutsourcingPage = lazy(() => import("./components").then(m => ({ default: m.OutsourcingPage })));
 const FinancieroPage = lazy(() => import("./components").then(m => ({ default: m.FinancieroPage })));
 const LogisticoPage = lazy(() => import("./components").then(m => ({ default: m.LogisticoPage })));
-const PortalMiembro = lazy(() => import("./components/PortalMiembro/PortalMiembro"));
 
 
 const EmpresarialesPage = lazy(() => import("./components/pages/EmpresarialesPage").then(m => ({ default: m.EmpresarialesPage })));
@@ -86,12 +85,12 @@ function App() {
               <Route path="/intranet" element={<IntranetLayout />} />
             </Route>
 
-            <Route element={<ProtectedRoute allowedRoles={[2]} />}>
+            {/* Un solo Portal Cliente: clientes (rol 2) y miembros de la membresía de consultoría (rol 4) */}
+            <Route element={<ProtectedRoute allowedRoles={[2, 4]} />}>
               <Route path="/intranetClientes" element={<LayoutCliente />} />
             </Route>
-            <Route element={<ProtectedRoute allowedRoles={[4]} />}>
-              <Route path="/portal-miembro" element={<PortalMiembro />} />
-            </Route>
+            {/* Enlaces antiguos al portal de miembros */}
+            <Route path="/portal-miembro" element={<Navigate to="/intranetClientes" replace />} />
           </Routes>
         </Suspense>
 

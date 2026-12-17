@@ -22,7 +22,9 @@ export const useFormMembresia = () => {
     const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
         const form = e.currentTarget;
-        const accion = ((e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null)?.value ?? 'pagar';
+        // Por ahora el pago es manual: los formularios solo envían la solicitud y un asesor contacta al cliente
+        // con la factura. El pago en línea (PayPhone) queda disponible solo si un botón lo pide con value="pagar".
+        const accion = ((e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null)?.value || 'contacto';
         setIsLoading(true);
         setIsSuccess(false);
         setErrorMessage('');

@@ -34,7 +34,7 @@ export const HeroEx = () => {
             <div className="absolute inset-0 bg-linear-to-r from-[#0f172a]/95 via-[#0f172a]/70 to-[#0f172a]/30"></div>
 
             <div className="relative z-10 w-full md:w-[50%] lg:w-[60%] reveal-element">
-                <h3 className="inline-block bg-white/10 text-orange-500 border border-orange-500/30 px-4 py-1 text-center rounded-sm text-[0.75rem] md:text-[0.85rem] font-medium tracking-widest uppercase mb-4 backdrop-blur-sm">
+                <h3 className="etiqueta mb-4">
                     EXCELENCIA EMPRESARIAL
                 </h3>
 

@@ -33,13 +33,13 @@ const delays = ['', 'delay-100', 'delay-200', 'delay-300', 'delay-400']
 
 export const PortafolioClientes = () => {
     return (
-        <ScrollReveal as={"section"} id="clientes" className="bg-[#151E28] py-20 sm:py-24 px-5 sm:px-8 md:px-12 overflow-hidden relative">
-            <div className="absolute -right-40 -top-40 w-[28rem] h-[28rem] bg-orange-500/10 rounded-full blur-[140px] pointer-events-none"></div>
+        <ScrollReveal as={"section"} id="clientes" className="bg-blue-200 py-20 sm:py-24 px-5 sm:px-8 md:px-12 overflow-hidden relative">
+            <div aria-hidden className="absolute inset-0 fondo-puntos pointer-events-none"></div>
 
             <div className="max-w-350 mx-auto relative z-10">
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-16 items-end mb-12 sm:mb-14 reveal-element">
                     <div className="lg:col-span-7">
-                        <span className="text-orange-500 font-bold tracking-[0.2em] text-[0.85rem] uppercase mb-2 block font-jakarta">
+                        <span className="etiqueta mb-2">
                             Portafolio de clientes actuales e históricos
                         </span>
                         <h2 className="text-white font-extrabold text-[2rem] sm:text-[2.5rem] tracking-tight leading-tight">

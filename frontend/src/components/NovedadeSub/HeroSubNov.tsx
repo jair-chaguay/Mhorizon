@@ -24,7 +24,7 @@ export const HeroSubNov = ({ informativo }: { informativo: any }) => {
                 <div className="flex flex-wrap items-center gap-20 mb-4 justify-center">
                     
                     {informativo.resolucion_oficial && (
-                        <span className="inline-block bg-white/10 text-orange-500 border border-orange-500/30 px-4 py-1 text-center rounded-sm text-[0.75rem] font-bold tracking-widest uppercase backdrop-blur-sm">
+                        <span className="etiqueta">
                             {informativo.resolucion_oficial}
                         </span>
                     )}

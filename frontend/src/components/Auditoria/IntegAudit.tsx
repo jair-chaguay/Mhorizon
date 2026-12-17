@@ -26,10 +26,10 @@ export const IntegAudit = () => {
             <ScrollReveal className="max-w-350 mx-auto px-5 sm:px-8 md:px-12">
 
                 <div className="mb-16 reveal-element text-center lg:text-left">
-                    <span className="text-orange-500 font-bold tracking-[0.2em] text-[0.85rem] uppercase mb-2 block">
+                    <span className="etiqueta mb-2">
                         Prevención y Control
                     </span>
-                    <h2 className="text-blue-200 border-l-6 border-l-orange-500 pl-4 font-bold text-[2rem] sm:text-[2.2rem] md:text-[2.5rem] tracking-tight leading-tight">
+                    <h2 className="text-blue-200 font-bold text-[2rem] sm:text-[2.2rem] md:text-[2.5rem] tracking-tight leading-tight">
                         CONFIANZA EN LA INFORMACIÓN
                     </h2>
                     <p className="mt-4 text-gray-600  text-[1.05rem] leading-relaxed max-w-3xl lg:mx-0 mx-auto">

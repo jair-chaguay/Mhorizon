@@ -1,53 +1,60 @@
+import { Calculator, Coins, FileCheck2, Globe2, Receipt, Scale, type LucideIcon } from "lucide-react"
 import { ScrollReveal } from "../ScrollReveal"
 
 // Ejemplos tomados del alcance aprobado en la ficha comercial ("Incluido en la membresía").
-const casos = [
-    { tema: 'IVA y retenciones', q: '¿Cuánto debo retener en este pago a un proveedor?' },
-    { tema: 'Impuesto a la Renta', q: '¿Este gasto es deducible o lo van a glosar?' },
-    { tema: 'Obligaciones', q: '¿Estamos obligados a presentar este anexo?' },
-    { tema: 'Dividendos', q: '¿Cómo tributan las utilidades que vamos a repartir?' },
-    { tema: 'Pagos al exterior', q: '¿Qué porcentaje de retención debo aplicar?' },
-    { tema: 'Reformas', q: '¿Qué cambia para nuestra empresa con la nueva reforma?' },
+// Dic-2026: cada pregunta va en su propia tarjeta, con el tema arriba y un ícono, en lugar de la lista de dos columnas.
+const casos: { tema: string; q: string; icono: LucideIcon }[] = [
+    { tema: 'IVA y retenciones', q: '¿Cuánto debo retener en este pago a un proveedor?', icono: Receipt },
+    { tema: 'Impuesto a la Renta', q: '¿Este gasto es deducible o lo van a glosar?', icono: Calculator },
+    { tema: 'Obligaciones', q: '¿Estamos obligados a presentar este anexo?', icono: FileCheck2 },
+    { tema: 'Dividendos', q: '¿Cómo tributan las utilidades que vamos a repartir?', icono: Coins },
+    { tema: 'Pagos al exterior', q: '¿Qué porcentaje de retención debo aplicar?', icono: Globe2 },
+    { tema: 'Reformas', q: '¿Qué cambia para nuestra empresa con la nueva reforma?', icono: Scale },
 ]
 
 export const Casos = () => {
     return (
-        <ScrollReveal as={"section"} id="casos" className="py-24 bg-white border-b border-gray-200 overflow-hidden scroll-mt-20">
-            <div className="max-w-350 mx-auto px-5 sm:px-8 md:px-12">
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
+        <ScrollReveal as={"section"} id="casos" className="relative py-20 sm:py-24 bg-white border-b border-gray-200 overflow-hidden scroll-mt-20">
+            <div aria-hidden className="absolute inset-0 fondo-puntos-claro [mask-image:linear-gradient(to_bottom,black,transparent_70%)]"></div>
 
-                    <div className="lg:col-span-5 reveal-element">
-                        <div className="relative rounded-2xl overflow-hidden shadow-2xl">
-                            <img src="/images/ReduccionCostos.avif" alt="Especialista explicando una consulta tributaria" className="w-full h-80 lg:h-130 object-cover" />
-                            <div className="absolute inset-0 bg-linear-to-t from-[#151E28]/90 via-[#151E28]/20 to-transparent"></div>
-                            <div className="absolute bottom-0 inset-x-0 p-8">
-                                <p className="text-white font-extrabold text-[1.5rem] leading-tight">Antes de firmar, pagar o declarar.</p>
-                                <p className="text-gray-300 font-light text-[1.05rem] mt-2 texto-desc">Ese es el momento de consultar.</p>
+            <div className="relative max-w-350 mx-auto px-5 sm:px-8 md:px-12">
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
+
+                    <div className="lg:col-span-4 lg:sticky lg:top-28 reveal-element">
+                        <span className="etiqueta mb-2">
+                            Qué puede consultar
+                        </span>
+                        <h2 className="text-[#151E28] font-extrabold text-[2rem] sm:text-[2.2rem] md:text-[2.5rem] tracking-tight leading-tight">
+                            ¿LE SUENA ALGUNA DE ESTAS PREGUNTAS?
+                        </h2>
+                        <p className="mt-4 text-gray-600 font-light text-[1.15rem] texto-desc">
+                            Son dudas reales del día a día de una PYME. Cada una cuenta como una consulta de su membresía y la respuesta le llega por escrito, con su base legal.
+                        </p>
+
+                        <div className="relative mt-8 hidden lg:block rounded-2xl overflow-hidden shadow-xl">
+                            <img src="/images/ReduccionCostos.avif" alt="Especialista explicando una consulta tributaria" className="w-full h-56 object-cover" />
+                            <div className="absolute inset-0 bg-linear-to-t from-[#151E28]/90 via-[#151E28]/30 to-transparent"></div>
+                            <div className="absolute bottom-0 inset-x-0 p-6">
+                                <p className="text-white font-extrabold text-[1.3rem] leading-tight">Antes de firmar, pagar o declarar.</p>
+                                <p className="text-gray-300 font-light text-[1rem] mt-1">Ese es el momento de consultar.</p>
                             </div>
                         </div>
                     </div>
 
-                    <div className="lg:col-span-7">
-                        <div className="reveal-element">
-                            <span className="text-orange-500 font-bold tracking-[0.2em] text-[0.85rem] uppercase mb-2 block font-jakarta">
-                                Qué puede consultar
-                            </span>
-                            <h2 className="text-[#151E28] font-extrabold text-[2rem] sm:text-[2.2rem] md:text-[2.5rem] tracking-tight leading-tight">
-                                ¿LE SUENA ALGUNA DE ESTAS PREGUNTAS?
-                            </h2>
-                            <p className="mt-4 text-gray-600 font-light text-[1.15rem] texto-desc max-w-2xl">
-                                Son dudas reales del día a día de una PYME. Cada una cuenta como una consulta de su membresía y la respuesta le llega por escrito, con su base legal.
-                            </p>
-                        </div>
-
-                        <ul className="mt-10 border-t border-gray-200">
-                            {casos.map((c, i) => (
+                    <div className="lg:col-span-8">
+                        <ul className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
+                            {casos.map(({ tema, q, icono: Icono }, i) => (
                                 <li
-                                    key={c.q}
-                                    className={`reveal-element delay-${Math.min(i, 4) * 100} group grid grid-cols-1 sm:grid-cols-[11rem_1fr] gap-1 sm:gap-6 items-baseline py-5 border-b border-gray-200`}
+                                    key={q}
+                                    className={`reveal-element delay-${Math.min(i, 4) * 100} flex flex-col rounded-xl border border-gray-200 bg-white p-6 shadow-[0_1px_2px_rgba(16,24,40,0.05)] transition-colors duration-300 hover:border-orange-500/60`}
                                 >
-                                    <span className="text-orange-500 font-bold text-[0.85rem] font-jakarta">{c.tema}</span>
-                                    <span className="text-[#151E28] font-bold text-[1.1rem] leading-snug">{c.q}</span>
+                                    <div className="flex items-center gap-3">
+                                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-200 text-white">
+                                            <Icono size={19} strokeWidth={1.8} aria-hidden />
+                                        </span>
+                                        <span className="text-[0.85rem] font-semibold text-gray-500 font-jakarta">{tema}</span>
+                                    </div>
+                                    <p className="mt-4 text-[#151E28] font-bold text-[1.12rem] leading-snug">{q}</p>
                                 </li>
                             ))}
                         </ul>

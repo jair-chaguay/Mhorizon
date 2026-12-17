@@ -6,6 +6,7 @@ import {
   ChevronRight,
   Clock3,
   Download,
+  ExternalLink,
   FileText,
   Inbox,
   Loader2,
@@ -18,12 +19,15 @@ import {
   X,
 } from 'lucide-react';
 import api from '../../../api/axios';
+import { esMiembro } from '../type';
+import { SinMembresia, TarjetaMembresia, type MembresiaPortal } from '../TarjetaMembresia';
 
-// Portal del cliente: consultas de consultoría tributaria y contable de su empresa.
+// Portal Cliente → Mis consultas (clientes y miembros de la membresía ven lo mismo).
+// Arriba, si la empresa tiene membresía de consultoría, su estado y el botón para renovar.
 // Lista tipo tabla (estado, quién la resolvió y el informe PDF a un clic) y un panel
 // lateral con el seguimiento de cada consulta.
 
-type Tipo = 'tributaria' | 'contable' | 'tributaria_contable' | null;
+type Tipo = 'tributaria' | 'contable' | 'otros' | 'tributaria_contable' | null;
 type Estado = 'respondida' | 'en_revision';
 
 export interface ConsultaCliente {
@@ -46,7 +50,8 @@ type Filtro = 'todas' | Estado;
 const TIPO_TEXTO: Record<string, string> = {
   tributaria: 'Tributaria',
   contable: 'Contable',
-  tributaria_contable: 'Tributaria y contable',
+  otros: 'Otros relacionados',
+  tributaria_contable: 'Tributaria y contable', // consultas anteriores
 };
 
 const fecha = (iso: string | null, conHora = false) =>
@@ -79,6 +84,27 @@ const descargar = async (url: string, nombre: string) => {
   setTimeout(() => URL.revokeObjectURL(href), 1000);
 };
 
+// Ver el PDF en una pestaña aparte. La pestaña se abre en el mismo clic (si no, el navegador la bloquea)
+// y se llena cuando llega el archivo con la sesión del cliente.
+const verEnPestana = async (url: string) => {
+  const pestana = window.open('', '_blank');
+  try {
+    const { data } = await api.get(url, { responseType: 'blob' });
+    const pdf = new Blob([data as Blob], { type: 'application/pdf' });
+    const href = URL.createObjectURL(pdf);
+    if (pestana) {
+      pestana.opener = null;
+      pestana.location.href = href;
+    } else {
+      window.open(href, '_blank', 'noopener');
+    }
+    setTimeout(() => URL.revokeObjectURL(href), 60_000);
+  } catch (e) {
+    pestana?.close();
+    throw e;
+  }
+};
+
 // Un solo estado de descarga para toda la vista
 const useDescarga = () => {
   const [bajando, setBajando] = useState<string | null>(null);
@@ -94,18 +120,26 @@ const useDescarga = () => {
       setBajando(null);
     }
   }, []);
-  return { bajando, error, bajar, limpiarError: () => setError(null) };
+  const ver = useCallback(async (clave: string, url: string) => {
+    setBajando(clave);
+    setError(null);
+    try {
+      await verEnPestana(url);
+    } catch {
+      setError('No se pudo abrir el informe. Intente de nuevo en un momento.');
+    } finally {
+      setBajando(null);
+    }
+  }, []);
+  return { bajando, error, bajar, ver, limpiarError: () => setError(null) };
 };
 
+// Mismas etiquetas que el resto de la intranet: solo texto, sin punto ni ícono
 const Insignia = ({ estado }: { estado: Estado }) =>
   estado === 'respondida' ? (
-    <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-600/15">
-      <CheckCircle2 size={13} /> Informe listo
-    </span>
+    <span className="inline-flex items-center whitespace-nowrap rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700">Respondida</span>
   ) : (
-    <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-700 ring-1 ring-amber-600/15">
-      <Clock3 size={13} /> En revisión
-    </span>
+    <span className="inline-flex items-center whitespace-nowrap rounded-full bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-700">En revisión</span>
   );
 
 const BotonInforme = ({
@@ -128,12 +162,14 @@ const BotonInforme = ({
       }}
       disabled={bajando}
       aria-label={`Descargar informe de la consulta ${c.numero}`}
-      className={`inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg bg-brand-600 font-semibold text-white shadow-sm transition hover:bg-brand-700 disabled:opacity-60 ${
-        grande ? 'w-full px-4 py-3 text-sm sm:w-auto' : 'px-3 py-2 text-xs'
+      className={`inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg font-semibold transition disabled:opacity-60 ${
+        grande
+          ? 'w-full bg-brand-600 px-4 py-3 text-sm text-white shadow-sm hover:bg-brand-700'
+          : 'border border-slate-200 bg-white px-3 py-2 text-xs text-slate-700 hover:border-brand-600 hover:text-brand-700'
       }`}
     >
       {bajando ? <Loader2 size={grande ? 17 : 14} className="animate-spin" /> : <Download size={grande ? 17 : 14} />}
-      {grande ? 'Descargar informe (PDF)' : 'Informe PDF'}
+      {grande ? 'Descargar PDF' : 'Informe PDF'}
     </button>
   ) : (
     <span className={`inline-flex items-center gap-1.5 text-slate-400 ${grande ? 'text-sm' : 'text-xs'}`}>
@@ -180,12 +216,14 @@ const PanelDetalle = ({
   bajando,
   errorDescarga,
   bajar,
+  ver,
 }: {
   c: ConsultaCliente;
   onCerrar: () => void;
   bajando: string | null;
   errorDescarga: string | null;
   bajar: (clave: string, url: string, nombre: string) => void;
+  ver: (clave: string, url: string) => void;
 }) => {
   const cerrarRef = useRef<HTMLButtonElement>(null);
   const lista = c.estado === 'respondida';
@@ -199,13 +237,13 @@ const PanelDetalle = ({
 
   return createPortal(
     <div className="font-intranet fixed inset-0 z-[300] flex justify-end" role="dialog" aria-modal="true" aria-labelledby="detalle-consulta-titulo">
-      <button type="button" aria-label="Cerrar detalle" onClick={onCerrar} className="mh-fondo-panel absolute inset-0 cursor-default bg-slate-900/40 backdrop-blur-[2px]" />
+      <button type="button" aria-label="Cerrar detalle" onClick={onCerrar} className="mh-fondo-panel absolute inset-0 cursor-default bg-slate-900/40" />
 
       <aside className="mh-panel-lateral relative flex h-full w-full max-w-xl flex-col bg-white shadow-2xl">
         <header className="flex items-start gap-3 border-b border-slate-100 px-5 py-4 sm:px-6">
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-md bg-slate-100 px-2 py-0.5 font-mono text-xs font-semibold text-slate-600">{c.numero}</span>
+              <span className="text-sm font-semibold text-slate-500">{c.numero}</span>
               {c.tipo && <span className="rounded-md bg-brand-600/10 px-2 py-0.5 text-xs font-semibold text-brand-700">{TIPO_TEXTO[c.tipo]}</span>}
               <Insignia estado={c.estado} />
             </div>
@@ -227,9 +265,9 @@ const PanelDetalle = ({
         <div className="flex-1 space-y-6 overflow-y-auto px-5 py-5 sm:px-6">
           {/* Lo primero: el informe */}
           {lista ? (
-            <section className="rounded-xl border border-emerald-200 bg-emerald-50/50 p-4">
+            <section className="rounded-xl border border-slate-200 bg-white p-4">
               <div className="flex items-center gap-3">
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-white text-rose-600 ring-1 ring-slate-200">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-700">
                   <FileText size={21} />
                 </span>
                 <div className="min-w-0">
@@ -239,7 +277,16 @@ const PanelDetalle = ({
                   </p>
                 </div>
               </div>
-              <div className="mt-3">
+              <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                <button
+                  type="button"
+                  onClick={() => ver(`v${c.id}`, `/mis-consultas/${c.id}/documento`)}
+                  disabled={bajando === `v${c.id}`}
+                  className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition hover:border-brand-600 hover:text-brand-700 disabled:opacity-60"
+                >
+                  {bajando === `v${c.id}` ? <Loader2 size={17} className="animate-spin" /> : <ExternalLink size={17} />}
+                  Ver informe
+                </button>
                 <BotonInforme
                   c={c}
                   grande
@@ -263,7 +310,7 @@ const PanelDetalle = ({
           {/* Quién la resolvió */}
           {lista && (
             <section>
-              <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-400">Resuelta por</h3>
+              <h3 className="mb-2 text-sm font-semibold text-slate-800">Resuelta por</h3>
               <p className="text-sm font-semibold text-slate-900">{c.resuelta_por?.nombre ?? 'Equipo MHORIZON'}</p>
               <p className="text-xs text-slate-500">{c.resuelta_por?.cargo || 'Especialista MHORIZON'}</p>
             </section>
@@ -271,7 +318,7 @@ const PanelDetalle = ({
 
           {/* Seguimiento */}
           <section>
-            <h3 className="mb-3 text-xs font-semibold uppercase tracking-wider text-slate-400">Seguimiento</h3>
+            <h3 className="mb-3 text-sm font-semibold text-slate-800">Seguimiento</h3>
             <ol>
               <Paso
                 hecho
@@ -285,7 +332,7 @@ const PanelDetalle = ({
 
           {/* Lo que preguntó */}
           <section>
-            <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-400">Su consulta</h3>
+            <h3 className="mb-2 text-sm font-semibold text-slate-800">Su consulta</h3>
             <p className="whitespace-pre-wrap rounded-xl bg-slate-50 px-4 py-3 text-sm leading-relaxed text-slate-700">{c.consulta}</p>
             {c.solicitante && (
               <p className="mt-2 flex items-center gap-1.5 text-xs text-slate-500">
@@ -347,7 +394,21 @@ const ConsultasCliente: React.FC = () => {
   const [filtro, setFiltro] = useState<Filtro>('todas');
   const [busqueda, setBusqueda] = useState('');
   const [abierta, setAbierta] = useState<number | null>(null);
-  const { bajando, error: errorDescarga, bajar, limpiarError } = useDescarga();
+  const { bajando, error: errorDescarga, bajar, ver, limpiarError } = useDescarga();
+  const [miembro] = useState(esMiembro);
+  // undefined: cargando; null: sin membresía de consultoría
+  const [membresia, setMembresia] = useState<MembresiaPortal | null | undefined>(undefined);
+
+  useEffect(() => {
+    let vivo = true;
+    api
+      .get<{ membresia: MembresiaPortal | null }>('/mi-membresia')
+      .then(({ data }) => vivo && setMembresia(data?.membresia ?? null))
+      .catch(() => vivo && setMembresia(null));
+    return () => {
+      vivo = false;
+    };
+  }, []);
 
   const cargar = useCallback(async () => {
     setCargando(true);
@@ -408,13 +469,19 @@ const ConsultasCliente: React.FC = () => {
           <h1 className="text-xl font-bold leading-tight tracking-tight text-slate-900 sm:text-[22px]">Mis consultas</h1>
           <p className="mt-1 text-sm text-slate-500">Cada consulta de su empresa, en qué estado está y su informe en PDF cuando esté listo.</p>
         </div>
-        <Link
-          to="/consulta-tributaria"
-          className="inline-flex items-center gap-2 rounded-lg bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700"
-        >
-          <MessageSquarePlus size={16} /> Nueva consulta
-        </Link>
+        {/* Con membresía, el botón para consultar (o renovar) va en su tarjeta */}
+        {membresia === null && (
+          <Link
+            to="/consulta-tributaria"
+            className="inline-flex items-center gap-2 rounded-lg bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700"
+          >
+            <MessageSquarePlus size={16} /> Nueva consulta
+          </Link>
+        )}
       </div>
+
+      {/* Membresía de consultoría: a los clientes sin membresía no se les muestra nada (no se vende aquí) */}
+      {membresia ? <TarjetaMembresia m={membresia} /> : membresia === null && miembro ? <SinMembresia /> : null}
 
       {/* Resumen que también filtra */}
       <div className="grid grid-cols-3 gap-2 sm:gap-4" role="tablist" aria-label="Filtrar consultas">
@@ -499,7 +566,7 @@ const ConsultasCliente: React.FC = () => {
           ) : (
             <>
               {/* Encabezado de columnas (pantallas grandes) */}
-              <div className="hidden grid-cols-[minmax(0,1fr)_150px_200px_150px_24px] items-center gap-4 border-b border-slate-100 bg-slate-50/70 px-5 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400 lg:grid">
+              <div className="hidden grid-cols-[minmax(0,1fr)_150px_200px_150px_24px] items-center gap-4 border-b border-slate-100 bg-slate-50/70 px-5 py-2.5 text-xs font-medium text-slate-400 lg:grid">
                 <span>Consulta</span>
                 <span>Estado</span>
                 <span>Resuelta por</span>
@@ -526,7 +593,7 @@ const ConsultasCliente: React.FC = () => {
                       {/* Consulta */}
                       <div className="min-w-0">
                         <div className="flex items-center justify-between gap-2 lg:justify-start">
-                          <span className="font-mono text-xs font-semibold text-slate-500">{c.numero}</span>
+                          <span className="text-xs font-semibold text-slate-500">{c.numero}</span>
                           <span className="text-xs text-slate-400">
                             {fecha(c.creada)}
                             {c.tipo ? ` · ${TIPO_TEXTO[c.tipo]}` : ''}
@@ -577,7 +644,7 @@ const ConsultasCliente: React.FC = () => {
         </section>
       )}
 
-      {actual && <PanelDetalle c={actual} onCerrar={cerrar} bajando={bajando} errorDescarga={errorDescarga} bajar={bajar} />}
+      {actual && <PanelDetalle c={actual} onCerrar={cerrar} bajando={bajando} errorDescarga={errorDescarga} bajar={bajar} ver={ver} />}
     </div>
   );
 };

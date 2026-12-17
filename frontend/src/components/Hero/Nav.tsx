@@ -1,5 +1,7 @@
 import { Link, useLocation } from "react-router-dom";
 import { useState } from "react";
+import { useSesion } from "../../sesion";
+import { MenuCuenta } from "./MenuCuenta";
 
 interface NavProps {
   mobile?: boolean; 
@@ -9,6 +11,8 @@ export const Nav = ({ mobile = false }: NavProps) => {
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
 
   const location = useLocation();
+  // Con la sesión iniciada, la cuenta (iniciales, punto verde y nombre) ocupa el lugar de "Portal Cliente"
+  const sesion = useSesion();
 
   const toggleDropdown = (menu: string) => {
     if (openDropdown === menu) {
@@ -29,7 +33,7 @@ export const Nav = ({ mobile = false }: NavProps) => {
           className={
             mobile
               ? "flex flex-col w-full text-white text-[15px] font-medium items-start bg-blue-200 tracking-wide"
-              : "flex gap-10 text-white text-[15px] font-medium items-center tracking-wide"
+              : "flex gap-5 min-[1440px]:gap-10 text-white text-[15px] font-medium items-center tracking-wide"
           }
         >
           <li className={mobile ? "relative w-full border-b border-white/10" : "relative group py-2"}>
@@ -131,6 +135,7 @@ export const Nav = ({ mobile = false }: NavProps) => {
                   ? "flex flex-col gap-3 pl-4 text-sm font-normal text-white/90 border-l border-white/20 ml-2 mt-2"
                   : "bg-white text-blue-200 shadow-xl rounded-md overflow-hidden flex flex-col border border-gray-100"
               }>
+                <li><Link to="/consulta-tributaria" className={`${isActive('/consulta-tributaria') ? 'text-orange-500 bg-orange-50' : ''} ${mobile ? "hover:text-orange-500 transition-colors block py-1" : "block px-5 py-4 text-[0.85rem] hover:bg-orange-50 hover:text-orange-500 transition-colors font-medium border-b border-gray-50 uppercase tracking-wide whitespace-nowrap"}`}>Consultoría tributaria</Link></li>
                 <li><Link to="/calculadora" className={`${isActive('/calculadora') ? 'text-orange-500 bg-orange-50' : ''} ${mobile ? "hover:text-orange-500 transition-colors block py-1" : "block px-5 py-4 text-[0.85rem] hover:bg-orange-50 hover:text-orange-500 transition-colors font-medium border-b border-gray-50 uppercase tracking-wide"}`}>Calculadora</Link></li>
                 <li><Link to="/soluciones/sistema-normativo" className={`${isActive('/soluciones/sistema-normativo') ? 'text-orange-500 bg-orange-50' : ''} ${mobile ? "hover:text-orange-500 transition-colors block py-1" : "block px-5 py-4 text-[0.85rem] hover:bg-orange-50 hover:text-orange-500 transition-colors font-medium border-b border-gray-50 uppercase tracking-wide"}`}>Sistema Normativo</Link></li>
               </ul>
@@ -145,13 +150,22 @@ export const Nav = ({ mobile = false }: NavProps) => {
             <Link to="/nosotros" className="block w-full">NOSOTROS</Link>
           </li>
 
-          <a href="#" target="" className="hover:bg-white hover:text-[#4DA09C] transition-all duration-300 bg-[#4DA09C] rounded-sm px-4 py-3 w-full md:w-auto text-center md:text-left whitespace-nowrap ${mobile ? 'mt-2' : ''} ">EXPERIENCE</a>
+          <a href="#" target="" className="hover:bg-white hover:text-[#4DA09C] transition-all duration-300 bg-[#4DA09C] rounded-sm px-4 py-3 w-full xl:w-auto text-center xl:text-left whitespace-nowrap ${mobile ? 'mt-2' : ''} ">EXPERIENCE</a>
 
 
 
-          <li className={`hover:bg-white hover:text-orange-500 transition-all duration-300 bg-orange-500 rounded-sm px-4 py-3 w-full md:w-auto text-center md:text-left whitespace-nowrap ${mobile ? 'mt-2' : ''}`}>
-            <Link to="/loginPage" className="block w-full">PORTAL CLIENTE</Link>
-          </li>
+          {sesion ? (
+            <li className={mobile ? 'w-full' : ''}>
+              <MenuCuenta sesion={sesion} variante={mobile ? 'panel' : 'escritorio'} />
+            </li>
+          ) : sesion === undefined ? (
+            // Mientras se confirma la sesión, el espacio queda reservado para que el menú no salte
+            <li aria-hidden className={mobile ? 'hidden' : 'h-11 w-48'} />
+          ) : (
+            <li className={`hover:bg-white hover:text-orange-500 transition-all duration-300 bg-orange-500 rounded-sm px-4 py-3 w-full xl:w-auto text-center xl:text-left whitespace-nowrap ${mobile ? 'mt-2' : ''}`}>
+              <Link to="/loginPage" className="block w-full">PORTAL CLIENTE</Link>
+            </li>
+          )}
         </ul>
       </nav>
     </>

@@ -35,7 +35,7 @@ class ConsultaTributariaAdminController extends Controller
     public function show(int $id)
     {
         $consulta = ConsultaTributaria::with([
-            'consultante', 'enviadaPor:id,nombre,apellido', 'solicitadaPor:id,nombre,apellido',
+            'consultante', 'membresia', 'enviadaPor:id,nombre,apellido', 'solicitadaPor:id,nombre,apellido',
             'aclaraciones.enviadaPor:id,nombre,apellido', 'reestructuracion:id,consulta_origen_id',
         ])->findOrFail($id);
 
@@ -46,6 +46,15 @@ class ConsultaTributariaAdminController extends Controller
         $data['reestructurada_en'] = $consulta->reestructuracion?->id;
         $data['cupos_cliente'] = $consulta->consultante?->cuposSinVencimiento() ?? 0;
         $data['limite_cliente'] = (int) ($consulta->consultante?->limite_consultas ?? 0);
+        // Consulta de un miembro: las consultas disponibles son las de su período de membresía
+        if ($m = $consulta->membresia) {
+            $data['cupos_cliente'] = $m->activa ? $m->restantes() : 0;
+            $data['limite_cliente'] = $m->limite();
+            $data['membresia'] = [
+                'id' => $m->id, 'ruc' => $m->ruc, 'estado' => $m->estado(), 'es_prueba' => $m->origen === 'prueba',
+                'vence' => $m->periodo_vence_at?->toIso8601String(),
+            ];
+        }
         unset($data['reestructuracion']);
 
         return response()->json($data);

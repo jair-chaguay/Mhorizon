@@ -6,7 +6,7 @@ export const HeroNovedades = () => {
             <div className="absolute inset-0 bg-linear-to-r from-blue-200/95 via-blue-200/80 to-transparent">
             </div>
             <div className="relative z-10 w-full md:w-[75%] lg:w-[75%] pt-2 reveal-element">
-                <p className="inline-block bg-white/10 text-orange-500 border border-orange-500/30 px-4 py-2 text-center rounded-sm text-[0.75rem] font-bold tracking-widest uppercase mb-4 backdrop-blur-sm">
+                <p className="etiqueta mb-4">
                     BOLETINES & ACTUALIZACIONES
                 </p>
 

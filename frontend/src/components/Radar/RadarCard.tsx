@@ -17,7 +17,7 @@ export const RadarCard: React.FC<NoticiaProps> = ({ titulo, categoria, noticia, 
                 href={url} 
                 target="_blank" 
                 rel="noopener noreferrer" 
-                className="flex items-center gap-4 bg-white/5 border border-white/10 p-3 rounded-xl hover:bg-white/10 hover:border-orange-500/50 transition-all group h-full"
+                className="flex items-center gap-4 bg-white border border-slate-200 p-3 rounded-xl shadow-[0_1px_2px_rgba(16,24,40,0.05)] hover:border-orange-500/60 hover:shadow-md transition-all group h-full"
             >
                 <div className="w-16 h-16 sm:w-20 sm:h-20 shrink-0 rounded-lg overflow-hidden relative">
                     <img 
@@ -27,13 +27,13 @@ export const RadarCard: React.FC<NoticiaProps> = ({ titulo, categoria, noticia, 
                     />
                 </div>
                 <div className="flex-1 py-1 pr-2">
-                    <span className="text-orange-500 text-[0.60rem] font-bold uppercase tracking-widest mb-1 block">
+                    <span className="text-orange-600 text-[0.60rem] font-bold uppercase tracking-widest mb-1 block">
                         {titulo} • {categoria}
                     </span>
-                    <h3 className="text-white font-bold text-[0.80rem] sm:text-[0.90rem] leading-tight mb-1 line-clamp-2">
+                    <h3 className="text-[#151E28] font-bold text-[0.80rem] sm:text-[0.90rem] leading-tight mb-1 line-clamp-2">
                         {noticia}
                     </h3>
-                    <p className="text-gray-400 text-[0.70rem] font-light line-clamp-1">
+                    <p className="text-slate-500 text-[0.70rem] font-light line-clamp-1">
                         {content}
                     </p>
                 </div>

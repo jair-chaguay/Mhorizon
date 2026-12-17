@@ -9,8 +9,8 @@ export const Sede = () => {
                 <ScrollReveal className="grid grid-cols-1 lg:grid-cols-12 gap-16 items-center">
 
                     <div className="lg:col-span-5 reveal-element">
-                        <div className='border-l-6 border-l-orange-500 pl-4'>
-                            <span className="text-orange-500 font-bold tracking-[0.2em] text-[0.85rem] uppercase mb-2 block">
+                        <div>
+                            <span className="etiqueta mb-2">
                             Nuestra Ubicación
                         </span>
                         <h2 className="font-extrabold text-[2.2rem] sm:text-[2.8rem] text-blue-200 mb-10 leading-none uppercase tracking-tight">

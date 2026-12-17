@@ -42,8 +42,15 @@ const dinero = (centavos: number) =>
 interface PasoPagoProps {
     pago: DatosPago;
     onVolver: () => void;
+    // Para la renovación desde el portal; sin estos datos se ve igual que siempre
+    titulo?: string;
+    concepto?: string;
+    textoVolver?: string;
+    textoReintentar?: string;
+    // Dentro de un diálogo de la intranet o del portal: sin márgenes propios y con títulos de aplicación
+    compacto?: boolean;
 }
-export const PasoPago = ({ pago, onVolver }: PasoPagoProps) =>{
+export const PasoPago = ({ pago, onVolver, titulo = 'Active su membresía', concepto = 'Membresía MHORIZON · primer mes', textoVolver = '← Volver a mis datos', textoReintentar = 'Continuar al pago', compacto = false }: PasoPagoProps) =>{
     const [estado, setEstado] = useState<'cargando' | 'listo' | 'error'>('cargando');
 
     useEffect(() => {
@@ -78,20 +85,27 @@ export const PasoPago = ({ pago, onVolver }: PasoPagoProps) =>{
     }, [pago]);
 
     return (
-        <div className="p-7 sm:p-10 lg:p-12 flex flex-col gap-6">
+        <div className={compacto ? 'flex flex-col gap-5' : 'p-7 sm:p-10 lg:p-12 flex flex-col gap-6'}>
+            {compacto ? (
+                <div className="pr-10">
+                    <h2 className="text-xl font-bold text-navy-900">{titulo}</h2>
+                    <p className="mt-1 text-sm text-slate-500">El pago lo procesa PayPhone. MHORIZON no recibe ni guarda los datos de su tarjeta.</p>
+                </div>
+            ) : (
             <div className="border-b border-gray-100 pb-6 pr-10">
-                <p className="text-orange-500 font-bold text-[0.8rem] uppercase tracking-widest mb-2 font-jakarta">PAGO SEGURO</p>
-                <h2 className="text-[#151E28] text-3xl sm:text-4xl font-extrabold tracking-tighter leading-tight">Active su membresía</h2>
+                <p className="etiqueta mb-2">PAGO SEGURO</p>
+                <h2 className="text-[#151E28] text-3xl sm:text-4xl font-extrabold tracking-tighter leading-tight">{titulo}</h2>
                 <p className="text-gray-500 mt-2.5 text-[1.05rem] font-light texto-desc">
                     El pago lo procesa PayPhone. MHORIZON no recibe ni guarda los datos de su tarjeta.
                 </p>
             </div>
+            )}
 
-            <div className="rounded-2xl bg-gray-50 border border-gray-100 p-5 text-[0.95rem]">
-                <p className="font-semibold text-[#151E28] mb-3">Membresía MHORIZON · primer mes</p>
+            <div className={compacto ? 'rounded-xl border border-slate-200 p-4 text-sm' : 'rounded-2xl bg-gray-50 border border-gray-100 p-5 text-[0.95rem]'}>
+                <p className="font-semibold text-[#151E28] mb-3">{concepto}</p>
                 <div className="flex justify-between text-gray-500"><span>Subtotal</span><span>{dinero(pago.amountWithTax)}</span></div>
                 <div className="flex justify-between text-gray-500"><span>IVA {pago.iva}%</span><span>{dinero(pago.tax)}</span></div>
-                <div className="flex justify-between font-bold text-[#151E28] text-lg border-t border-gray-200 mt-3 pt-3">
+                <div className={`flex justify-between font-bold text-[#151E28] border-t border-gray-200 mt-3 pt-3 ${compacto ? 'text-base' : 'text-lg'}`}>
                     <span>Total</span><span>{dinero(pago.amount)}</span>
                 </div>
             </div>
@@ -103,14 +117,14 @@ export const PasoPago = ({ pago, onVolver }: PasoPagoProps) =>{
                 </div>
             )}
 
-            <div id="pp-button" className="min-h-[120px]" />
+            <div id="pp-button" className={compacto ? 'min-h-[100px]' : 'min-h-[120px]'} />
 
             <p className="text-center text-gray-400 text-[0.8rem]">
-                Este formulario de pago vence en 10 minutos. Si vence, vuelva atrás y presione otra vez “Continuar al pago”.
+                Este formulario de pago vence en 10 minutos. Si vence, vuelva atrás y presione otra vez “{textoReintentar}”.
             </p>
 
-            <button type="button" onClick={onVolver} className="cursor-pointer text-sm text-gray-500 hover:text-orange-500 underline">
-                ← Volver a mis datos
+            <button type="button" onClick={onVolver} className={compacto ? 'cursor-pointer self-center text-sm font-medium text-slate-600 hover:text-brand-700' : 'cursor-pointer text-sm text-gray-500 hover:text-orange-500 underline'}>
+                {textoVolver}
             </button>
         </div>
     );
