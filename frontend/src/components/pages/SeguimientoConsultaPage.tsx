@@ -351,9 +351,9 @@ export const SeguimientoConsultaPage = () => {
       <Header />
 
       <div className="font-intranet bg-slate-50">
-        <section className="bg-navy-900 px-5 pb-24 pt-10 sm:px-8">
+        <section className="bg-navy-900 px-5 pb-24 pt-10 sm:px-8 fondo-puntos">
           <div className="mx-auto max-w-3xl">
-            <span className="text-[11px] font-semibold uppercase tracking-widest text-brand-500">Consultoría tributaria y contable</span>
+            <span className="etiqueta">Consultoría tributaria y contable</span>
             <h1 className="mt-2 text-2xl font-bold tracking-tight text-white sm:text-3xl">
               {datos ? `Su consulta ${datos.numero}` : "Su consulta"}
             </h1>
@@ -462,7 +462,7 @@ export const SeguimientoConsultaPage = () => {
         </section>
       </div>
 
-      <section className="bg-blue-200">
+      <section className="bg-blue-200 fondo-puntos">
         <Footer />
       </section>
     </main>

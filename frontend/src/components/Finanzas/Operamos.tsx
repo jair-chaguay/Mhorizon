@@ -3,12 +3,12 @@ import { ScrollReveal } from "../ScrollReveal"
 
 export const Operamos = () => {
     return (
-        <section className='py-24 bg-gray-800 border-b border-gray-200 overflow-hidden'>
+        <section className='py-24 bg-gray-800 border-b border-gray-200 overflow-hidden fondo-puntos-claro'>
             <ScrollReveal className="max-w-350 mx-auto px-5 sm:px-8 md:px-12">
 
-                <div className="mb-14 reveal-element text-center lg:text-left flex flex-col lg:flex-row lg:items-end justify-between gap-6 border-l-6 border-l-orange-500 pl-4">
+                <div className="mb-14 reveal-element text-center lg:text-left flex flex-col lg:flex-row lg:items-end justify-between gap-6">
                     <div className="max-w-3xl">
-                        <span className="text-orange-500 font-bold tracking-[0.2em] text-[0.85rem] uppercase mb-2 block">
+                        <span className="etiqueta mb-2">
                             Metodología de Acción
                         </span>
                         <h2 className="text-blue-200 font-extrabold text-[2rem] sm:text-[2.2rem] md:text-[2.5rem] tracking-tight leading-tight">
@@ -61,7 +61,7 @@ export const Operamos = () => {
                     <div className="lg:col-span-2 bg-white shadow-lg rounded-xl border border-gray-100 flex flex-col md:flex-row overflow-hidden reveal-element delay-300 hover:shadow-2xl transition-shadow">
 
                         <div className="md:w-1/2 p-10 md:p-16 flex flex-col justify-center">
-                            <span className="text-orange-500 font-bold tracking-[0.2em] text-[0.75rem] uppercase mb-4 block items-center gap-2">
+                            <span className="etiqueta mb-4">
                                 <span className="w-4 h-0.5 bg-orange-500"></span> Gestión de riesgos
                             </span>
                             <h3 className="font-bold text-blue-200 text-[1.6rem] md:text-[2rem] mb-4 leading-tight">

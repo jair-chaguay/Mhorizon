@@ -352,7 +352,7 @@ export const FormCalculadora = ({ onResultadosUpdate }: FormCalculadoraProps) =>
                 )}
 
                 <div className="pt-4 border-t border-gray-100">
-                    <button disabled={loading} className="cursor-pointer w-full bg-orange-500 text-white py-5 rounded-xl font-bold tracking-widest text-[0.95rem] shadow-lg shadow-orange-500/30 hover:bg-blue-200 transition-all duration-300 uppercase transform hover:-translate-y-1 flex items-center justify-center gap-2" type="submit">
+                    <button disabled={loading} className="cursor-pointer w-full bg-orange-500 text-white py-5 rounded-sm font-bold tracking-widest text-[0.95rem] shadow-lg shadow-orange-500/30 hover:bg-blue-200 transition-all duration-300 uppercase transform hover:-translate-y-1 flex items-center justify-center gap-2" type="submit">
                         {loading ? (
                             <>
                                 <Loader2 className="w-5 h-5 animate-spin" />

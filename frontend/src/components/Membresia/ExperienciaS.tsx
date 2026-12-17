@@ -3,10 +3,10 @@ import { ScrollReveal } from "../ScrollReveal"
 
 export const ExperienciaS = () => {
   return (
-    <ScrollReveal as={"section"} className="bg-[#151E28] py-24 px-5 sm:px-8 md:px-12 overflow-hidden border-b border-white/5">
+    <ScrollReveal as={"section"} className="bg-blue-200 py-24 px-5 sm:px-8 md:px-12 overflow-hidden border-b border-white/5 fondo-puntos">
             <div className="max-w-350 mx-auto">
                 <div className="text-center mb-16 reveal-element">
-                    <span className="text-orange-500 font-bold tracking-[0.2em] text-[0.85rem] uppercase mb-2 block font-jakarta">
+                    <span className="etiqueta mb-2">
                         CÓMO FUNCIONA
                     </span>
                     <h2 className="text-white font-extrabold text-[2rem] sm:text-[2.5rem] tracking-tight leading-tight">

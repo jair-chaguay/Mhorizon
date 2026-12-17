@@ -30,12 +30,12 @@ const operamosP: operamosProps[] = [
 
 export const OperamosEmpresariales = () => {
   return (
-    <section className="py-24 bg-gray-800 overflow-hidden border-b border-gray-200">
+    <section className="py-24 bg-gray-800 overflow-hidden border-b border-gray-200 fondo-puntos-claro">
       <ScrollReveal className="max-w-350 mx-auto px-5 sm:px-8 md:px-12">
 
         <div className="mb-16 reveal-element text-center lg:text-left ">
-          <div className="          border-l-6 border-l-orange-500 pl-3">
-            <span className="text-orange-500 font-bold tracking-[0.2em] text-[0.85rem] uppercase mb-2 block">
+          <div>
+            <span className="etiqueta mb-2">
               Metodología de Acción
             </span>
             <h2 className="text-blue-200 font-bold text-[2rem] sm:text-[2.2rem] md:text-[2.5rem] tracking-tight leading-tight">

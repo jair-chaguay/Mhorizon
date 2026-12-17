@@ -27,11 +27,11 @@ const method: methodProp[] = [
 
 export const Method = () => {
     return (
-        <section className="bg-white py-20 border-b border-gray-200">
+        <section className="bg-white py-20 border-b border-gray-200 fondo-puntos-claro">
             <ScrollReveal className="max-w-7xl mx-auto px-5 sm:px-8 md:px-12">
                 <div className="flex flex-col lg:flex-row gap-10 lg:gap-20 items-start lg:items-center mb-16 reveal-element">
                     <div className="w-full lg:w-[60%]">
-                        <span className="text-orange-500 font-bold tracking-[0.2em] text-[0.85rem] uppercase mb-2 block">
+                        <span className="etiqueta mb-2">
                             Marco de Trabajo
                         </span>
 

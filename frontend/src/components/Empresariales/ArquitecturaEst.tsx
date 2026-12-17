@@ -22,7 +22,7 @@ const arquitecturas: arquitecturaProps[] = [
 
 export const ArquitecturaEst = () => {
     return (
-        <section className="py-24 bg-white overflow-hidden">
+        <section className="py-24 bg-white overflow-hidden fondo-puntos-claro">
             <div className="max-w-350 mx-auto px-5 sm:px-8 md:px-12">
                 <ScrollReveal className="flex flex-col lg:flex-row gap-16 items-center">
 
@@ -41,7 +41,7 @@ export const ArquitecturaEst = () => {
 
                     <div className="w-full lg:w-1/2 reveal-element delay-200">
                         <div className="border-l-orange-500 border-l-4 pl-3">
-                            <span className="text-orange-500 font-bold tracking-[0.2em] text-[0.85rem] uppercase mb-2 block">
+                            <span className="etiqueta mb-2">
                             Estructura Sólida
                         </span>
                         <h2 className="text-blue-200 font-extrabold text-[2rem] sm:text-[2.2rem] md:text-[2.5rem] tracking-tight leading-tight mb-10">

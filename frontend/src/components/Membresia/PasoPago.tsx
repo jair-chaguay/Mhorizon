@@ -93,7 +93,7 @@ export const PasoPago = ({ pago, onVolver, titulo = 'Active su membresía', conc
                 </div>
             ) : (
             <div className="border-b border-gray-100 pb-6 pr-10">
-                <p className="text-orange-500 font-bold text-[0.8rem] uppercase tracking-widest mb-2 font-jakarta">PAGO SEGURO</p>
+                <p className="etiqueta mb-2">PAGO SEGURO</p>
                 <h2 className="text-[#151E28] text-3xl sm:text-4xl font-extrabold tracking-tighter leading-tight">{titulo}</h2>
                 <p className="text-gray-500 mt-2.5 text-[1.05rem] font-light texto-desc">
                     El pago lo procesa PayPhone. MHORIZON no recibe ni guarda los datos de su tarjeta.

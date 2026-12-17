@@ -8,7 +8,7 @@ export const HeroGestion = () => {
       <div className="absolute inset-0 bg-linear-to-r from-[#0f172a] via-[#0f172a]/80 to-transparent"></div>
 
       <div className="relative z-10 w-full pt-10 reveal-element">
-        <p className="inline-block bg-white/10 text-orange-500 border border-orange-500/30 px-4 py-1 text-center rounded-sm text-[0.75rem] md:text-[0.85rem] font-bold tracking-widest uppercase mb-4 backdrop-blur-sm">
+        <p className="etiqueta mb-4">
           INTELIGENCIA TRIBUTARIA
         </p>
 

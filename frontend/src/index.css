@@ -22,6 +22,11 @@
 
   /* Fuente de la intranet: Plus Jakarta Sans con cada peso en su propio archivo (ver @font-face más abajo) */
   --font-intranet: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  /* Línea gráfica (dic-2026): todas las tarjetas con la misma esquina de 12 px.
+     rounded-2xl y rounded-3xl quedan iguales a rounded-xl. */
+  --radius-2xl: 0.75rem;
+  --radius-3xl: 0.75rem;
 }
 
 /* Plus Jakarta Sans para la intranet. La familia "Inter" de abajo solo declara normal y Bold, así que
@@ -314,11 +319,11 @@ html::-webkit-scrollbar-thumb:hover {
   }
 }
 
-/* Línea gráfica MHORIZON (dic-2026): una sola textura y un solo destello en toda la web.
-   - fondo-puntos: retícula de puntos de 22 px (la del chat de consultoría). Blanca sobre azul marino;
-     con fondo-puntos-claro, azul marino tenue sobre blanco o gris.
-   - destello: luz naranja suave, siempre arriba a la derecha y solo en secciones oscuras.
-   Ambos van en un div aria-hidden, absolute inset-0 (o en la esquina), detrás del contenido. */
+/* Línea gráfica MHORIZON (dic-2026). Detalle en frontend/DESIGN.md.
+   - fondo-puntos: retícula de puntos de 22 px en blanco tenue, para secciones azul marino.
+   - fondo-puntos-claro: la misma retícula en azul marino tenue, para secciones blancas o grises.
+   - etiqueta: la etiqueta naranja que va sobre los títulos de sección (una sola en toda la web).
+   Sin destellos ni luces de color: la textura de puntos es el único recurso de fondo. */
 @utility fondo-puntos {
   background-image: radial-gradient(rgba(255, 255, 255, 0.07) 1px, transparent 1px);
   background-size: 22px 22px;
@@ -327,13 +332,12 @@ html::-webkit-scrollbar-thumb:hover {
   background-image: radial-gradient(rgba(23, 30, 39, 0.075) 1px, transparent 1px);
   background-size: 22px 22px;
 }
-@utility destello {
-  position: absolute;
-  top: -14rem;
-  right: -12rem;
-  width: 40rem;
-  height: 40rem;
-  border-radius: 9999px;
-  background: radial-gradient(closest-side, rgba(212, 104, 28, 0.16), rgba(212, 104, 28, 0) 100%);
-  pointer-events: none;
+@utility etiqueta {
+  display: block;
+  font-size: 0.78rem;
+  line-height: 1.5;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--color-orange-500);
 }

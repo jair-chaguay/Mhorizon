@@ -68,7 +68,7 @@ export const CardCalculadora = ({resultados}: any) => {
                         <Headset className="text-white w-5 h-5 transition-transform duration-300 group-hover:scale-110" />
                     </div>
                     <div>
-                        <p className="text-[0.65rem] font-bold text-orange-500 uppercase tracking-widest mb-0.5">Soporte Estratégico</p>
+                        <p className="etiqueta mb-0.5">Soporte Estratégico</p>
                         <p className="text-[0.95rem] font-extrabold text-blue-200 group-hover:text-orange-500 transition-colors">Hablar con un Asesor</p>
                     </div>
                 </button>

@@ -3,8 +3,7 @@ import api from './api/axios';
 import type { EstadoRuc } from './components/Membresia/membresiaApi';
 
 // Sesión iniciada en el sitio público (todos los roles). Con ella:
-//  - el menú muestra quién entró, con un punto verde (IndicadorSesion);
-//  - "Portal Cliente" lleva directo al portal, sin volver a iniciar sesión;
+//  - la cuenta (iniciales, punto verde y nombre) reemplaza el botón "Portal Cliente" del menú (MenuCuenta);
 //  - el chat de consultoría reconoce la membresía y no vuelve a pedir el RUC.
 // El token es el mismo que guarda el inicio de sesión (localStorage "token" y "user").
 

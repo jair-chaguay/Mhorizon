@@ -30,15 +30,11 @@ export const ConsultaTributariaPage = () => (
       {/* Encabezado */}
       <section className="relative overflow-hidden bg-navy-900 px-5 pb-28 pt-8 sm:px-8 sm:pt-12 md:pb-40 md:pt-16">
         <div aria-hidden className="absolute inset-0 fondo-puntos" />
-        <div aria-hidden className="destello" />
 
         <div className="relative mx-auto max-w-6xl">
-          <span className="inline-flex items-center gap-2 rounded-full border border-brand-500/30 bg-white/5 px-3 py-1 text-[11px] font-semibold uppercase tracking-widest text-brand-500">
-            <span className="h-1.5 w-1.5 rounded-full bg-brand-500" />
-            Consultoría tributaria y contable
-          </span>
-          <h1 className="mt-4 max-w-3xl text-[1.85rem] font-bold leading-[1.12] tracking-tight text-white sm:text-[2.5rem] md:text-[2.9rem]">
-            Resuelva sus dudas tributarias y contables con especialistas.
+          <span className="etiqueta">Consultoría tributaria y contable</span>
+          <h1 className="mt-4 max-w-3xl text-[1.85rem] font-bold uppercase leading-[1.1] tracking-tight text-white sm:text-[2.4rem] md:text-[2.7rem]">
+            Resuelva sus dudas tributarias y contables con especialistas
           </h1>
           <p className="mt-3 max-w-2xl text-[0.98rem] leading-relaxed text-white/70 md:text-[1.08rem]">
             Cree su usuario, cuéntenos su caso en el chat y un especialista de MHORIZON lo analiza y le envía la respuesta por
@@ -83,7 +79,7 @@ export const ConsultaTributariaPage = () => (
         </div>
 
         <div className="mx-auto mt-14 max-w-3xl">
-          <h2 className="text-center text-2xl font-bold tracking-tight text-navy-900">Preguntas frecuentes</h2>
+          <h2 className="text-center text-2xl font-bold uppercase tracking-tight text-navy-900">Preguntas frecuentes</h2>
           <p className="mb-6 mt-2 text-center text-sm text-slate-500">Lo que suelen preguntarnos antes de enviar su consulta.</p>
           <PreguntasConsulta />
           <div className="mt-8 text-center">
@@ -98,7 +94,7 @@ export const ConsultaTributariaPage = () => (
       </section>
     </div>
 
-    <section className="bg-blue-200">
+    <section className="bg-blue-200 fondo-puntos">
       <Footer />
     </section>
   </main>

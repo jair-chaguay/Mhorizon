@@ -2,13 +2,13 @@ import { ScrollReveal } from "../ScrollReveal"
 
 export const Confianza = () => {
     return (
-        <section className="py-20 md:py-28 bg-white border-b border-gray-100 overflow-hidden">
+        <section className="py-20 md:py-28 bg-white border-b border-gray-100 overflow-hidden fondo-puntos-claro">
             <ScrollReveal className="max-w-350 mx-auto px-5 sm:px-8 md:px-12">
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-20 items-center">
 
                     <div className="reveal-element text-center lg:text-left">
-                        <div className="border-l-6 border-l-orange-500 pl-4">
-                            <span className="text-orange-500 font-bold tracking-[0.2em] text-[0.85rem] uppercase mb-3 block">
+                        <div>
+                            <span className="etiqueta mb-3">
                                 DESCRIPCIÓN DE LA EMPRESA
                             </span>
                             <h2 className="text-blue-200 font-extrabold text-[2.2rem] sm:text-[2.8rem] md:text-[2.4rem] tracking-tight leading-tight">

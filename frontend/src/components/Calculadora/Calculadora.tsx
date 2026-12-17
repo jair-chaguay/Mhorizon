@@ -30,7 +30,7 @@ export const Calculadora = () => {
 
 
         <div className="w-full lg:w-[55%] reveal-element">
-          <span className="text-orange-500 font-bold tracking-[0.2em] text-[0.85rem] uppercase mb-2 block">
+          <span className="etiqueta mb-2">
             Herramienta Analítica
           </span>
           <h2 className="text-white font-extrabold text-[2.2rem] sm:text-[2.5rem] md:text-[2.8rem] leading-tight text-center lg:text-left">
@@ -65,7 +65,7 @@ export const Calculadora = () => {
 
             <Link
               to={"/calculadora"}
-              className="block w-full bg-blue-200 text-white font-bold tracking-wider uppercase rounded-md text-[1.05rem] py-4 hover:bg-orange-500 transition-colors text-center shadow-md hover:shadow-xl duration-300"
+              className="block w-full bg-blue-200 text-white font-bold tracking-wider uppercase rounded-sm text-[1.05rem] py-4 hover:bg-orange-500 transition-colors text-center shadow-md hover:shadow-xl duration-300"
             >
               ACCEDER AL SIMULADOR
             </Link>

@@ -1,11 +1,11 @@
 
 export const Terminos = () => {
     return (
-        <section className="bg-white py-16 md:py-24 selection:bg-orange-100 selection:text-orange-900">
+        <section className="bg-white py-16 md:py-24 selection:bg-orange-100 selection:text-orange-900 fondo-puntos-claro">
             <div className="max-w-4xl mx-auto px-5 sm:px-8 md:px-12">
                 
                 <div className="mb-14">
-                    <h1 className="text-[2rem] md:text-[2.5rem] uppercase border-l-6 border-l-orange-500 pl-6 font-bold text-gray-900 tracking-tight leading-tight mb-6">
+                    <h1 className="text-[2rem] md:text-[2.5rem] uppercase font-bold text-gray-900 tracking-tight leading-tight mb-6">
                         Términos y Condiciones de Uso
                     </h1>
                 </div>

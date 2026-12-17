@@ -3,7 +3,7 @@ import { ScrollReveal } from '../ScrollReveal'
 
 export const EstrIm = () => {
     return (
-        <section className="bg-blue-200 py-20 border-b border-gray-200 overflow-hidden">
+        <section className="bg-blue-200 py-20 border-b border-gray-200 overflow-hidden fondo-puntos">
             <ScrollReveal as={"div"} className="px-5 sm:px-8 md:px-12 max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-16 md:gap-12 lg:gap-16">
 
                 <div className="w-full md:w-[50%] h-87.5 sm:h-100 md:h-120 relative flex flex-col items-center reveal-element">
@@ -14,7 +14,7 @@ export const EstrIm = () => {
                 </div>
 
                 <div className="w-full md:w-[50%] mt-8 md:mt-0 reveal-element delay-200">
-                    <span className="text-orange-500 font-bold tracking-[0.2em] text-[0.8rem] uppercase mb-2 block">
+                    <span className="etiqueta mb-2">
                         Metodología Financiera
                     </span>
                     <h2 className="text-[2rem] md:text-[2.4rem] font-extrabold text-white leading-tight">

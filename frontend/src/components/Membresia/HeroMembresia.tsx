@@ -16,15 +16,12 @@ export const HeroMembresia = () => {
 
                     <div className="w-full lg:w-[55%] reveal-element">
 
-                        <div className="inline-flex items-center gap-2 bg-white/10 border border-orange-500/30 px-4 py-1.5 rounded-sm mb-6 backdrop-blur-sm shadow-lg">
+                        <p className="etiqueta mb-5">
+                            Membresía de consultoría tributaria
+                        </p>
 
-                            <p className="text-orange-500 font-bold tracking-widest uppercase text-[0.75rem] font-jakarta">
-                                MEMBRESÍA DE CONSULTORÍA TRIBUTARIA
-                            </p>
-                        </div>
-
-                        <h1 className="text-white drop-shadow-2xl text-[2.6rem] sm:text-[3rem] md:text-[3.8rem] font-extrabold w-full tracking-tight leading-[1.05]">
-                            La experiencia tributaria de las grandes empresas, ahora al alcance de la suya.
+                        <h1 className="text-white drop-shadow-2xl text-[2.1rem] sm:text-[2.5rem] md:text-[2.9rem] font-bold uppercase w-full tracking-tight leading-[1.08]">
+                            La experiencia tributaria de las grandes empresas, ahora al alcance de la suya
 
                         </h1>
 
@@ -57,7 +54,7 @@ export const HeroMembresia = () => {
                         <div className="bg-white rounded-2xl shadow-2xl p-10 relative overflow-hidden group">
                             <div className="absolute top-0 left-0 w-full h-1.5 bg-orange-500 group-hover:h-2 transition-all"></div>
 
-                            <p className="text-orange-500 font-bold text-[0.8rem] uppercase tracking-widest mb-2 font-jakarta">
+                            <p className="etiqueta mb-2">
                                 Precio de lanzamiento
                             </p>
                             <p className="text-gray-500 text-[0.9rem] font-jakarta mb-1">

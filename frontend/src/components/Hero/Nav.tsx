@@ -1,6 +1,7 @@
 import { Link, useLocation } from "react-router-dom";
 import { useState } from "react";
 import { useSesion } from "../../sesion";
+import { MenuCuenta } from "./MenuCuenta";
 
 interface NavProps {
   mobile?: boolean; 
@@ -10,7 +11,7 @@ export const Nav = ({ mobile = false }: NavProps) => {
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
 
   const location = useLocation();
-  // Con la sesión iniciada, "Portal Cliente" lleva directo a su portal (o a la intranet, si es del equipo)
+  // Con la sesión iniciada, la cuenta (iniciales, punto verde y nombre) ocupa el lugar de "Portal Cliente"
   const sesion = useSesion();
 
   const toggleDropdown = (menu: string) => {
@@ -32,7 +33,7 @@ export const Nav = ({ mobile = false }: NavProps) => {
           className={
             mobile
               ? "flex flex-col w-full text-white text-[15px] font-medium items-start bg-blue-200 tracking-wide"
-              : "flex gap-10 text-white text-[15px] font-medium items-center tracking-wide"
+              : "flex gap-5 min-[1440px]:gap-10 text-white text-[15px] font-medium items-center tracking-wide"
           }
         >
           <li className={mobile ? "relative w-full border-b border-white/10" : "relative group py-2"}>
@@ -148,13 +149,22 @@ export const Nav = ({ mobile = false }: NavProps) => {
             <Link to="/nosotros" className="block w-full">NOSOTROS</Link>
           </li>
 
-          <a href="#" target="" className="hover:bg-white hover:text-[#4DA09C] transition-all duration-300 bg-[#4DA09C] rounded-sm px-4 py-3 w-full md:w-auto text-center md:text-left whitespace-nowrap ${mobile ? 'mt-2' : ''} ">EXPERIENCE</a>
+          <a href="#" target="" className="hover:bg-white hover:text-[#4DA09C] transition-all duration-300 bg-[#4DA09C] rounded-sm px-4 py-3 w-full xl:w-auto text-center xl:text-left whitespace-nowrap ${mobile ? 'mt-2' : ''} ">EXPERIENCE</a>
 
 
 
-          <li className={`hover:bg-white hover:text-orange-500 transition-all duration-300 bg-orange-500 rounded-sm px-4 py-3 w-full md:w-auto text-center md:text-left whitespace-nowrap ${mobile ? 'mt-2' : ''}`}>
-            <Link to={sesion ? sesion.portal : "/loginPage"} className="block w-full">{sesion?.tipo === "equipo" ? "INTRANET" : "PORTAL CLIENTE"}</Link>
-          </li>
+          {sesion ? (
+            <li className={mobile ? 'w-full' : ''}>
+              <MenuCuenta sesion={sesion} variante={mobile ? 'panel' : 'escritorio'} />
+            </li>
+          ) : sesion === undefined ? (
+            // Mientras se confirma la sesión, el espacio queda reservado para que el menú no salte
+            <li aria-hidden className={mobile ? 'hidden' : 'h-11 w-48'} />
+          ) : (
+            <li className={`hover:bg-white hover:text-orange-500 transition-all duration-300 bg-orange-500 rounded-sm px-4 py-3 w-full xl:w-auto text-center xl:text-left whitespace-nowrap ${mobile ? 'mt-2' : ''}`}>
+              <Link to="/loginPage" className="block w-full">PORTAL CLIENTE</Link>
+            </li>
+          )}
         </ul>
       </nav>
     </>

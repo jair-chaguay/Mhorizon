@@ -83,7 +83,7 @@ export const Metodologia = () => {
         </div>
 
         <div className="w-full lg:w-[55%] pt-2 sm:pt-4 md:pt-0">
-          <span className="text-orange-500 font-bold tracking-[0.2em] text-[0.85rem] uppercase mb-2 block text-center lg:text-left reveal-element">
+          <span className="etiqueta mb-2 text-center lg:text-left reveal-element">
             METODOLOGÍA MHORIZON
           </span>
 

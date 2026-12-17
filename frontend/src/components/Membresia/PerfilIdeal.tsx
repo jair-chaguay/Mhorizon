@@ -2,10 +2,10 @@ import { ScrollReveal } from "../ScrollReveal"
 
 export const PerfilIdeal = () => {
     return (
-        <ScrollReveal as={"section"} className="py-24 bg-gray-50 border-b border-gray-200 relative">
+        <ScrollReveal as={"section"} className="py-24 bg-gray-800 border-b border-gray-200 relative fondo-puntos-claro">
             <div className="max-w-350 mx-auto px-5 sm:px-8 md:px-12 relative z-10">
                 <div className="text-center mb-16 reveal-element">
-                    <span className="text-orange-500 font-bold tracking-[0.2em] text-[0.85rem] uppercase mb-2 block font-jakarta">
+                    <span className="etiqueta mb-2">
                         ¿PARA QUIÉN ESTÁ DIRIGIDO?
                     </span>
                     <h2 className="text-[#151E28] font-extrabold text-[2rem] sm:text-[2.5rem] tracking-tight leading-tight">
@@ -18,7 +18,7 @@ export const PerfilIdeal = () => {
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
 
-                    <div className="bg-[#151E28] rounded-2xl shadow-xl  overflow-hidden reveal-element hover:-translate-y-2 transition-transform duration-300 flex flex-col group">
+                    <div className="bg-blue-200 rounded-2xl shadow-xl overflow-hidden reveal-element hover:-translate-y-2 transition-transform duration-300 flex flex-col group">
                         <div className="h-48 relative overflow-hidden">
                             <img src="/images/Pyme.avif" className="w-full h-full object-cover transition-transform duration-700 opacity-80" alt="PYMES" />
                             <div className="absolute inset-0 bg-linear-to-t from-[#151E28] via-[#151E28]/40 to-transparent"></div>
@@ -36,7 +36,7 @@ export const PerfilIdeal = () => {
                         </div>
                     </div>
 
-                    <div className="bg-[#151E28] rounded-2xl shadow-xl overflow-hidden reveal-element delay-100 hover:-translate-y-2 transition-transform duration-300 flex flex-col group">
+                    <div className="bg-blue-200 rounded-2xl shadow-xl overflow-hidden reveal-element delay-100 hover:-translate-y-2 transition-transform duration-300 flex flex-col group">
                         <div className="h-48 relative overflow-hidden">
                             <img src="/images/gerente.avif" className="w-full h-full object-cover  transition-transform duration-700 opacity-80" alt="Gerentes" />
                             <div className="absolute inset-0 bg-linear-to-t from-[#151E28] via-[#151E28]/40 to-transparent"></div>
@@ -52,7 +52,7 @@ export const PerfilIdeal = () => {
                         </div>
                     </div>
 
-                    <div className="bg-[#151E28] rounded-2xl shadow-xl overflow-hidden reveal-element delay-200 hover:-translate-y-2 transition-transform duration-300 flex flex-col group">
+                    <div className="bg-blue-200 rounded-2xl shadow-xl overflow-hidden reveal-element delay-200 hover:-translate-y-2 transition-transform duration-300 flex flex-col group">
                         <div className="h-48 relative overflow-hidden">
                             <img src="/images/Resplado.avif" className="w-full h-full object-cover transition-transform duration-700 opacity-80" alt="Contadores" />
                             <div className="absolute inset-0 bg-linear-to-t from-[#151E28] via-[#151E28]/40 to-transparent"></div>
@@ -69,7 +69,7 @@ export const PerfilIdeal = () => {
                         </div>
                     </div>
 
-                    <div className="bg-[#151E28] rounded-2xl shadow-xl border border-white/10 overflow-hidden reveal-element delay-300 hover:-translate-y-2 transition-transform duration-300 flex flex-col group">
+                    <div className="bg-blue-200 rounded-2xl shadow-xl border border-white/10 overflow-hidden reveal-element delay-300 hover:-translate-y-2 transition-transform duration-300 flex flex-col group">
                         <div className="h-48 relative overflow-hidden">
                             <img src="/images/provincias.avif" className="w-full h-full object-cover  transition-transform duration-700 opacity-80" alt="Provincias" />
                             <div className="absolute inset-0 bg-linear-to-t from-[#151E28] via-[#151E28]/40 to-transparent"></div>

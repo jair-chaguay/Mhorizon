@@ -2,10 +2,10 @@ import { ScrollReveal } from "../ScrollReveal"
 
 export const Alcance = () => {
   return (
-    <ScrollReveal as={"section"} id="alcance" className="py-24 bg-gray-50 border-b border-gray-200 overflow-hidden">
+    <ScrollReveal as={"section"} id="alcance" className="py-24 bg-gray-800 border-b border-gray-200 overflow-hidden fondo-puntos-claro">
             <div className="max-w-350 mx-auto px-5 sm:px-8 md:px-12">
                 <div className="text-center mb-16 reveal-element">
-                    <span className="text-orange-500 font-bold tracking-[0.2em] text-[0.85rem] uppercase mb-2 block font-jakarta">
+                    <span className="etiqueta mb-2">
                         ALCANCE DEL SERVICIO
                     </span>
                     <h2 className="text-[#151E28] font-extrabold text-[2rem] sm:text-[2.5rem] tracking-tight leading-tight">
@@ -18,7 +18,7 @@ export const Alcance = () => {
 
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 reveal-element delay-100">
                     
-                    <div className="bg-[#151E28] pt-12 pb-10 px-8 md:px-10 shadow-2xl rounded-2xl relative border border-white/5 border-t-4 border-t-orange-500 hover:-translate-y-1 transition-transform">
+                    <div className="bg-blue-200 pt-12 pb-10 px-8 md:px-10 shadow-2xl rounded-2xl relative border border-white/5 border-t-4 border-t-orange-500 hover:-translate-y-1 transition-transform">
                         <div className="flex items-center gap-4 mb-8">
                             <div className="w-12 h-12 rounded-xl bg-orange-500 text-white flex items-center justify-center shadow-lg">
                                 <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M5 13l4 4L19 7"></path></svg>
@@ -35,7 +35,7 @@ export const Alcance = () => {
                         </div>
                     </div>
 
-                    <div className="bg-[#151E28] pt-12 pb-10 px-8 md:px-10 shadow-2xl rounded-2xl relative border border-white/5 border-t-4 border-t-gray-500 hover:-translate-y-1 transition-transform">
+                    <div className="bg-blue-200 pt-12 pb-10 px-8 md:px-10 shadow-2xl rounded-2xl relative border border-white/5 border-t-4 border-t-gray-500 hover:-translate-y-1 transition-transform">
                         <div className="flex items-center gap-4 mb-8">
                             <div className="w-12 h-12 rounded-xl bg-gray-700 text-white flex items-center justify-center shadow-lg">
                                 <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M6 18L18 6M6 6l12 12"></path></svg>

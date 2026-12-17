@@ -21,7 +21,7 @@ export const Casos = () => {
                 <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
 
                     <div className="lg:col-span-4 lg:sticky lg:top-28 reveal-element">
-                        <span className="text-orange-500 font-bold tracking-[0.2em] text-[0.85rem] uppercase mb-2 block font-jakarta">
+                        <span className="etiqueta mb-2">
                             Qué puede consultar
                         </span>
                         <h2 className="text-[#151E28] font-extrabold text-[2rem] sm:text-[2.2rem] md:text-[2.5rem] tracking-tight leading-tight">
@@ -49,7 +49,7 @@ export const Casos = () => {
                                     className={`reveal-element delay-${Math.min(i, 4) * 100} flex flex-col rounded-xl border border-gray-200 bg-white p-6 shadow-[0_1px_2px_rgba(16,24,40,0.05)] transition-colors duration-300 hover:border-orange-500/60`}
                                 >
                                     <div className="flex items-center gap-3">
-                                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#151E28] text-white">
+                                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-200 text-white">
                                             <Icono size={19} strokeWidth={1.8} aria-hidden />
                                         </span>
                                         <span className="text-[0.85rem] font-semibold text-gray-500 font-jakarta">{tema}</span>

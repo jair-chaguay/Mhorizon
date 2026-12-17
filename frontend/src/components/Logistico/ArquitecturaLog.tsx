@@ -3,11 +3,11 @@ import { ScrollReveal } from "../ScrollReveal"
 
 export const ArquitecturaLog = () => {
     return (
-        <section className="py-24 bg-gray-50 relative overflow-hidden">
+        <section className="py-24 bg-gray-800 relative overflow-hidden fondo-puntos-claro">
             <ScrollReveal className="max-w-350 mx-auto px-5 sm:px-8 md:px-12 relative z-10">
 
-                <div className="mb-16 reveal-element pl-4 border-l-6 border-l-orange-500">
-                    <span className="text-orange-500 font-bold tracking-[0.2em] text-[0.85rem] uppercase mb-2 block">
+                <div className="mb-16 reveal-element">
+                    <span className="etiqueta mb-2">
                         Eficiencia en Comercio Exterior
                     </span>
                     <h2 className="text-blue-200 font-extrabold text-[2rem] sm:text-[2.5rem] tracking-tight leading-tight max-w-3xl">
@@ -59,7 +59,7 @@ export const ArquitecturaLog = () => {
 
                     <div className="lg:col-span-12 bg-white rounded-xl p-8 sm:p-12 shadow-lg border border-gray-100 flex flex-col md:flex-row items-center gap-10 reveal-element delay-200 hover:shadow-2xl">
                         <div className="md:w-2/3">
-                            <span className="text-orange-500 font-bold tracking-[0.2em] text-[0.75rem] uppercase mb-2 block">Delegación Operativa</span>
+                            <span className="etiqueta mb-2">Delegación Operativa</span>
                             <h3 className="text-blue-200 font-extrabold text-[1.5rem] sm:text-[1.8rem] leading-tight mb-4">Respaldo Operativo para Alto Volumen Portuario</h3>
                             <p className="text-gray-600 font-light text-[1.05rem] leading-relaxed">
                                 Gestionamos procesos contables y de nómina para operaciones de alto volumen, con controles y reportes definidos según las necesidades del cliente.  

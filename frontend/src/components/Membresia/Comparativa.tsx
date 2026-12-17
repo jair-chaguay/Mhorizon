@@ -43,10 +43,10 @@ const columnas: Columna[] = [
 
 export const Comparativa = () => {
     return (
-        <ScrollReveal as={"section"} className="py-24 bg-white border-b border-gray-200 overflow-hidden">
+        <ScrollReveal as={"section"} className="py-24 bg-white border-b border-gray-200 overflow-hidden fondo-puntos-claro">
             <div className="max-w-350 mx-auto px-5 sm:px-8 md:px-12">
                 <div className="text-center mb-16 reveal-element">
-                    <span className="text-orange-500 font-bold tracking-[0.2em] text-[0.85rem] uppercase mb-2 block font-jakarta">
+                    <span className="etiqueta mb-2">
                         Compare sus opciones
                     </span>
                     <h2 className="text-[#151E28] font-extrabold text-[2rem] sm:text-[2.5rem] tracking-tight leading-tight">

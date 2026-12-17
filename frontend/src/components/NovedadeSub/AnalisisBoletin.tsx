@@ -32,7 +32,7 @@ export const AnalisisBoletin: React.FC<AnalisisBoletinProps> = ({ informativo })
         
         <div className="mb-10 border-b border-gray-200 pb-8 reveal-element">
           <div className="flex flex-wrap items-center gap-3 mb-4">
-            <span className="bg-orange-500/10 text-orange-500 px-3 py-1 rounded-sm text-[0.70rem] font-bold tracking-widest uppercase">
+            <span className="etiqueta">
               Informativo Oficial
             </span>
             

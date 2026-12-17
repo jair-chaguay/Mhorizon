@@ -10,7 +10,7 @@ interface Palabra {
     unColor?: boolean
 }
 
-export const Frase = ({ blanco, naranja, styles = '', unColor = false }: Palabra) => {
+export const Frase = ({ blanco, naranja, styles = '', unColor = true }: Palabra) => {
     const [isModalOpen, setIsModalOpen] = useState(false);
     return (
         <>
@@ -25,7 +25,7 @@ export const Frase = ({ blanco, naranja, styles = '', unColor = false }: Palabra
                         Programe una conversación confidencial con nuestro equipo y determine el alcance adecuado: membresía, consultoría permanente o proyecto especializado.
                     </p>
                     <div className='mt-10'>
-                        <button onClick={() => setIsModalOpen(true)} className='inline-block bg-orange-500 text-white font-bold tracking-wider uppercase px-10 py-5 rounded-md hover:bg-white hover:text-orange-600 hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-1 cursor-pointer'>
+                        <button onClick={() => setIsModalOpen(true)} className='inline-block bg-orange-500 text-white font-bold tracking-wider uppercase px-10 py-5 rounded-sm hover:bg-white hover:text-orange-600 hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-1 cursor-pointer'>
                             AGENDAR SESIÓN ESTRATÉGICA
                         </button>
                     </div>

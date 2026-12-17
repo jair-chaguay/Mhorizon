@@ -49,7 +49,7 @@ export const LeaderCard = ({
               {name}
             </h3>
             <div className="flex flex-wrap items-center gap-2 mt-2">
-              <span className="bg-[#151E28] text-white text-[0.7rem] font-bold px-2.5 py-1 rounded shadow-sm flex items-center tracking-widest uppercase">
+              <span className="bg-blue-200 text-white text-[0.7rem] font-bold px-2.5 py-1 rounded shadow-sm flex items-center tracking-widest uppercase">
                 {cargo}
               </span>
               {area && (

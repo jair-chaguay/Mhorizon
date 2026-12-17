@@ -27,7 +27,7 @@ const consultoria: consultoriaProp[] = [
 
 export const ConsultoriaEje = () => {
     return (
-        <section className="bg-white overflow-hidden">
+        <section className="bg-white overflow-hidden fondo-puntos-claro">
             <ScrollReveal className='flex flex-col lg:flex-row min-h-150'>
                 <div className="w-full lg:w-1/2 relative min-h-112.5 lg:min-h-full reveal-element group">
                     <div className="absolute inset-0 p-6 sm:p-10 lg:p-14">
@@ -54,8 +54,8 @@ export const ConsultoriaEje = () => {
                 </div>
 
                 <div className="w-full lg:w-1/2 bg-white px-6 sm:px-12 lg:px-16 py-16 md:py-24 reveal-element delay-200">
-                    <div className="border-l-6 border-l-orange-500 px-6">
-                        <span className="text-orange-500 font-bold tracking-[0.2em] text-[0.85rem] uppercase mb-2 block">
+                    <div className="px-6">
+                        <span className="etiqueta mb-2">
                             NUESTRO ENFOQUE BPO
                         </span>
                         <h2 className="text-blue-200 font-extrabold text-[2rem] md:text-[2.1rem] leading-tight">

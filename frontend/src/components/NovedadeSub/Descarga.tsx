@@ -32,7 +32,7 @@ export const Descarga = ({ informativo }: { informativo: any }) => {
                             href={pdfUrl} 
                             target="_blank" 
                             rel="noopener noreferrer"
-                            className="flex items-center justify-center gap-2 px-8 py-3.5 bg-orange-500 text-white font-bold text-[0.75rem] uppercase tracking-widest rounded-md hover:bg-orange-600 transition-all shadow-lg hover:shadow-xl cursor-pointer"
+                            className="flex items-center justify-center gap-2 px-8 py-3.5 bg-orange-500 text-white font-bold text-[0.75rem] uppercase tracking-widest rounded-sm hover:bg-orange-600 transition-all shadow-lg hover:shadow-xl cursor-pointer"
                         >
                             <Download className="w-4 h-4" /> Descargar Documento
                         </a>

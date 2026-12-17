@@ -46,7 +46,7 @@ export const Radar = () => {
         <ScrollReveal>
             {/* Franja clara entre la Calculadora (azul) y los Informativos (blanco): se distingue de las secciones
                 oscuras y ya no se confunde con el cierre y el footer */}
-            <section className="py-10 sm:py-12 bg-[#eef1f5] border-y border-slate-200 overflow-hidden relative reveal-element" aria-labelledby="titulo-radar">
+            <section className="py-10 sm:py-12 bg-gray-800 border-y border-slate-200 overflow-hidden relative reveal-element fondo-puntos-claro" aria-labelledby="titulo-radar">
                 <div className="max-w-350 mx-auto px-5 sm:px-8 md:px-12 flex flex-col md:flex-row md:items-end justify-between gap-2 md:gap-6 mb-6">
                     <div className="flex items-center gap-3">
                         <span className="relative flex h-3 w-3">

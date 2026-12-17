@@ -75,15 +75,12 @@ const ChatMuestra = () => (
 )
 
 export const ConsultoriaHome = () => (
-    <ScrollReveal as="section" aria-labelledby="titulo-consultoria" className="relative overflow-hidden bg-blue-200 px-5 py-20 sm:px-8 sm:py-24 md:px-12">
+    <ScrollReveal as="section" aria-labelledby="titulo-consultoria" className="relative overflow-hidden bg-blue-200 px-5 py-20 sm:px-8 sm:py-24 md:px-12 fondo-puntos">
         <div aria-hidden className="absolute inset-0 fondo-puntos" />
-        <div aria-hidden className="destello" />
 
         <div className="relative mx-auto grid max-w-350 items-center gap-12 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-16">
             <div className="reveal-element">
-                <span className="inline-flex items-center gap-2 rounded-full border border-orange-500/40 bg-white/5 px-3 py-1 text-[0.72rem] font-bold uppercase tracking-[0.2em] text-orange-500">
-                    <span className="h-1.5 w-1.5 rounded-full bg-orange-500" /> Nuevo servicio
-                </span>
+                <span className="etiqueta">Nuevo servicio</span>
                 <h2 id="titulo-consultoria" className="mt-4 text-[2rem] font-extrabold uppercase leading-[1.08] tracking-tight text-white sm:text-[2.5rem] md:text-[2.8rem]">
                     Consultoría tributaria y contable resuelta por especialistas
                 </h2>
@@ -118,13 +115,13 @@ export const ConsultoriaHome = () => (
                 <div className="mt-8 flex flex-col gap-3 sm:flex-row">
                     <Link
                         to="/consulta-tributaria"
-                        className="inline-flex items-center justify-center gap-2 rounded-xl bg-orange-500 px-6 py-3.5 text-sm font-bold uppercase tracking-wider text-white shadow-lg shadow-orange-500/25 transition hover:-translate-y-0.5 hover:bg-[#b4560f]"
+                        className="inline-flex items-center justify-center gap-2 rounded-sm bg-orange-500 px-6 py-3.5 text-sm font-bold uppercase tracking-wider text-white shadow-lg shadow-orange-500/25 transition hover:-translate-y-0.5 hover:bg-[#b4560f]"
                     >
                         Hacer mi consulta <ArrowRight size={17} />
                     </Link>
                     <Link
                         to={MEMBRESIA}
-                        className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/20 px-6 py-3.5 text-sm font-bold uppercase tracking-wider text-white transition hover:bg-white/10"
+                        className="inline-flex items-center justify-center gap-2 rounded-sm border border-white/20 px-6 py-3.5 text-sm font-bold uppercase tracking-wider text-white transition hover:bg-white/10"
                     >
                         Ver la Membresía
                     </Link>

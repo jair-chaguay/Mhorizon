@@ -104,7 +104,7 @@ const props: ClientProps[] = [
 export const Clients = () => {
     return (
         <ScrollReveal>
-            <section className="py-16 bg-white border-b border-gray-100 overflow-hidden relative reveal-element">
+            <section className="py-16 bg-white border-b border-gray-100 overflow-hidden relative reveal-element fondo-puntos-claro">
                 <p className="text-center text-gray-400 font-bold tracking-widest text-[0.85rem] mb-10 uppercase px-4 max-w-4xl mx-auto">
                     PORTAFOLIO DE CLIENTES ACTUALES E HISTÓRICOS
                 </p>

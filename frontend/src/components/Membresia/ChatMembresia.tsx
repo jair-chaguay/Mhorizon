@@ -130,11 +130,11 @@ const pasos = [
 ]
 
 export const ChatMembresia = () => (
-    <ScrollReveal as={'section'} id="como-funciona" className="relative overflow-hidden border-b border-white/5 bg-[#151E28] py-20 sm:py-24">
+    <ScrollReveal as={'section'} id="como-funciona" className="relative overflow-hidden border-b border-white/5 bg-blue-200 py-20 sm:py-24 fondo-puntos">
       <div aria-hidden className="pointer-events-none absolute inset-0 fondo-puntos" />
         <div className="relative mx-auto max-w-350 px-5 sm:px-8 md:px-12">
             <div className="reveal-element mx-auto mb-12 max-w-3xl text-center sm:mb-14">
-                <span className="mb-2 block font-jakarta text-[0.85rem] font-bold uppercase tracking-[0.2em] text-orange-500">Cómo funciona</span>
+                <span className="etiqueta mb-2">Cómo funciona</span>
                 <h2 className="text-[2rem] font-extrabold leading-tight tracking-tight text-white sm:text-[2.5rem]">CONSULTE POR CHAT, RECIBA SU RESPUESTA POR ESCRITO</h2>
                 <p className="texto-desc mt-4 text-[1.15rem] font-light text-gray-300">
                     Así se ve la consultoría por dentro: escribe cuando lo necesita y cada respuesta queda guardada para su empresa.

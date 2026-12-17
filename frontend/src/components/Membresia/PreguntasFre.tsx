@@ -38,20 +38,20 @@ const preguntas: { q: string; a: string }[] = [
 
 export const PreguntasFre = () => {
     return (
-        <ScrollReveal as={"section"} className="py-24 bg-white border-t border-gray-200" id="preguntas">
+        <ScrollReveal as={"section"} className="py-24 bg-white border-t border-gray-200 fondo-puntos-claro" id="preguntas">
             <div className="max-w-250 mx-auto px-5 sm:px-8">
                 <div className="text-center mb-16 reveal-element">
-                    <span className="text-orange-500 font-bold tracking-[0.2em] text-[0.85rem] uppercase mb-2 block font-jakarta">
+                    <span className="etiqueta mb-2">
                         Preguntas Frecuentes
                     </span>
                     <h2 className="text-[#151E28] font-extrabold text-[2rem] sm:text-[2.5rem] tracking-tight leading-tight">
-                        RESOLVEMOS SUS DUDAS ANTES DE ACTIVAR.
+                        RESOLVEMOS SUS DUDAS ANTES DE ACTIVAR
                     </h2>
                 </div>
 
                 <div className="space-y-4 reveal-element delay-100">
                     {preguntas.map((p, i) => (
-                        <details key={p.q} className="group bg-[#151E28] border border-white/10 shadow-lg hover:shadow-xl transition-shadow duration-300 rounded-2xl overflow-hidden" open={i === 0}>
+                        <details key={p.q} className="group bg-blue-200 border border-white/10 shadow-lg hover:shadow-xl transition-shadow duration-300 rounded-2xl overflow-hidden" open={i === 0}>
                             <summary className="flex items-center justify-between gap-4 cursor-pointer p-6 sm:p-8 font-bold text-white text-[1.1rem] list-none focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-orange-500 rounded-2xl">
                                 {p.q}
                                 <span className="transition-transform duration-300 group-open:rotate-180 text-orange-500 bg-white/10 p-2 rounded-full shrink-0">
@@ -85,7 +85,7 @@ export const PreguntasFre = () => {
                     </div>
                     <a
                         href="#contacto"
-                        className="shrink-0 inline-block text-center bg-[#151E28] text-white font-bold tracking-wider uppercase px-8 py-4 rounded-sm hover:bg-orange-500 transition-colors duration-300 font-jakarta focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500"
+                        className="shrink-0 inline-block text-center bg-blue-200 text-white font-bold tracking-wider uppercase px-8 py-4 rounded-sm hover:bg-orange-500 transition-colors duration-300 font-jakarta focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500"
                     >
                         Hablar con un asesor
                     </a>

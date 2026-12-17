@@ -90,11 +90,11 @@ export const ServiciosEsp = () => {
     }, []);
 
     return (
-        <section ref={sectionRef} className="py-20 md:py-28 bg-gray-800 border-b border-gray-100 overflow-hidden">
+        <section ref={sectionRef} className="py-20 md:py-28 bg-gray-800 border-b border-gray-100 overflow-hidden fondo-puntos-claro">
             <ScrollReveal className="max-w-350 mx-auto px-5 sm:px-8 md:px-12">
 
                 <div className="text-center mb-16 px-5 reveal-element">
-                    <span className="text-orange-500 font-bold tracking-[0.2em] text-[0.85rem] uppercase mb-2 block text-center reveal-element">
+                    <span className="etiqueta mb-2 text-center reveal-element">
                         GESTIÓN INTEGRAL
                     </span>
                     <h2 className="relative inline-block text-blue-200 font-extrabold text-[2.1rem] sm:text-[2.6rem] md:text-[3rem] tracking-tight leading-tight pb-4 after:content-[''] after:absolute after:bottom-0 after:left-1/2 after:-translate-x-1/2 after:w-24 after:h-1 after:bg-orange-500 after:rounded-full">

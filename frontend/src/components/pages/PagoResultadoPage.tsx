@@ -54,7 +54,7 @@ export const PagoResultadoPage = () => {
                 <meta name="robots" content="noindex" />
             </Helmet>
             <Header />
-            <section className="bg-gray-800 px-4 py-24">
+            <section className="bg-gray-800 px-4 py-24 fondo-puntos-claro">
                 <div className="mx-auto max-w-xl rounded-3xl bg-white p-10 text-center shadow-xl">
                     <h1 className={`text-3xl font-extrabold tracking-tight ${t.color}`}>{t.titulo}</h1>
                     <p className="mt-4 text-gray-500 texto-desc">{t.texto}</p>
@@ -74,7 +74,7 @@ export const PagoResultadoPage = () => {
                     )}
                 </div>
             </section>
-            <section className="bg-blue-200">
+            <section className="bg-blue-200 fondo-puntos">
                 <Footer />
             </section>
         </main>
