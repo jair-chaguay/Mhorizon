@@ -19,8 +19,8 @@ export interface EstadoRuc {
     empresa?: string;
     nombre?: string;
     correo_registrado?: string;
-    // Ya pidió activar, renovar o más consultas y el equipo aún no lo atiende
     solicitud?: Solicitud | null;
+    datos_completos?: boolean;
 }
 
 // El pago es manual por ahora: el cliente solicita, un asesor le envía la factura y, con el pago confirmado,
@@ -150,6 +150,13 @@ export const verificarRuc = async (ruc: string): Promise<EstadoRuc> => {
     return data as EstadoRuc;
 };
 
+export const guardarDatosEmpresa = async (
+    ruc: string,
+    d: { actividad_economica: string; ingresos: string; info_adicional: string },
+): Promise<EstadoRuc> => {
+    const { data } = await api.post('/membresia/datos', { ruc: soloDigitos(ruc), ...d });
+    return data as EstadoRuc;
+};
 // ---------------------------------------------------------------- Recordar el RUC en este navegador (no se guardan más datos)
 
 const CLAVE_RUC = 'mh_membresia_ruc';

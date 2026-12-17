@@ -247,6 +247,7 @@ Route::post('/membresia/solicitar', [MembresiaController::class, 'solicitar']);
 Route::post('/membresia/registro', [MembresiaRegistroController::class, 'registrar'])->middleware('throttle:10,1,membresia-registro');
 Route::post('/membresia/ruc', [MembresiaRegistroController::class, 'verificar'])->middleware('throttle:20,1,membresia-ruc');
 Route::post('/membresia/consulta', [MembresiaRegistroController::class, 'consultar'])->middleware('throttle:10,1,membresia-consulta');
+Route::post('/membresia/datos', [MembresiaRegistroController::class, 'actualizarDatos'])->middleware('throttle:10,1,membresia-datos');
 Route::post('/membresia/solicitud', [MembresiaRegistroController::class, 'solicitar'])->middleware('throttle:5,1,membresia-solicitud-chat');
 // Quién tiene la sesión iniciada (todos los roles): indicador del sitio público y chat sin pedir el RUC
 Route::get('/sesion', [SesionController::class, 'show'])->middleware('auth:sanctum');

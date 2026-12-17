@@ -45,6 +45,7 @@ class MembresiaRegistroController extends Controller
             'nombre'            => explode(' ', trim($m->nombre))[0],
             'correo_registrado' => Consultante::ocultarCorreo($m->correo),
             'solicitud'         => $m->solicitudPendiente(),
+            'datos_completos'   => $m->datosCompletos(),
         ];
     }
 
@@ -195,6 +196,43 @@ class MembresiaRegistroController extends Controller
         return response()->json(self::estadoPublico(Membresia::where('ruc', $data['ruc'])->first()));
     }
 
+    public function actualizarDatos(Request $request){
+        $request->merge(['ruc' => Membresia::limpiarRuc($request->input('ruc'))]);
+        $m = Membresia::where('ruc', $request->input('ruc'))->first();
+        if (!$m){
+            return response()->json(['message' => 'Este RUC no tiene una membresía registrada.'] + self::estadoPublico(null), 404);
+        }
+        $primera = !$m->datosCompletos();
+
+        $data = $request->validate([
+            'ruc'                 => 'required|string|size:13',
+            'actividad_economica' => [$primera ? 'required' : 'nullable', 'string', 'min:3', 'max:255'],
+            'ingresos'            => [$primera ? 'required' : 'nullable', 'string', Rule::in(ConsultaTributariaController::INGRESOS)],
+            'info_adicional'      => 'nullable|string|max:1000',
+        ], [
+            'actividad_economica.required' => 'Escriba la actividad económica de su empresa.',
+            'actividad_economica.min'      => 'Describa la actividad económica con un poco más de detalle.',
+            'ingresos.required'            => 'Elija el rango de ingresos anuales de su empresa.',
+            'ingresos.in'                  => 'Elija un rango de ingresos de la lista.',
+            'info_adicional.max'           => 'La información adicional puede tener hasta 1000 caracteres.',
+        ]);
+
+        $cambios = array_filter([
+            'actividad_economica' => trim($data['actividad_economica'] ?? ''),
+            'ingresos'            => $data['ingresos'] ?? '',
+            'info_adicional'      => trim($data['info_adicional'] ?? ''),
+        ], fn ($v) => $v !== '');
+
+        if(!$cambios){
+            return response()->json(['message' => 'Escriba al menos un dato para actualizar.'], 422);
+        }
+
+        $m->forceFill($cambios)->save();
+        $m->registrar('datos', 'Actualizó la información de su empresa desde el chat');
+
+        return response()->json(['success' => true] + self::estadoPublico($m));
+    }
+
     // ---------------------------------------------------------------- Consulta de un miembro
 
     public function consultar(Request $request)
@@ -244,6 +282,8 @@ class MembresiaRegistroController extends Controller
                 'telefono_normalizado' => $m->telefono_normalizado,
                 'cargo'                => $m->perfil,
                 'empresa'              => $m->empresa,
+                'actividad_economica'  => $m->actividad_economica ?? $consultante->actividad_economica,
+                'ingresos'             => $m->ingresos ?? $consultante->ingresos,
                 'limite_consultas'     => $m->limite_consultas,
                 'prueba_inicia_at'     => $m->periodo_inicia_at,
                 'prueba_vence_at'      => $m->periodo_vence_at,
@@ -251,7 +291,7 @@ class MembresiaRegistroController extends Controller
 
             $consulta = $consultante->consultas()->create([
                 'membresia_id' => $m->id,
-                'consulta'     => trim($data['consulta']),
+                'consulta'     => trim($data['consulta']) . ($m->info_adicional ? "\n\nInformación adicional de la empresa:\n" . $m->info_adicional : ''),
                 'tipo'         => $data['tipo'],
                 'estado'       => 'pendiente',
             ]);

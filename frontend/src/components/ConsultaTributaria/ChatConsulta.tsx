@@ -4,6 +4,7 @@ import axios from "axios";
 import {
   ArrowLeft,
   ArrowRight,
+  Building2,
   CircleAlert,
   CircleCheck,
   CloudUpload,
@@ -28,6 +29,7 @@ import {
   EVENTO_REGISTRO,
   errorRuc,
   formatearRuc,
+  guardarDatosEmpresa,
   guardarRuc,
   leerRuc,
   olvidarRuc,
@@ -41,6 +43,7 @@ import {
 import {
   CONSEJOS,
   EJEMPLOS_CONSULTA,
+  INGRESOS,
   MAX_ARCHIVOS,
   MAX_CONSULTA,
   MAX_MB,
@@ -64,7 +67,11 @@ type Mensaje =
   | { id: number; de: "limite"; variante: Variante; vence: string | null };
 
 // acceso = ¿tiene usuario? · retorno = RUC recordado · ruc = escribe su RUC · espera = el asistente está respondiendo
-type Fase = "acceso" | "retorno" | "ruc" | "espera" | "consulta" | "fin";
+type Fase = "acceso" | "retorno" | "ruc" | "datos" | "espera" | "consulta" | "fin";
+
+const CAMPO_DATOS =
+  "block w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-base text-navy-900 outline-none transition placeholder:text-slate-400 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15 sm:text-sm";
+  
 type Prueba = { restantes: number; limite: number; vence: string | null; esPrueba: boolean };
 
 let contador = 0;
@@ -313,7 +320,10 @@ export const ChatConsulta = () => {
   const [agotado, setAgotado] = useState(false);
   const [rucEscrito, setRucEscrito] = useState("");
   const [errorRucCampo, setErrorRucCampo] = useState<string | null>(null);
-
+  const [modoDatos, setModoDatos] = useState<"primera" | "actualizar">("primera");
+  const [actividad, setActividad] = useState("");
+  const [ingresos, setIngresos] = useState("");
+  const [infoAdicional, setInfoAdicional] = useState("");
   const [tipo, setTipo] = useState<Tipo | null>(null);
   const [entrada, setEntrada] = useState("");
   const [archivos, setArchivos] = useState<File[]>([]);
@@ -330,6 +340,7 @@ export const ChatConsulta = () => {
   const consultaRef = useRef<HTMLTextAreaElement | null>(null);
   const archivoRef = useRef<HTMLInputElement>(null);
   const rucRef = useRef<HTMLInputElement>(null);
+  const actividadRef = useRef<HTMLInputElement>(null);
   const interactuo = useRef(false);
   // El modal ya avisó que la persona se registró y siguió con su consulta: al cerrarse no debe decir "sin problema"
   const registrado = useRef(false);
@@ -349,6 +360,7 @@ export const ChatConsulta = () => {
     if (!interactuo.current || bloqueado) return;
     if (fase === "consulta") consultaRef.current?.focus({ preventScroll: true });
     if (fase === "ruc") rucRef.current?.focus({ preventScroll: true });
+    if (fase === "datos") actividadRef.current?.focus( {preventScroll: true });
   }, [bloqueado, fase]);
 
   const agregar = (...m: Mensaje[]) => setMensajes((prev) => [...prev, ...m]);
@@ -400,8 +412,7 @@ export const ChatConsulta = () => {
     if (e.estado === "por_renovar" && e.acceso_hasta) {
       await decir(`Su período terminó. Mantiene el acceso hasta el ${fechaLarga(e.acceso_hasta)} mientras se confirma el pago de su renovación.`);
     }
-    await decir(PREGUNTA_CONSULTA);
-    setFase("consulta");
+    await pedirConsulta(e);
   };
 
   // ---------------------------------------------------------------- Sesión iniciada: sin pedir el RUC
@@ -498,8 +509,7 @@ export const ChatConsulta = () => {
       `¡Listo, ${r.nombre ?? ""}! Su prueba gratis de 30 días está activa${r.vence ? ` hasta el ${fechaLarga(r.vence)}` : ""} y tiene ${r.restantes} consultas. ` +
         `Le enviamos un correo a ${r.correo} con estos datos. Sus consultas e informes quedan en el Portal Cliente.`,
     );
-    await decir(PREGUNTA_CONSULTA);
-    setFase("consulta");
+    await pedirConsulta(r);
   };
 
   // ---------------------------------------------------------------- Ingresar mi RUC
@@ -567,6 +577,89 @@ export const ChatConsulta = () => {
     setFase("acceso");
     interactuo.current = true;
     decir("Claro. ¿Ya tiene una cuenta activa o prefiere crear su usuario?");
+  };
+
+  const pedirConsulta = async (e: EstadoRuc) => {
+    if (e.datos_completos === false) {
+      setModoDatos("primera");
+      await decir(
+        "Antes de su consulta, cuéntenos a qué se dedica su empresa y cuánto factura al año: cambian la respuesta. Se lo pedimos una sola vez.",
+      );
+      setFase("datos");
+      return;
+    }
+    await decir(PREGUNTA_CONSULTA);
+    setFase("consulta");
+  }
+
+  const abrirDatos = async () => {
+    interactuo.current = true;
+    if (bloqueado) return;
+    setConfirmar(null);
+    setError(null);
+    setModoDatos("actualizar");
+    agregar({ id: nuevoId(), de: "usuario", texto: "Quiero agregar o actualizar la información" });
+    setFase("espera");
+    await decir("Claro. Escriba solo lo que quiera agregar o cambiar. Su consulta sigue guardada");
+    setFase("datos");
+  }
+
+  const limpiarDatos = () => {
+    setActividad("");
+    setIngresos("");
+    setInfoAdicional("");
+  };
+
+  const cancelarDatos = () => {
+    limpiarDatos();
+    setError(null);
+    setFase("consulta");
+  }
+
+  const datosListos = modoDatos === "primera" ? actividad.trim().length >= 3 && !!ingresos
+    : actividad.trim().length >= 3 || !ingresos || !!infoAdicional.trim();
+
+  const guardarDatos = async () => {
+    interactuo.current = true;
+    if (bloqueado || !ruc || !datosListos) return;
+    const d = { actividad_economica: actividad.trim(), ingresos, info_adicional: infoAdicional.trim() };
+    setError(null);
+    setOcupado(true);
+    try {
+      const e = await guardarDatosEmpresa(ruc, d);
+      setMiembro((m) => (m ? { ...m, ...e } : e));
+      agregar({
+        id: nuevoId(),
+        de: "usuario",
+        texto: [
+          d.actividad_economica && `Actividad: ${d.actividad_economica}`,
+          d.ingresos && `Ingresos: ${d.ingresos}`,
+          d.info_adicional && `Otra información: ${d.info_adicional}`,
+        ]
+          .filter(Boolean)
+          .join("\n"),
+      });
+      limpiarDatos();
+      setFase("espera");
+      if (modoDatos === "primera") {
+        await decir("Gracias, guardé la información de su empresa.");
+        await decir(PREGUNTA_CONSULTA);
+      } else {
+        await decir("Listo, actualicé la información de su empresa. La usaremos desde esta consulta.");
+      }
+      setFase("consulta");
+    } catch (err) {
+      const r = axios.isAxiosError(err) ? err.response : undefined;
+      if (r?.status === 422) {
+        setError(r.data?.errors ? String(Object.values(r.data.errors).flat()[0]) : String(r.data?.message ?? "Revise los datos."));
+      } else if (r?.status === 429) {
+        setError("Hubo demasiados intentos seguidos. Espere un minuto y vuelva a intentar.");
+      } else {
+        setError("No pudimos guardar la información. Intente de nuevo en un momento.");
+      }
+    } finally {
+      setOcupado(false);
+    }
   };
 
   // ---------------------------------------------------------------- Archivos
@@ -1005,9 +1098,105 @@ export const ChatConsulta = () => {
           </form>
         )}
 
+        {/* Datos de la empresa: la primera vez (si faltan) o cuando quiere agregar o actualizar */}
+        {fase === "datos" && (
+          <form
+            noValidate
+            onSubmit={(e) => {
+              e.preventDefault();
+              guardarDatos();
+            }}
+            className="space-y-3"
+          >
+            <div className="grid gap-2.5 sm:grid-cols-2">
+              <div>
+                <label htmlFor="actividad-chat" className="mb-1.5 block text-xs font-semibold text-navy-800">
+                  Actividad económica <span className="font-normal text-slate-400">· {modoDatos === "primera" ? "obligatorio" : "opcional"}</span>
+                </label>
+                <input
+                  id="actividad-chat"
+                  ref={actividadRef}
+                  value={actividad}
+                  maxLength={255}
+                  autoComplete="off"
+                  placeholder="Ej.: venta de repuestos automotrices"
+                  disabled={ocupado}
+                  onChange={(e) => {
+                    setActividad(e.target.value);
+                    if (error) setError(null);
+                  }}
+                  className={CAMPO_DATOS}
+                />
+              </div>
+              <div>
+                <label htmlFor="ingresos-chat" className="mb-1.5 block text-xs font-semibold text-navy-800">
+                  Ingresos anuales <span className="font-normal text-slate-400">· {modoDatos === "primera" ? "obligatorio" : "opcional"}</span>
+                </label>
+                <select
+                  id="ingresos-chat"
+                  value={ingresos}
+                  disabled={ocupado}
+                  onChange={(e) => {
+                    setIngresos(e.target.value);
+                    if (error) setError(null);
+                  }}
+                  className={CAMPO_DATOS}
+                >
+                  <option value="">{modoDatos === "primera" ? "Seleccione..." : "Sin cambios"}</option>
+                  {INGRESOS.map((i) => (
+                    <option key={i} value={i}>
+                      {i}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+            <div>
+              <label htmlFor="info-chat" className="mb-1.5 block text-xs font-semibold text-navy-800">
+                Otra información de su empresa <span className="font-normal text-slate-400">· opcional</span>
+              </label>
+              <textarea
+                id="info-chat"
+                rows={2}
+                maxLength={1000}
+                value={infoAdicional}
+                disabled={ocupado}
+                onChange={(e) => setInfoAdicional(e.target.value)}
+                placeholder="Ej.: somos exportadores, contribuyente especial, régimen RIMPE, tenemos sucursales…"
+                className={`${CAMPO_DATOS} resize-y`}
+              />
+            </div>
+            <p className="text-[11px] leading-snug text-slate-400">
+              Se guarda en su membresía y se usa en sus próximas consultas.{modoDatos === "actualizar" && " Lo que deje en blanco no cambia."}
+            </p>
+            <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+              {modoDatos === "actualizar" && (
+                <button type="button" onClick={cancelarDatos} disabled={bloqueado} className={claseSecundario}>
+                  Cancelar
+                </button>
+              )}
+              <BotonPrincipal type="submit" disabled={bloqueado || !datosListos}>
+                {ocupado ? (
+                  <>
+                    <LoaderCircle size={16} className="animate-spin" /> Guardando…
+                  </>
+                ) : (
+                  <>
+                    Guardar y continuar <ArrowRight size={16} />
+                  </>
+                )}
+              </BotonPrincipal>
+            </div>
+          </form>
+        )}
+
         {/* La consulta, como respuesta en el chat */}
         {fase === "consulta" && (
           <div className="space-y-3">
+            <button type="button" onClick={abrirDatos} disabled={bloqueado}
+              className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-brand-700 underline-offset-2 hover:underline disabled:cursor-not-allowed disabled:opacity-50">
+                <Building2 size={14} /> Agregar o actualizar información de su empresa
+            </button>
             <div>
               <p id="tipo-chat" className="mb-1.5 text-xs font-semibold text-navy-800">
                 Tema de la consulta <span className="font-normal text-slate-400">(obligatorio)</span>

@@ -68,6 +68,7 @@ const TIPO_EVENTO: Record<string, string> = {
   reactivacion: 'Reactivada',
   desactivacion: 'Desactivada',
   aviso_fin: 'Se le avisó que terminó la prueba',
+  datos: 'Actualizó los datos de su empresa',
 };
 
 const DIAS_RAPIDOS = [30, 60, 90, 180, 365];

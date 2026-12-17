@@ -26,7 +26,7 @@ class Membresia extends Model
     protected $fillable = [
         'usuario_id', 'ruc', 'nombre', 'empresa', 'correo', 'telefono', 'telefono_normalizado', 'ciudad', 'perfil',
         'origen', 'activa', 'limite_consultas', 'consultas_extra', 'periodo_inicia_at', 'periodo_vence_at', 'gracia_hasta_at',
-        'ultimo_pago_at', 'notas', 'solicitud_tipo', 'solicitud_at', 'aviso_fin_at'
+        'ultimo_pago_at', 'notas', 'solicitud_tipo', 'solicitud_at', 'aviso_fin_at', 'actividad_economica', 'ingresos', 'info_adicional',
     ];
 
     // Lo que el cliente puede pedir desde el Portal Cliente o el chat (el pago es manual por ahora)
@@ -75,6 +75,10 @@ class Membresia extends Model
         return 'vencida';
     }
 
+    public function datosCompletos(): bool {
+        return filled($this->actividad_economica) && filled($this->ingresos);
+    }
+    
     public function puedeConsultar(): bool
     {
         return in_array($this->estado(), ['prueba', 'activa', 'por_renovar'], true);
