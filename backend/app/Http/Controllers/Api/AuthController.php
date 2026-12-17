@@ -57,7 +57,7 @@ class AuthController extends Controller
             })
             ->orWhereIn('id', Membresia::where('ruc', $login)->whereNotNull('usuario_id')->select('usuario_id'))
             ->get()
-            ->firse(fn ($u) => Hash::check($request->password, $u->password_hash));
+            ->first(fn ($u) => Hash::check($request->password, $u->password_hash));
 
         if (!$usuario) {
             return response()->json(['message' => 'Credenciales incorrectas.', 'status' => 401], 401);
