@@ -24,7 +24,7 @@ import {
 import api from "../../api/axios";
 import { Isotipo } from "./Isotipo";
 import { ModalRegistro } from "../Membresia/ModalRegistro";
-import { leerSesion } from "../../sesion";
+import { cerrarSesion, leerSesion, type Sesion } from "../../sesion";
 import {
   EVENTO_REGISTRO,
   errorRuc,
@@ -66,8 +66,9 @@ type Mensaje =
   | { id: number; de: "exito"; numero: string; correo: string; nombre: string }
   | { id: number; de: "limite"; variante: Variante; vence: string | null };
 
+// datos = actividad, ingresos y otra información de la empresa
 // acceso = ¿tiene usuario? · retorno = RUC recordado · ruc = escribe su RUC · espera = el asistente está respondiendo
-type Fase = "acceso" | "retorno" | "ruc" | "datos" | "espera" | "consulta" | "fin";
+type Fase = "acceso" | "retorno" | "ruc" | "datos" | "cuenta" | "espera" | "consulta" | "fin";
 
 const CAMPO_DATOS =
   "block w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-base text-navy-900 outline-none transition placeholder:text-slate-400 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15 sm:text-sm";
@@ -156,6 +157,9 @@ const BotonPrincipal = ({ children, className = "", ...props }: React.ButtonHTML
     {children}
   </button>
 );
+
+const claseEnlacePrincipal =
+  "inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-brand-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500";
 
 const claseSecundario =
   "inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-3 text-sm font-semibold text-navy-900 transition hover:border-brand-500 hover:text-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 disabled:cursor-not-allowed disabled:opacity-50";
@@ -312,6 +316,8 @@ export const ChatConsulta = () => {
   const [solicitudes, setSolicitudes] = useState<Record<number, "enviando" | { correo: string } | { error: string }>>({});
   // Con la sesión iniciada no se pide el RUC: se espera a saber quién es antes de saludar
   const [conSesion, setConSesion] = useState(false);
+  const [cuenta, setCuenta] = useState<Sesion | null>(null);
+
 
   // Membresía con la que se está consultando
   const [ruc, setRuc] = useState<string | null>(null);
@@ -427,6 +433,20 @@ export const ChatConsulta = () => {
     }
     // Sin sesión válida, o es del equipo / un cliente sin membresía: el chat empieza como siempre
     esperaSesion.current = false;
+    if (s) {
+      setCuenta(s);
+      setConSesion(true);
+      setEscribiendo(false);
+      setMensajes([]);
+      const nombre = s.usuario.nombre.split(" ")[0];
+      await decir(
+        s.tipo === "equipo"
+          ? `Hola, ${nombre}. Inició sesión con su usuario de MHORIZON. Sus consultas, sin límite, se hacen desde la intranet, en Mis Consultorías.`
+          : `Hola, ${nombre}. Su usuario${s.empresa ? ` de ${s.empresa.replace(/\.$/, "")}` : ""} no tiene activa la membresía de consultoría, así que desde aquí no puede enviar consultas. Un asesor puede activarla para su empresa.`,
+      );
+      setFase("cuenta");
+      return;
+    }
     setEscribiendo(false);
     setMensajes(saludoInicial(guardado.current));
     setFase(guardado.current ? "retorno" : "acceso");
@@ -435,6 +455,20 @@ export const ChatConsulta = () => {
   useEffect(() => {
     if (esperaSesion.current) iniciarConSesion();
   }, []);
+
+  const salirDeCuenta = async () => {
+    interactuo.current = true;
+    if (bloqueado) return;
+    agregar({ id: nuevoId(), de: "usuario", texto: "Cerrar sesión y continuar" });
+    setFase("espera");
+    setOcupado(true);
+    await cerrarSesion();
+    setOcupado(false);
+    setCuenta(null);
+    setConSesion(false);
+    await decir("Listo, cerré su sesión. ¿Ya tiene una cuenta con membresía o prefiere crear su usuario?");
+    setFase("acceso");
+  }
 
   // Activar, renovar o pedir más consultas desde la tarjeta del chat
   const solicitar = async (idTarjeta: number, tipo: TipoSolicitud) => {
@@ -1098,6 +1132,35 @@ export const ChatConsulta = () => {
           </form>
         )}
 
+        {fase === "cuenta" && cuenta && (
+          <div className="space-y-2.5">
+            <div className="flex flex-col gap-2 sm:flex-row">
+              {cuenta.tipo === "equipo" ? (
+                <Link to="/intranet" className={`${claseEnlacePrincipal} flex-1`}>
+                  Ir a Mis Consultorías <ArrowRight size={16} />
+                </Link>
+              ) : (
+                <>
+                  <Link to="/soluciones/membresia#contacto" className={`${claseEnlacePrincipal} flex-1`}>
+                    Hablar con un asesor <ArrowRight size={16} />
+                  </Link>
+                  <Link to={cuenta.portal} className={`${claseSecundario} flex-1`}>
+                    Ir a mi Portal Cliente
+                  </Link>
+                </>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={salirDeCuenta}
+              disabled={bloqueado}
+              className="cursor-pointer text-xs font-semibold text-slate-500 underline-offset-2 hover:text-brand-700 hover:underline disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              ¿Consulta por otra empresa? Cerrar sesión y continuar
+            </button>
+          </div>
+        )}
+        
         {/* Datos de la empresa: la primera vez (si faltan) o cuando quiere agregar o actualizar */}
         {fase === "datos" && (
           <form

@@ -18,6 +18,7 @@ class Membresia extends Model
     public const DIAS_PRUEBA = 30;
     public const DIAS_PERIODO = 30;
     public const DIAS_PLAZO_PAGO = 10;
+    public const DIAS_AVISO_PAGO = 5;
     public const DIAS_MAXIMO = 730;
     public const EXTRA_MAXIMO = 50;
 
@@ -26,7 +27,7 @@ class Membresia extends Model
     protected $fillable = [
         'usuario_id', 'ruc', 'nombre', 'empresa', 'correo', 'telefono', 'telefono_normalizado', 'ciudad', 'perfil',
         'origen', 'activa', 'limite_consultas', 'consultas_extra', 'periodo_inicia_at', 'periodo_vence_at', 'gracia_hasta_at',
-        'ultimo_pago_at', 'notas', 'solicitud_tipo', 'solicitud_at', 'aviso_fin_at', 'actividad_economica', 'ingresos', 'info_adicional',
+        'ultimo_pago_at', 'notas', 'solicitud_tipo', 'solicitud_at', 'aviso_fin_at', 'aviso_vence_at', 'actividad_economica', 'ingresos', 'info_adicional',
     ];
 
     // Lo que el cliente puede pedir desde el Portal Cliente o el chat (el pago es manual por ahora)
@@ -40,6 +41,7 @@ class Membresia extends Model
         'ultimo_pago_at'    => 'datetime',
         'solicitud_at'      => 'datetime',
         'aviso_fin_at'      => 'datetime',
+        'aviso_vence_at'    => 'datetime'
     ];
 
     public function eventos()
