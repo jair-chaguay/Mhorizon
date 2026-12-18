@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rule;
 
-class MembresiaClienteControler extends Controller {
+class MembresiaClienteController extends Controller {
     public function convertir (Request $request, int $id){
         $usuario = $m->usuario_id ? Usuario::find($m->usuario_id) : null;
         if(!$usuario){

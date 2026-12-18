@@ -1,7 +1,7 @@
 <?php
 
 namespace App\Mail;
-use App\Models\Membresía;
+use App\Models\Membresia;
 use Illuminate\Bus\Queueable;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Address;
@@ -10,7 +10,7 @@ use Illuminate\Mail\Mailables\Envelope;
 use Illuminate\Queue\SerializesModels;
 
 class MembresiaClienteMail extends Mailable {
-    use Queueablle, SerializesModels;
+    use Queueable, SerializesModels;
     public function __construct(public Membresia $membresia){}
 
     public function envelope(): Envelope{
