@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import SidebarCliente from './SidebarCliente';
 import HeaderCliente from './HeaderCliente';
 import DashboardCliente from './views/DashboardCliente';
@@ -8,6 +8,7 @@ import AjustesCliente from './views/AjustesCliente';
 import ConsultasCliente from './views/ConsultasCliente';
 import { type ViewClienteID, esMiembro } from './type';
 import { ScrollReveal } from '../ScrollReveal';
+import api from '../../api/axios';
 
 const LayoutCliente: React.FC = () => {
     // Los miembros de la membresía no tienen Panel ni Biblioteca: entran directo a Mis Consultas
@@ -16,6 +17,16 @@ const LayoutCliente: React.FC = () => {
     const [activeView, setActiveView] = useState<ViewClienteID>(inicio[0]);
     const [viewTitle, setViewTitle] = useState(inicio[1]);
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+
+    useEffect(() => {
+        api.get('/user').then(({data}) => {
+            const guardado = JSON.parse(localStorage.getItem('user') || '{}');
+            if (data?.id === guardado.id && (data.rol_id !== guardado.rol_id || data.cliente_id !== guardado.cliente_id)) {
+                localStorage.setItem('user', JSON.stringify({ ...guardado, ...data }));
+                window.location.reload();
+            }
+        }).catch(() => undefined);
+    }, []);
 
     const handleViewChange = (viewId: ViewClienteID, title: string) => {
         setActiveView(viewId);

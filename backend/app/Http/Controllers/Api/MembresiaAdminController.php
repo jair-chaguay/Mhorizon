@@ -50,6 +50,7 @@ class MembresiaAdminController extends Controller
             // Cómo entra al Portal Cliente: con su cuenta de cliente (rol 2) o como miembro (rol 4)
             'acceso'            => $m->usuario_id ? ((int) optional($m->usuario)->rol_id === CuentaMiembro::ROL_CLIENTE ? 'cliente' : 'miembro') : null,
             'notas'             => $m->notas,
+            'actividad_economica' => $m->actividad_economica,
             // Pidió activar, renovar o más consultas (el pago es manual): va a "Por atender"
             'solicitud'         => $m->solicitudPendiente(),
             'creada'            => $m->created_at?->toIso8601String(),

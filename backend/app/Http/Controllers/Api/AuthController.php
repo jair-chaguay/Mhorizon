@@ -56,6 +56,8 @@ class AuthController extends Controller
                         });
             })
             ->orWhereIn('id', Membresia::where('ruc', $login)->whereNotNull('usuario_id')->select('usuario_id'))
+            ->orWhere(fn ($q) => $q->where('correo', $login)
+                ->whereIn('id', Membresia::whereNotNull('usuario_id')->select('usuario_id')))
             ->get()
             ->first(fn ($u) => Hash::check($request->password, $u->password_hash));
 

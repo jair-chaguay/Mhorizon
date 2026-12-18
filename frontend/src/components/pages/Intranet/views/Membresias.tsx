@@ -44,6 +44,7 @@ interface Membresia {
   // El cliente pidió activar, renovar o más consultas (pago manual): hay que enviarle la factura
   solicitud?: { tipo: 'activacion' | 'renovacion' | 'consultas'; fecha: string | null } | null;
   notas: string | null;
+  actividad_economica?: string | null;
   creada: string;
 }
 
@@ -51,7 +52,7 @@ interface Evento { id: number; tipo: string; detalle: string | null; por: string
 interface ConsultaResumen { id: number; numero: string; tipo: string | null; asunto: string | null; resumen: string; estado: 'respondida' | 'en_revision'; creada: string }
 interface Detalle extends Membresia { eventos: Evento[]; consultas: ConsultaResumen[] }
 
-type Dialogo = 'activar' | 'consultas' | 'desactivar' | 'reactivar';
+type Dialogo = 'activar' | 'consultas' | 'desactivar' | 'reactivar' | 'cliente';
 
 const ESTADOS: Record<Estado, { texto: string; clase: string }> = {
   prueba: { texto: 'En prueba', clase: 'bg-sky-50 text-sky-700' },
@@ -69,7 +70,8 @@ const TIPO_EVENTO: Record<string, string> = {
   desactivacion: 'Desactivada',
   aviso_fin: 'Se le avisó que terminó la prueba',
   datos: 'Actualizó los datos de su empresa',
-  aviso_pago: 'Se le recordó el pago'
+  aviso_pago: 'Se le recordó el pago',
+  cliente: 'Pasó a ser cliente',
 };
 
 const DIAS_RAPIDOS = [30, 60, 90, 180, 365];
@@ -618,6 +620,144 @@ const DialogoNueva = ({ onCerrar, onHecho }: { onCerrar: () => void; onHecho: (t
   );
 };
 
+const SERVICIOS = ['Impuestos', 'Outsourcing contable', 'Auditoria', 'Trabajos especiales', 'Outsourcing de Nomina'];
+const SECTORES = ['Servicios', 'Comercial', 'Industrial', 'Turismo', 'Financiero', 'Otros'];
+const REGIMENES = ['General', 'RIMPE', 'Grande Contribuyente', 'Contribuyente Especial', 'Exportador habitual'];
+interface Gestor { id: number; nombre: string; apellido: string | null; rol_id: number }
+
+const alternar = <T,>(lista: T[], valor: T) => (lista.includes(valor) ? lista.filter((x) => x !== valor) : [...lista, valor]);
+
+const DialogoCliente = ({ m, onCerrar, onHecho }: { m: Membresia; onCerrar: () => void; onHecho: (texto: string) => void }) => {
+  const [f, setF] = useState({
+    razon_social: m.empresa,
+    // Tercer dígito del RUC: 9 sociedad, 6 entidad pública, 0 a 5 persona natural
+    tipo_contribuyente: ['6', '9'].includes(m.ruc[2]) ? 'Sociedad' : 'Persona Natural',
+    regimen_tributario: 'General',
+    sector: 'Servicios',
+    actividad_economica: m.actividad_economica ?? '',
+  });
+  const [agente, setAgente] = useState(false);
+  const [servicios, setServicios] = useState<string[]>([]);
+  const [equipo, setEquipo] = useState<Gestor[] | null>(null);
+  const [gestores, setGestores] = useState<number[]>([]);
+  const [avisar, setAvisar] = useState(true);
+  // Nombre del cliente que ya tiene este RUC en el Directorio
+  const [existente, setExistente] = useState<string | null>(null);
+  const [error, setError] = useState('');
+  const [enviando, setEnviando] = useState(false);
+
+  useEffect(() => {
+    let vivo = true;
+    api.get<{ usuarios: Gestor[] }>('/usuario')
+      .then(({ data }) => vivo && setEquipo(data.usuarios.filter((u) => u.rol_id === 1 || u.rol_id === 3)))
+      .catch(() => {
+        if (!vivo) return;
+        setEquipo([]);
+        setError('No se pudo cargar la lista de gestores. Cierre e intente de nuevo.');
+      });
+    return () => { vivo = false; };
+  }, []);
+
+  const cambiar = (campo: keyof typeof f, valor: string) => {
+    setF((x) => ({ ...x, [campo]: valor }));
+    setError('');
+  };
+
+  const convertir = async () => {
+    if (!existente) {
+      if (f.razon_social.trim().length < 2) return setError('Escriba la razón social.');
+      if (!gestores.length) return setError('Elija al menos un gestor.');
+    }
+    setEnviando(true);
+    setError('');
+    try {
+      await api.post(`/membresias/${m.id}/cliente`, existente
+        ? { vincular: true, avisar }
+        : { ...f, razon_social: f.razon_social.trim(), agente_retencion: agente, tipo_servicio: servicios, gestores, avisar });
+      onHecho(`${m.empresa}: ya es cliente. Entra con su usuario de siempre y conserva su membresía.`);
+    } catch (e) {
+      const d = axios.isAxiosError(e) ? (e.response?.data as { codigo?: string; cliente?: string } | undefined) : undefined;
+      if (d?.codigo === 'CLIENTE_EXISTE') setExistente(d.cliente ?? m.empresa);
+      else setError(mensajeError(e, 'No se pudo convertir en cliente. Intente de nuevo.'));
+      setEnviando(false);
+    }
+  };
+
+  const lista = (c: 'tipo_contribuyente' | 'regimen_tributario' | 'sector', etiqueta: string, opciones: string[]) => (
+    <div>
+      <Etiqueta htmlFor={`cliente-${c}`}>{etiqueta}</Etiqueta>
+      <select id={`cliente-${c}`} value={f[c]} onChange={(e) => cambiar(c, e.target.value)} className={`${CAMPO} cursor-pointer bg-white`}>
+        {opciones.map((o) => <option key={o}>{o}</option>)}
+      </select>
+    </div>
+  );
+
+  return (
+    <Ventana titulo="Convertir en cliente" subtitulo={`${m.empresa} · RUC ${m.ruc}`} onCerrar={onCerrar} enviando={enviando} ancho>
+      {existente ? (
+        <div className="rounded-lg bg-amber-50 px-4 py-3 text-sm leading-relaxed text-amber-900">
+          Este RUC ya está en el Directorio como <b>{existente}</b>. Si continúa, {m.nombre} ({m.correo}) podrá ver el panel y
+          los documentos de ese cliente. Hágalo solo si confirmó que trabaja en la empresa.
+        </div>
+      ) : (
+        <div className="space-y-4">
+          <p className="text-sm leading-relaxed text-slate-600">
+            Se crea su ficha en el Directorio y verá también su panel y su biblioteca. Conserva su usuario, su contraseña, sus
+            consultas y los días de su membresía.
+          </p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <Etiqueta htmlFor="cliente-razon">Razón social</Etiqueta>
+              <input id="cliente-razon" value={f.razon_social} onChange={(e) => cambiar('razon_social', e.target.value)} maxLength={255} className={CAMPO} />
+            </div>
+            {lista('tipo_contribuyente', 'Tipo de contribuyente', ['Persona Natural', 'Sociedad'])}
+            {lista('regimen_tributario', 'Régimen tributario', REGIMENES)}
+            {lista('sector', 'Sector', SECTORES)}
+          </div>
+          <div>
+            <Etiqueta htmlFor="cliente-actividad">Actividad económica</Etiqueta>
+            <textarea id="cliente-actividad" value={f.actividad_economica} onChange={(e) => cambiar('actividad_economica', e.target.value)} rows={2} maxLength={1000} className={`${CAMPO} resize-y`} />
+          </div>
+          <label className="flex cursor-pointer items-center gap-2.5 text-sm text-slate-700">
+            <input type="checkbox" checked={agente} onChange={(e) => setAgente(e.target.checked)} className="h-4 w-4 accent-brand-600" />
+            Es agente de retención
+          </label>
+          <fieldset>
+            <legend className="text-sm font-medium text-slate-700">Servicios contratados</legend>
+            <div className="mt-2 flex flex-wrap gap-x-4 gap-y-2">
+              {SERVICIOS.map((s) => (
+                <label key={s} className="flex cursor-pointer items-center gap-2 text-sm text-slate-700">
+                  <input type="checkbox" checked={servicios.includes(s)} onChange={() => setServicios((x) => alternar(x, s))} className="h-4 w-4 accent-brand-600" />
+                  {s}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend className="text-sm font-medium text-slate-700">Gestionado por (uno o más)</legend>
+            <div className="mt-2 max-h-40 overflow-y-auto rounded-lg border border-slate-200 p-1.5">
+              {equipo === null && <p className="p-2 text-sm text-slate-500">Cargando…</p>}
+              {equipo?.map((u) => (
+                <label key={u.id} className="flex cursor-pointer items-center gap-2.5 rounded-md px-2 py-1.5 text-sm text-slate-700 hover:bg-slate-50">
+                  <input type="checkbox" checked={gestores.includes(u.id)} onChange={() => { setGestores((x) => alternar(x, u.id)); setError(''); }} className="h-4 w-4 accent-brand-600" />
+                  {u.nombre} {u.apellido}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        </div>
+      )}
+
+      <label className="mt-4 flex cursor-pointer items-center gap-2.5 text-sm text-slate-700">
+        <input type="checkbox" checked={avisar} onChange={(e) => setAvisar(e.target.checked)} className="h-4 w-4 accent-brand-600" />
+        Avisarle por correo
+      </label>
+
+      <Pie error={error} enviando={enviando} onCerrar={onCerrar} onConfirmar={convertir} texto={existente ? 'Vincular a ese cliente' : 'Convertir en cliente'} />
+    </Ventana>
+  );
+};
+
 const Ventana = ({ titulo, subtitulo, onCerrar, enviando, children, ancho }: { titulo: string; subtitulo: string; onCerrar: () => void; enviando: boolean; children: React.ReactNode; ancho?: boolean }) => {
   useEffect(() => {
     const alTeclear = (e: KeyboardEvent) => e.key === 'Escape' && !enviando && onCerrar();
@@ -1056,6 +1196,11 @@ const Membresias: React.FC = () => {
                             ? 'Ve su panel, biblioteca, consultas e informativos. Entra con su usuario de siempre.'
                             : 'Ve sus consultas e informativos. Entra con su correo; si olvidó la contraseña, la crea en "Recuperar credenciales".'}
                       </span>
+                      {detalle.acceso === 'miembro' && (
+                        <button type="button" onClick={() => abrirDialogo('cliente', detalle)} className={`${BOTON} mt-2 border border-slate-200 py-1.5 text-slate-700 hover:border-brand-600 hover:text-brand-700`}>
+                          <UserPlus size={15} /> Convertir en cliente
+                        </button>
+                      )}
                     </dd>
                   </div>
                 </dl>
@@ -1146,6 +1291,7 @@ const Membresias: React.FC = () => {
       {nueva && <DialogoNueva onCerrar={() => setNueva(false)} onHecho={(texto) => { setNueva(false); setAviso({ tipo: 'ok', texto }); setPestana('todas'); cargar(); }} />}
       {dialogo?.tipo === 'activar' && <DialogoActivar m={dialogo.m} onCerrar={() => setDialogo(null)} onHecho={alTerminar} />}
       {dialogo?.tipo === 'consultas' && <DialogoConsultas m={dialogo.m} onCerrar={() => setDialogo(null)} onHecho={alTerminar} />}
+        {dialogo?.tipo === 'cliente' && <DialogoCliente m={dialogo.m} onCerrar={() => setDialogo(null)} onHecho={alTerminar} />}
       {(dialogo?.tipo === 'desactivar' || dialogo?.tipo === 'reactivar') && (
         <DialogoEstado m={dialogo.m} modo={dialogo.tipo} onCerrar={() => setDialogo(null)} onHecho={alTerminar} />
       )}

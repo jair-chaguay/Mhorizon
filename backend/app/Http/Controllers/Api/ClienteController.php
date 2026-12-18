@@ -44,6 +44,9 @@ class ClienteController extends Controller
     
     public function store(Request $request)
     {
+        if (Usuario::where('correo', $request->correo)->where('rol_id', 4)->exists()) {
+            return response()->json(['message' => 'Ese correo ya es de un miembro. Vaya a Membresías, abra su ficha y use "Convertir en cliente".', 'status' => 409], 409);
+        }
         $validator = Validator::make($request->all(), [
             'razon_social_nombres' => 'required|string|max:255',
             'representantes'=> 'nullable|array',
@@ -229,6 +232,10 @@ class ClienteController extends Controller
             if (!$cliente) {
                 return response()->json(['message' => 'Cliente no encontrado', 'status' => 404], 404);
             }
+
+            Usuario::where('cliente_id', $cliente->id)
+                ->whereIn('id', \App\Models\Membresia::whereNotNull('usuario_id')->select('usuario_id'))
+                ->update(['rol_id' => 4, 'cliente_id' => null]);
 
             if ($cliente->trashed()) {
                 foreach($cliente->usuarios()->withTrashed()->get() as $usuario) {

@@ -115,6 +115,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/membresias/{id}/desactivar', [MembresiaAdminController::class, 'desactivar']);
         Route::post('/membresias/{id}/consultas', [MembresiaAdminController::class, 'agregarConsultas']);
         Route::put('/membresias/{id}/notas', [MembresiaAdminController::class, 'notas']);
+        Route::post('/membresias/{id}/cliente', [\App\Http\Controllers\Api\MembresiaClienteController::class, 'convertir']);
     });
 
     // Solo administradores (Gestor de Usuarios)
