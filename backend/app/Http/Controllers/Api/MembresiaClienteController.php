@@ -16,6 +16,7 @@ use Illuminate\Validation\Rule;
 
 class MembresiaClienteController extends Controller {
     public function convertir (Request $request, int $id){
+        $m = Membresia::findOrFail($id);
         $usuario = $m->usuario_id ? Usuario::find($m->usuario_id) : null;
         if(!$usuario){
             return response()->json(['message' => 'Esta membresía no tiene un usuario del Portal Cliente'], 422);
