@@ -23,6 +23,7 @@ import { Usuario } from './views/Usuario';
 import ModalCrearUsuario from './modals/ModalCrearUsuario';
 import ConsultasTributarias from './views/ConsultasTributarias';
 import MisConsultorias from './views/MisConsultorias';
+import ConsultoriasEquipo from './views/ConsultoriasEquipo';
 import Membresias from './views/Membresias';
 
 const IntranetLayout: React.FC = () => {
@@ -150,6 +151,10 @@ const IntranetLayout: React.FC = () => {
 
                         {activeView === 'view-mis-consultorias' && (
                             <MisConsultorias />
+                        )}
+
+                        {activeView === 'view-consultorias-equipo' && (
+                            <ConsultoriasEquipo />
                         )}
 
                         {activeView === 'view-membresias' && (

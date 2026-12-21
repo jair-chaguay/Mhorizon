@@ -1,4 +1,4 @@
-export type ViewID = 'view-directorio' | 'view-repositorio-root' | 'view-informativos' | 'view-noticias' | 'view-perfil-cliente'| 'view-usuarios' | 'view-configuracion' | 'view-consultas' | 'view-mis-consultorias' | 'view-membresias';
+export type ViewID = 'view-directorio' | 'view-repositorio-root' | 'view-informativos' | 'view-noticias' | 'view-perfil-cliente'| 'view-usuarios' | 'view-configuracion' | 'view-consultas' | 'view-mis-consultorias' | 'view-membresias' | 'view-consultorias-equipo';
 
 export interface Cliente {
     id: number;

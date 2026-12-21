@@ -68,6 +68,12 @@ class ConsultaTributaria extends Model
         return $this->belongsTo(Membresia::class);
     }
 
+    // Colaborador que la hizo desde "Mis Consultorías" (null = consulta de un cliente o de la web)
+    public function usuario()
+    {
+        return $this->belongsTo(Usuario::class, 'usuario_id');
+    }
+
     public function enviadaPor()
     {
         return $this->belongsTo(Usuario::class, 'enviada_por');

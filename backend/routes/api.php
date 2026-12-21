@@ -129,6 +129,10 @@ Route::middleware('auth:sanctum')->group(function () {
 
         // Borrar una consulta de Consultorías: solo administradores
         Route::delete('/consultas-tributarias/{id}', [ConsultaTributariaAdminController::class, 'destroy']);
+
+        // Consultorías del equipo: lo que cada colaborador consultó desde "Mis Consultorías"
+        Route::get('/consultorias-equipo', [\App\Http\Controllers\Api\ConsultoriasEquipoController::class, 'index']);
+        Route::get('/consultorias-equipo/{id}/documento', [\App\Http\Controllers\Api\ConsultoriasEquipoController::class, 'documento']);
     });
 
     // Portal Cliente: lo usan los clientes con servicios (rol 2) y los miembros de la membresía (rol 4).
