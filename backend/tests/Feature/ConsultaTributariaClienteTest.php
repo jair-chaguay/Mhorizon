@@ -145,4 +145,27 @@ class ConsultaTributariaClienteTest extends TestCase
         Sanctum::actingAs($this->usuario(1, null, 'colaborador@mhorizon.com'));
         $this->getJson('/api/mis-consultas')->assertForbidden();
     }
+
+    public function test_solo_un_administrador_puede_borrar_una_consulta(): void
+    {
+        Storage::fake('local');
+        $consulta = $this->consulta('portal@andina.com');
+        Storage::disk('local')->put("consultas-tributarias/{$consulta->id}/caso.pdf", '%PDF-1.4');
+        $reestructurada = $this->consulta('portal@andina.com', ['consulta_origen_id' => $consulta->id]);
+
+        // Colaborador (rol 1) y cliente (rol 2): no pueden
+        Sanctum::actingAs($this->usuario(1, null, 'colaborador@mhorizon.com'));
+        $this->deleteJson("/api/consultas-tributarias/{$consulta->id}")->assertForbidden();
+        Sanctum::actingAs($this->usuario(2, 1, 'portal@andina.com'));
+        $this->deleteJson("/api/consultas-tributarias/{$consulta->id}")->assertForbidden();
+        $this->assertDatabaseHas('consultas_tributarias', ['id' => $consulta->id]);
+
+        // Administrador (rol 3): sí, con sus archivos
+        Sanctum::actingAs($this->usuario(3, null, 'admin@mhorizon.com'));
+        $this->deleteJson("/api/consultas-tributarias/{$consulta->id}")->assertOk();
+        $this->assertDatabaseMissing('consultas_tributarias', ['id' => $consulta->id]);
+        Storage::disk('local')->assertMissing("consultas-tributarias/{$consulta->id}/caso.pdf");
+        $this->assertNull($reestructurada->fresh()->consulta_origen_id);
+        $this->deleteJson('/api/consultas-tributarias/999')->assertNotFound();
+    }
 }

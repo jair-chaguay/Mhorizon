@@ -1,4 +1,7 @@
 import React from 'react';
+import { Trash2 } from 'lucide-react';
+import { Dialogo } from '../Dialogo';
+import { BOTON_PELIGRO, BOTON_SECUNDARIO } from '../estilos';
 
 interface Props {
   isOpen: boolean;
@@ -7,23 +10,27 @@ interface Props {
   itemTitle: string;
 }
 
+// Confirmación antes de borrar (carpetas, archivos, usuarios…)
 const ModalEliminar: React.FC<Props> = ({ isOpen, onClose, onConfirm, itemTitle }) => {
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-slate-900/50 z-140 flex justify-center items-center p-4 animate-fadeIn">
-      <div className="bg-white rounded-xl shadow-2xl w-full max-w-sm p-8 text-center relative scale-100 transition-all">
-        <div className="w-16 h-16 bg-red-50 rounded-full flex items-center justify-center mx-auto mb-4 border border-red-100">
-          <svg className="w-8 h-8 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
-        </div>
-        <h2 className="text-slate-900 font-semibold text-lg mb-2">¿Eliminar {itemTitle}?</h2>
-        <p className="text-slate-500 text-sm mb-6">Esta acción no se puede deshacer y los datos se borrarán permanentemente.</p>
-        <div className="flex gap-3">
-          <button onClick={onClose} className="cursor-pointer flex-1 py-2.5 border border-slate-200 rounded-lg text-slate-600 font-semibold text-sm hover:bg-slate-50">Cancelar</button>
-          <button onClick={onConfirm} className="cursor-pointer flex-1 py-2.5 bg-red-500 text-white rounded-lg font-semibold text-sm hover:bg-red-600">Eliminar</button>
-        </div>
-      </div>
-    </div>
+    <Dialogo
+      id="modal-eliminar"
+      titulo={`¿Eliminar ${itemTitle}?`}
+      onClose={onClose}
+      ancho="md"
+      pie={
+        <>
+          <button type="button" onClick={onClose} className={BOTON_SECUNDARIO}>Cancelar</button>
+          <button type="button" onClick={onConfirm} autoFocus className={BOTON_PELIGRO}>
+            <Trash2 size={15} /> Eliminar
+          </button>
+        </>
+      }
+    >
+      <p className="text-sm leading-relaxed text-slate-600">Se borra de forma permanente y no se puede deshacer.</p>
+    </Dialogo>
   );
 };
 

@@ -10,7 +10,7 @@ import { errorCorreo, type RegistroOk } from "../Membresia/membresiaApi";
 import { guardarSesion } from "../../sesion";
 import { DIAS_PRUEBA, LIMITE } from "./datos";
 
-// Consultoría tributaria y contable: el chat no se abre solo. Primero la persona elige
+// Consulta tributaria y contable: el chat no se abre solo. Primero la persona elige
 //  - "Crear mi usuario" (prueba gratis): abre el registro y, al terminar, "Realizar consulta" la lleva al chat;
 //  - "Ingresar": con su correo y contraseña (el mismo inicio de sesión del Portal Cliente).
 // Con la sesión ya iniciada en este navegador, el chat se abre directamente.
@@ -89,7 +89,7 @@ const Marco = ({ children }: { children: ReactNode }) => (
       </div>
       <div className="min-w-0">
         <p className="text-sm font-semibold leading-tight text-navy-900">Asistente MHORIZON</p>
-        <p className="truncate text-xs text-slate-500">Consultoría tributaria y contable</p>
+        <p className="truncate text-xs text-slate-500">Consulta tributaria y contable</p>
       </div>
     </div>
     <div className="flex flex-1 flex-col justify-center bg-slate-50/70 px-5 py-8 sm:px-10">{children}</div>

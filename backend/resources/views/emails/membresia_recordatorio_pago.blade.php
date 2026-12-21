@@ -4,10 +4,10 @@
     <p>Estimado(a) {{ $m->nombre }}:</p>
 
     @if ($prueba)
-        <p>Su <strong>prueba gratis</strong> de la Membresía de Consultoría Tributaria MHORIZON para {{ $m->empresa }} (RUC {{ $m->ruc }}) termina en <strong>{{ $dias }} {{ $dias === 1 ? 'día' : 'días' }}</strong>, el <strong>{{ $fecha }}</strong>.</p>
+        <p>Su <strong>prueba gratis</strong> de la Membresía de Consulta Tributaria MHORIZON para {{ $m->empresa }} (RUC {{ $m->ruc }}) termina en <strong>{{ $dias }} {{ $dias === 1 ? 'día' : 'días' }}</strong>, el <strong>{{ $fecha }}</strong>.</p>
         <p>Para seguir contando con nuestros especialistas, contrate la membresía: hasta 10 consultas al mes por <strong>USD 110 + IVA</strong>.</p>
     @else
-        <p>Su <strong>Membresía de Consultoría Tributaria MHORIZON</strong> para {{ $m->empresa }} (RUC {{ $m->ruc }}) vence en <strong>{{ $dias }} {{ $dias === 1 ? 'día' : 'días' }}</strong>, el <strong>{{ $fecha }}</strong>.</p>
+        <p>Su <strong>Membresía de Consulta Tributaria MHORIZON</strong> para {{ $m->empresa }} (RUC {{ $m->ruc }}) vence en <strong>{{ $dias }} {{ $dias === 1 ? 'día' : 'días' }}</strong>, el <strong>{{ $fecha }}</strong>.</p>
         <p>Para renovarla, realice el pago del siguiente período (<strong>USD 110 + IVA</strong>).
             @if ($m->gracia_hasta_at)
                 Tiene plazo para pagar hasta el {{ $m->gracia_hasta_at->locale('es')->translatedFormat('j \d\e F \d\e Y') }}; después la membresía se desactiva.

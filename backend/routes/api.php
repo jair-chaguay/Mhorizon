@@ -126,6 +126,9 @@ Route::middleware('auth:sanctum')->group(function () {
 
         Route::post('/usuario', [UsuarioController::class, 'store']);
         Route::delete('/usuario/{id}', [UsuarioController::class, 'destroy']);
+
+        // Borrar una consulta de Consultorías: solo administradores
+        Route::delete('/consultas-tributarias/{id}', [ConsultaTributariaAdminController::class, 'destroy']);
     });
 
     // Portal Cliente: lo usan los clientes con servicios (rol 2) y los miembros de la membresía (rol 4).
@@ -137,6 +140,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/mis-consultas', [ConsultaTributariaClienteController::class, 'index']);
         Route::get('/mis-consultas/{id}/documento', [ConsultaTributariaClienteController::class, 'documento']);
         Route::get('/mis-consultas/{id}/archivo/{indice}', [ConsultaTributariaClienteController::class, 'archivo']);
+        // Ajustes de cuenta: solo su correo y su contraseña, confirmando con la contraseña actual
+        Route::put('/mi-cuenta', [\App\Http\Controllers\Api\MiCuentaController::class, 'actualizar'])->middleware('throttle:10,1,mi-cuenta');
     });
 
     // Personal, o el propio cliente / usuario: el controlador revisa a quién pertenece

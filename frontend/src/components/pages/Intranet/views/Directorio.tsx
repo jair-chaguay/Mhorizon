@@ -437,7 +437,6 @@ const Directorio: React.FC<DirectorioProps> = ({ onOpenGestion, onOpenAñadir, r
               <thead>
                 <tr className="border-b border-slate-100 text-xs font-medium text-slate-400">
                   <th className="whitespace-nowrap px-5 py-3 font-medium">Empresa</th>
-                  <th className="whitespace-nowrap px-5 py-3 font-medium">Servicios</th>
                   <th className="whitespace-nowrap px-5 py-3 font-medium">Score tributario</th>
                   <th className="whitespace-nowrap px-5 py-3 font-medium">Gestionado por</th>
                   <th className="whitespace-nowrap px-5 py-3 font-medium">Acceso al portal</th>
@@ -448,7 +447,6 @@ const Directorio: React.FC<DirectorioProps> = ({ onOpenGestion, onOpenAñadir, r
                 {clientesActuales.map((cliente) => {
                   const usuario = cliente.usuarios && cliente.usuarios.length > 0 ? cliente.usuarios[0] : null;
                   const activo = usuario ? usuario.activo !== false : false;
-                  const servicios = Array.isArray(cliente.tipo_servicio) ? cliente.tipo_servicio : [];
                   const score = Number(cliente.score_tributario ?? 0);
                   return (
                     <tr key={cliente.id} className="group align-middle transition-colors hover:bg-slate-50/70">
@@ -460,20 +458,6 @@ const Directorio: React.FC<DirectorioProps> = ({ onOpenGestion, onOpenAñadir, r
                             {cliente.tipo_persona && <> · {cliente.tipo_persona}</>}
                           </span>
                         </button>
-                      </td>
-                      <td className="px-5 py-3.5">
-                        {servicios.length > 0 ? (
-                          <div className="flex max-w-64 flex-wrap gap-1">
-                            {servicios.slice(0, 2).map((s) => (
-                              <span key={s} className="whitespace-nowrap rounded-md bg-slate-100 px-2 py-0.5 text-xs text-slate-700">{s}</span>
-                            ))}
-                            {servicios.length > 2 && (
-                              <span className="rounded-md px-1.5 py-0.5 text-xs text-slate-500" title={servicios.slice(2).join(', ')}>+{servicios.length - 2}</span>
-                            )}
-                          </div>
-                        ) : (
-                          <span className="text-xs text-slate-400">Sin servicios</span>
-                        )}
                       </td>
                       <td className="px-5 py-3.5">
                         <div className="flex items-center gap-2.5">
@@ -508,10 +492,7 @@ const Directorio: React.FC<DirectorioProps> = ({ onOpenGestion, onOpenAñadir, r
                             <span className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${activo ? 'bg-emerald-500' : 'bg-slate-300'}`}>
                               <span className={`inline-block h-4 w-4 rounded-full bg-white shadow transition-transform ${activo ? 'translate-x-4.5' : 'translate-x-0.5'}`} />
                             </span>
-                            <span className="min-w-0">
-                              <span className={`block text-[13px] font-medium ${activo ? 'text-emerald-700' : 'text-slate-500'}`}>{activo ? 'Activo' : 'Inactivo'}</span>
-                              <span className="block max-w-44 truncate text-xs text-slate-400">{usuario.correo}</span>
-                            </span>
+                            <span className={`text-[13px] font-medium ${activo ? 'text-emerald-700' : 'text-slate-500'}`}>{activo ? 'Activo' : 'Inactivo'}</span>
                           </button>
                         ) : (
                           <span className="text-xs text-slate-400">Sin usuario</span>

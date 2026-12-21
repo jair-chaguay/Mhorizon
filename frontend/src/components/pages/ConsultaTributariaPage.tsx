@@ -12,12 +12,12 @@ const VENTAJAS = [
   { icono: ShieldCheck, texto: `Adjunte hasta ${MAX_ARCHIVOS} documentos` },
 ];
 
-// Página pública del chat de consultoría tributaria y contable (con prueba gratis de 30 días por RUC). Las respuestas se revisan y envían
+// Página pública del chat de consulta tributaria y contable (con prueba gratis de 30 días por RUC). Las respuestas se revisan y envían
 // desde la intranet (Consultorías). Estilo: el mismo del dashboard (Plus Jakarta, azul marino + naranja).
 export const ConsultaTributariaPage = () => (
   <main className="consulta-tributaria bg-gray-800">
     <Helmet>
-      <title>Consultoría tributaria y contable | MHORIZON</title>
+      <title>Consulta tributaria y contable | MHORIZON</title>
       <meta
         name="description"
         content={`Envíe su consulta tributaria o contable y reciba por correo la respuesta escrita de un especialista de MHORIZON. Prueba gratis: ${DIAS_PRUEBA} días y hasta ${LIMITE} consultas.`}
@@ -32,7 +32,7 @@ export const ConsultaTributariaPage = () => (
         <div aria-hidden className="absolute inset-0 fondo-puntos" />
 
         <div className="relative mx-auto max-w-6xl">
-          <span className="etiqueta">Consultoría tributaria y contable</span>
+          <span className="etiqueta">Consulta tributaria y contable</span>
           <h1 className="mt-4 max-w-3xl text-[1.85rem] font-bold uppercase leading-[1.1] tracking-tight text-white sm:text-[2.4rem] md:text-[2.7rem]">
             Resuelva sus dudas tributarias y contables con especialistas
           </h1>

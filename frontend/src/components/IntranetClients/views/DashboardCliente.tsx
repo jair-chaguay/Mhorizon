@@ -1,8 +1,10 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import React, { useCallback, useEffect, useState } from 'react';
+import { CalendarClock, ChevronRight, FileText, Folder, Star } from 'lucide-react';
 import { type ViewClienteID } from '../type';
 import { ScrollReveal } from '../../ScrollReveal';
 import api from '../../../api/axios';
+import { BOTON_SECUNDARIO } from '../../pages/Intranet/estilos';
 
 import Score from '../modals/Score';
 
@@ -10,23 +12,51 @@ interface Props {
     onNavigate: (viewId: ViewClienteID, title: string) => void;
 }
 
+interface Pendiente {
+    id: number;
+    tipo_impuesto: string;
+    fecha_vencimiento_exacta: string;
+    dias: number;
+}
+
+const DIA = 1000 * 60 * 60 * 24;
+
+const fechaLarga = (iso: string) => new Date(iso + 'T00:00:00').toLocaleDateString('es-EC', { day: 'numeric', month: 'long', year: 'numeric' });
+const fechaCorta = (f?: string) => (f ? new Date(f).toLocaleDateString('es-EC', { day: 'numeric', month: 'short', year: 'numeric' }) : '');
+
+// Plazo en palabras; el color solo acompaña al texto
+const plazo = (dias: number) => {
+    if (dias < 0) return { texto: `Venció hace ${-dias} día${dias === -1 ? '' : 's'}`, clase: 'text-rose-600' };
+    if (dias === 0) return { texto: 'Vence hoy', clase: 'text-rose-600' };
+    if (dias <= 3) return { texto: `En ${dias} día${dias === 1 ? '' : 's'}`, clase: 'text-amber-700' };
+    return { texto: `En ${dias} días`, clase: 'text-slate-600' };
+};
+
+const Tarjeta = ({ titulo, accion, children, className = '' }: { titulo: string; accion?: React.ReactNode; children: React.ReactNode; className?: string }) => (
+    <section className={`flex flex-col rounded-xl border border-slate-200 bg-white ${className}`}>
+        <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-3.5 sm:px-6">
+            <h2 className="text-sm font-semibold text-slate-900">{titulo}</h2>
+            {accion}
+        </div>
+        {children}
+    </section>
+);
+
 const DashboardCliente: React.FC<Props> = ({ onNavigate }) => {
-    
+
     const [score, setScore] = useState<number>(0);
-    const [days, setDays] = useState<number | string>('-');
-    const [declaracion, setDeclaracion] = useState<string>('Cargando...');
-    const [vence, setVence] = useState<string>('Cargando...');
+    const [empresa, setEmpresa] = useState<string>('');
+    const [pendientes, setPendientes] = useState<Pendiente[]>([]);
+    const [error, setError] = useState(false);
     const [loading, setLoading] = useState<boolean>(true);
     const [isScoreOpen, setIsScoreOpen] = useState(false);
 
     const [clienteId, setClienteId] = useState<number | null>(null);
     const [refreshTrigger, setRefreshTrigger] = useState<number>(0);
 
+    const [anioCarpetas, setAnioCarpetas] = useState<number>(new Date().getFullYear());
     const [carpetasActuales, setCarpetasActuales] = useState<any[]>([]);
     const [ultimosArchivos, setUltimosArchivos] = useState<any[]>([]);
-
-    const circumference = 339.292;
-    const [gaugeOffset, setGaugeOffset] = useState<number>(circumference);
 
     useEffect(() => {
         const fetchDashboardData = async () => {
@@ -34,93 +64,74 @@ const DashboardCliente: React.FC<Props> = ({ onNavigate }) => {
             if (!userStr) return;
             const user = JSON.parse(userStr);
             const currentClienteId = user.cliente_id;
-            
+
             if (!currentClienteId) return;
-            
+
             setClienteId(currentClienteId); // Guardamos el ID en el estado
 
             try {
                 setLoading(true);
-                
-                const clienteRes = await api.get(`/cliente/${currentClienteId}`);
-                const scoreReal = clienteRes.data.cliente.score_tributario || 0;
-                setScore(scoreReal);
+                setError(false);
 
-                setTimeout(() => {
-                    const offset = circumference - (scoreReal / 100) * circumference;
-                    setGaugeOffset(offset);
-                }, 100);
+                const clienteRes = await api.get(`/cliente/${currentClienteId}`);
+                setScore(clienteRes.data.cliente.score_tributario || 0);
+                setEmpresa(clienteRes.data.cliente.razon_social_nombres || '');
 
                 const obligacionRes = await api.get(`/cliente/${currentClienteId}/obligaciones`);
                 const obligaciones = obligacionRes.data.obligaciones || [];
 
-                const pendientes = obligaciones
-                    .filter((o: any) => o.estado === 'Pendiente')
-                    .map((o: any) => ({
-                        ...o,
-                        dateObj: new Date(o.fecha_vencimiento_exacta)
-                    }))
-                    .sort((a: any, b: any) => a.dateObj.getTime() - b.dateObj.getTime());
-
-                if (pendientes.length > 0) {
-                    const proxima = pendientes[0];
-                    setDeclaracion(proxima.tipo_impuesto);
-
-                    const opcionesFecha: Intl.DateTimeFormatOptions = { month: 'long', day: 'numeric', year: 'numeric' };
-                    const fechaFormateada = new Date(proxima.fecha_vencimiento_exacta + 'T00:00:00').toLocaleDateString('es-ES', opcionesFecha);
-                    setVence(fechaFormateada.charAt(0).toUpperCase() + fechaFormateada.slice(1));
-
-                    const hoy = new Date();
-                    hoy.setHours(0, 0, 0, 0);
-                    const fechaVencimiento = new Date(proxima.fecha_vencimiento_exacta + 'T00:00:00');
-                    const diffTime = fechaVencimiento.getTime() - hoy.getTime();
-                    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-                    
-                    setDays(diffDays >= 0 ? diffDays : 'Vencido');
-                } else {
-                    setDeclaracion('No hay obligaciones pendientes');
-                    setVence('N/A');
-                    setDays('-');
-                }
+                const hoy = new Date();
+                hoy.setHours(0, 0, 0, 0);
+                setPendientes(
+                    obligaciones
+                        .filter((o: any) => o.estado === 'Pendiente')
+                        .map((o: any) => ({
+                            id: o.id,
+                            tipo_impuesto: o.tipo_impuesto,
+                            fecha_vencimiento_exacta: o.fecha_vencimiento_exacta,
+                            dias: Math.ceil((new Date(o.fecha_vencimiento_exacta + 'T00:00:00').getTime() - hoy.getTime()) / DIA),
+                        }))
+                        .sort((a: Pendiente, b: Pendiente) => a.dias - b.dias)
+                );
 
                 const arbolRes = await api.get(`/biblioteca/arbol/${currentClienteId}`);
                 const tree = arbolRes.data.biblioteca || [];
 
                 const currentYear = new Date().getFullYear().toString();
                 const periodoActual = tree.find((p: any) => p.anio.toString() === currentYear);
-                
+
+                setAnioCarpetas(Number(currentYear));
                 setCarpetasActuales(periodoActual?.subcarpetas?.slice(0, 4) || []);
 
                 const allDocs: any[] = [];
                 tree.forEach((periodo: any) => {
-                    const traverseFolders = (folders: any[]) => {
+                    const traverseFolders = (folders: any[], ruta: string) => {
                         if (!folders) return;
                         folders.forEach(sub => {
                             if (sub.documentos && sub.documentos.length > 0) {
-                                allDocs.push(...sub.documentos);
+                                allDocs.push(...sub.documentos.map((d: any) => ({ ...d, carpeta: `${ruta}${sub.nombre}` })));
                             }
                             if (sub.subcarpetas && sub.subcarpetas.length > 0) {
-                                traverseFolders(sub.subcarpetas);
+                                traverseFolders(sub.subcarpetas, `${ruta}${sub.nombre} / `);
                             }
                         });
                     };
-                    traverseFolders(periodo.subcarpetas);
+                    traverseFolders(periodo.subcarpetas, `${periodo.anio ?? periodo.nombre} / `);
                 });
 
                 allDocs.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
-                setUltimosArchivos(allDocs.slice(0, 2));
+                setUltimosArchivos(allDocs.slice(0, 4));
 
             } catch (error) {
                 console.error("Error al cargar datos del dashboard:", error);
-                setDeclaracion('Error al cargar');
-                setVence('Error');
+                setError(true);
             } finally {
                 setLoading(false);
             }
         };
 
         fetchDashboardData();
-    }, [refreshTrigger]); 
+    }, [refreshTrigger]);
 
     useEffect(()=>{
         const revisarPrimerDiaDelMes = () =>{
@@ -135,179 +146,208 @@ const DashboardCliente: React.FC<Props> = ({ onNavigate }) => {
             }
         };
         revisarPrimerDiaDelMes();
-        
+
     }, []);
 
-    const getScoreStatus = () => {
-        if (score >= 80) return <span className="text-emerald-600">Óptimo</span>;
-        if (score >= 50) return <span className="text-amber-500">Regular</span>;
-        return <span className="text-red-600">Crítico</span>;
-    };
-
-    const themeColors = [
-        { bg: 'bg-blue-50', border: 'border-blue-100/10', text: 'text-blue-700', textDark: 'text-blue-900' },
-        { bg: 'bg-emerald-50', border: 'border-emerald-100', text: 'text-emerald-700', textDark: 'text-emerald-900' },
-        { bg: 'bg-amber-50', border: 'border-amber-100', text: 'text-amber-700', textDark: 'text-amber-900' },
-        { bg: 'bg-purple-50', border: 'border-purple-100', text: 'text-purple-700', textDark: 'text-purple-900' }
-    ];
+    const estadoScore =
+        score >= 80 ? { texto: 'Óptimo', clase: 'text-emerald-700', barra: 'bg-emerald-600', pista: 'bg-emerald-100' }
+        : score >= 50 ? { texto: 'Regular', clase: 'text-brand-700', barra: 'bg-brand-600', pista: 'bg-brand-100' }
+        : { texto: 'Crítico', clase: 'text-rose-600', barra: 'bg-rose-600', pista: 'bg-rose-100' };
 
     const handleScoreActualizado = useCallback(() => {
         setRefreshTrigger(prev => prev + 1);
     }, []);
 
+    const irABiblioteca = () => onNavigate('biblioteca-view', 'Biblioteca Completa');
+    const proxima = pendientes[0];
+    const siguientes = pendientes.slice(1, 5);
+    const hoyTexto = new Date().toLocaleDateString('es-EC', { day: 'numeric', month: 'long', year: 'numeric' });
+
     return (
         <ScrollReveal>
-            <div className="max-w-350 mx-auto space-y-6 reveal-element">
-                <h1 className="text-xl sm:text-[22px] font-bold text-slate-900 tracking-tight leading-tight">
-                    Resumen Ejecutivo
-                </h1>
+            <div className="max-w-350 mx-auto space-y-5 reveal-element">
+                <div>
+                    <h1 className="text-[22px] font-semibold tracking-tight text-slate-900">Resumen</h1>
+                    <p className="mt-1 text-sm text-slate-500">
+                        {empresa ? <>Situación de <span className="font-medium text-slate-700">{empresa}</span> al {hoyTexto}.</> : <>Situación al {hoyTexto}.</>}
+                    </p>
+                </div>
 
-                {loading ? (
-                    <div className="animate-pulse flex gap-6">
-                        <div className="h-32 bg-slate-200 rounded-xl w-full"></div>
-                        <div className="h-32 bg-slate-200 rounded-xl w-full"></div>
-                    </div>
-                ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-
-                        <div className="bg-white p-6 rounded-xl border border-slate-100 flex items-center gap-6">
-                            <div className={`w-20 h-20 rounded-full flex items-center justify-center border-4 shrink-0 ${typeof days === 'number' && days <= 3 ? 'bg-red-50 text-red-600 border-red-100' : 'bg-brand-50 text-brand-700 border-brand-100'}`}>
-                                <svg className="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                                </svg>
-                            </div>
-                            <div className="overflow-hidden">
-                                <p className="text-xs text-slate-500 font-medium leading-none mb-1">Días restantes</p>
-                                <p className={`text-5xl font-bold leading-none mb-1 ${typeof days === 'number' && days <= 3 ? 'text-red-500' : 'text-slate-900'}`}>
-                                    {days} {typeof days === 'number' && (days === 1 ? 'Día' : 'Días')}
-                                </p>
-                                <p className="text-sm font-semibold text-slate-700 truncate">Vence: {vence}</p>
-                                <p className="text-xs text-slate-500 truncate">{declaracion}</p>
-                            </div>
-                        </div>
-
-                        <div className="bg-white p-6 rounded-xl border border-slate-100 flex items-center gap-6 relative">
-                            <div className="w-20 h-20 shrink-0 flex items-center justify-center">
-                                <svg className="w-20 h-20 transform -rotate-90" viewBox="0 0 120 120">
-                                    <circle cx="60" cy="60" r="54" fill="none" stroke="#E5E7EB" strokeWidth="12"></circle>
-                                    <circle
-                                        className={`${score >= 80 ? 'stroke-emerald-500' : score >= 50 ? 'stroke-amber-400' : 'stroke-red-500'} transition-all duration-1000 ease-out`}
-                                        cx="60" cy="60" r="54" fill="none" strokeWidth="12" strokeLinecap="round"
-                                        style={{ strokeDasharray: circumference, strokeDashoffset: gaugeOffset }}
-                                    ></circle>
-                                </svg>
-                                <span className="absolute text-2xl font-bold text-slate-900">{score}</span>
-                            </div>
-                            <div className="overflow-hidden">
-                                <p className="text-xs text-slate-500 font-medium leading-none mb-1">Score Tributario</p>
-                                <p className="text-sm font-semibold text-slate-700">Estado: {getScoreStatus()}</p>
-                                <button 
-                                    onClick={()=> setIsScoreOpen(true)}
-                                    className='bg-brand-600 hover:bg-brand-700 transition-colors cursor-pointer h-8 px-3 rounded-lg mt-2 text-white text-[13px] font-semibold'>
-                                        Calificar
-                                </button>
-                            </div>
-                        </div>
-
+                {error && (
+                    <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+                        No se pudo cargar el resumen. Actualice la página en unos minutos.
                     </div>
                 )}
 
-                <div className="bg-white rounded-xl border border-slate-100 p-6 lg:p-8 space-y-5">
-                    <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-                        <h2 className="text-xl font-semibold text-slate-900">
-                            Biblioteca de Archivos ({new Date().getFullYear()})
-                        </h2>
+                {loading ? (
+                    <div className="grid gap-5 lg:grid-cols-3">
+                        <div className="h-56 animate-pulse rounded-xl bg-white lg:col-span-2" />
+                        <div className="h-56 animate-pulse rounded-xl bg-white" />
                     </div>
+                ) : (
+                    <div className="grid gap-5 lg:grid-cols-3">
 
-                    {loading ? (
-                        <div className="h-24 bg-slate-100 animate-pulse rounded-xl"></div>
-                    ) : (
-                        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                            {carpetasActuales.length > 0 ? (
-                                carpetasActuales.map((carpeta, index) => {
-                                    const theme = themeColors[index % themeColors.length];
-                                    return (
-                                        <div 
-                                            key={carpeta.id} 
-                                            onClick={() => onNavigate('biblioteca-view', 'Biblioteca de Archivos')} 
-                                            className={`${theme.bg} border ${theme.border} rounded-xl p-4 text-center cursor-pointer transition-shadow group flex flex-col items-center justify-center`}
-                                        >
-                                            <svg className={`w-8 h-8 ${theme.text}`} viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                                <path d="M4 6C4 4.89543 4.89543 4 6 4H10C10.7411 4 11.4116 4.41243 11.7645 5.05943L12.2355 5.94057C12.5884 6.58757 13.2589 7 14 7H18C19.1046 7 20 7.89543 20 9V18C20 19.1046 19.1046 20 18 20H6C4.89543 20 4 19.1046 4 18V6Z" fill="currentColor" fillOpacity="0.2" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-                                            </svg>
-                                            <p className={`text-[13px] font-semibold ${theme.textDark} mt-2 truncate w-full`} title={carpeta.nombre}>
-                                                {carpeta.nombre}
-                                            </p>
+                        {/* Próxima obligación */}
+                        <Tarjeta titulo="Próxima obligación tributaria" className="lg:col-span-2">
+                            {proxima ? (
+                                <>
+                                    <div className="flex flex-col gap-5 px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+                                        <div className="flex min-w-0 items-start gap-3.5">
+                                            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-brand-50 text-brand-600">
+                                                <CalendarClock size={19} />
+                                            </span>
+                                            <div className="min-w-0">
+                                                <p className="text-lg font-semibold leading-snug text-slate-900">{proxima.tipo_impuesto}</p>
+                                                <p className="mt-0.5 text-sm text-slate-500">Vence el {fechaLarga(proxima.fecha_vencimiento_exacta)}</p>
+                                            </div>
                                         </div>
-                                    );
-                                })
+                                        <div className="shrink-0 sm:text-right">
+                                            {proxima.dias >= 0 ? (
+                                                <>
+                                                    <p className={`text-5xl font-semibold leading-none tabular-nums ${proxima.dias <= 3 ? 'text-rose-600' : 'text-slate-900'}`}>{proxima.dias}</p>
+                                                    <p className="mt-1.5 text-xs font-medium text-slate-500">{proxima.dias === 1 ? 'día restante' : 'días restantes'}</p>
+                                                </>
+                                            ) : (
+                                                <p className="text-sm font-semibold text-rose-600">{plazo(proxima.dias).texto}</p>
+                                            )}
+                                        </div>
+                                    </div>
+                                    {siguientes.length > 0 && (
+                                        <div className="border-t border-slate-100">
+                                            <p className="px-5 pb-1 pt-3.5 text-xs font-medium text-slate-500 sm:px-6">Después</p>
+                                            <ul className="divide-y divide-slate-100">
+                                                {siguientes.map((o) => {
+                                                    const p = plazo(o.dias);
+                                                    return (
+                                                        <li key={o.id} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 px-5 py-2.5 text-sm sm:px-6">
+                                                            <span className="min-w-0 font-medium text-slate-800">{o.tipo_impuesto}</span>
+                                                            <span className="flex shrink-0 items-baseline gap-3 tabular-nums">
+                                                                <span className="text-slate-500">{fechaCorta(o.fecha_vencimiento_exacta + 'T00:00:00')}</span>
+                                                                <span className={`w-28 text-right text-[13px] font-medium ${p.clase}`}>{p.texto}</span>
+                                                            </span>
+                                                        </li>
+                                                    );
+                                                })}
+                                            </ul>
+                                        </div>
+                                    )}
+                                </>
                             ) : (
-                                <div className="col-span-2 md:col-span-4 text-center py-6 text-slate-400 text-sm">
-                                    Aún no hay carpetas registradas para este año fiscal.
+                                <div className="flex items-center gap-3.5 px-5 py-8 sm:px-6">
+                                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-emerald-50 text-emerald-700">
+                                        <CalendarClock size={19} />
+                                    </span>
+                                    <div>
+                                        <p className="text-sm font-semibold text-slate-900">No tiene obligaciones pendientes</p>
+                                        <p className="mt-0.5 text-sm text-slate-500">Cuando se registre la siguiente, aparecerá aquí con su fecha de vencimiento.</p>
+                                    </div>
                                 </div>
                             )}
-                        </div>
-                    )}
+                        </Tarjeta>
 
-                    <div className="pt-4 border-t border-slate-100">
-                        <p className="text-sm font-semibold text-slate-700 mb-3">Últimos archivos añadidos:</p>
-                        
-                        {loading ? (
-                            <div className="space-y-2">
-                                <div className="h-6 bg-slate-100 animate-pulse rounded w-3/4"></div>
-                                <div className="h-6 bg-slate-100 animate-pulse rounded w-1/2"></div>
+                        {/* Score */}
+                        <Tarjeta titulo="Score tributario">
+                            <div className="flex flex-1 flex-col px-5 py-5 sm:px-6">
+                                <p className="flex items-baseline gap-2">
+                                    <span className="text-5xl font-semibold leading-none tabular-nums text-slate-900">{score}</span>
+                                    <span className="text-sm text-slate-500">de 100</span>
+                                    <span className={`ml-auto text-sm font-semibold ${estadoScore.clase}`}>{estadoScore.texto}</span>
+                                </p>
+                                <div
+                                    role="meter"
+                                    aria-valuemin={0}
+                                    aria-valuemax={100}
+                                    aria-valuenow={score}
+                                    aria-label={`Score tributario: ${score} de 100, ${estadoScore.texto}`}
+                                    className={`mt-4 h-2 w-full overflow-hidden rounded-full ${estadoScore.pista}`}
+                                >
+                                    <div className={`h-full rounded-full ${estadoScore.barra} transition-[width] duration-700 ease-out`} style={{ width: `${Math.max(0, Math.min(100, score))}%` }} />
+                                </div>
+                                <p className="mt-4 text-[13px] leading-relaxed text-slate-500">Se actualiza con la evaluación mensual de nuestro servicio. Su opinión nos ayuda a mejorar la atención.</p>
+                                <div className="mt-auto pt-5">
+                                    <button type="button" onClick={() => setIsScoreOpen(true)} className={`${BOTON_SECUNDARIO} w-full`}>
+                                        <Star size={15} /> Calificar el servicio
+                                    </button>
+                                </div>
                             </div>
-                        ) : (
-                            <div className="text-[13px] space-y-2">
-                                {ultimosArchivos.length > 0 ? (
-                                    ultimosArchivos.map(archivo => (
-                                        <div key={archivo.id} className="flex items-center gap-2 text-slate-600">
-                                            <svg className="w-5 h-5 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
-                                            </svg>
-                                            <span className="truncate font-medium text-slate-900" title={archivo.nombre_archivo}>
-                                                {archivo.nombre_archivo}
-                                            </span>
-                                            <span className="ml-auto font-medium text-slate-400 shrink-0">
-                                                {new Date(archivo.created_at).toLocaleDateString('es-ES', { month: 'short', day: 'numeric', year: 'numeric' })}
-                                            </span>
-                                        </div>
-                                    ))
+                        </Tarjeta>
+                    </div>
+                )}
+
+                {/* Biblioteca */}
+                <Tarjeta
+                    titulo={`Biblioteca ${anioCarpetas}`}
+                    accion={
+                        <button type="button" onClick={irABiblioteca} className="inline-flex cursor-pointer items-center gap-1 rounded-md text-[13px] font-semibold text-brand-700 transition hover:text-brand-600">
+                            Abrir la biblioteca <ChevronRight size={15} />
+                        </button>
+                    }
+                >
+                    {loading ? (
+                        <div className="grid gap-3 p-5 sm:grid-cols-2 sm:p-6 lg:grid-cols-4">
+                            {[0, 1, 2, 3].map((i) => <div key={i} className="h-[66px] animate-pulse rounded-xl bg-slate-100" />)}
+                        </div>
+                    ) : (
+                        <div className="grid lg:grid-cols-5">
+                            <div className="p-5 sm:p-6 lg:col-span-3 lg:border-r lg:border-slate-100">
+                                <p className="mb-3 text-xs font-medium text-slate-500">Carpetas del año</p>
+                                {carpetasActuales.length > 0 ? (
+                                    <div className="grid gap-2.5 sm:grid-cols-2">
+                                        {carpetasActuales.map((carpeta) => {
+                                            const n = (carpeta.subcarpetas?.length ?? 0) + (carpeta.documentos?.length ?? 0);
+                                            return (
+                                                <button
+                                                    key={carpeta.id}
+                                                    type="button"
+                                                    onClick={irABiblioteca}
+                                                    className="group flex min-w-0 cursor-pointer items-center gap-3 rounded-lg border border-slate-200 px-3.5 py-3 text-left transition hover:border-brand-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+                                                >
+                                                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-brand-50 text-brand-600 transition group-hover:bg-brand-600 group-hover:text-white">
+                                                        <Folder size={17} />
+                                                    </span>
+                                                    <span className="min-w-0 flex-1">
+                                                        <span className="block truncate text-sm font-semibold text-slate-900" title={carpeta.nombre}>{carpeta.nombre}</span>
+                                                        <span className="block text-xs text-slate-500">{n === 0 ? 'Sin elementos' : `${n} elemento${n === 1 ? '' : 's'}`}</span>
+                                                    </span>
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
                                 ) : (
-                                    <div className="text-slate-400 italic text-sm">No hay archivos subidos recientemente.</div>
+                                    <p className="rounded-lg border border-dashed border-slate-200 px-4 py-6 text-center text-sm text-slate-500">Todavía no hay carpetas para {anioCarpetas}.</p>
                                 )}
                             </div>
-                        )}
-
-                        <button
-                            onClick={() => onNavigate('biblioteca-view', 'Biblioteca de Archivos')}
-                            className="w-full cursor-pointer text-center bg-white border border-slate-200 text-slate-700 text-sm font-semibold h-10 px-3 rounded-lg hover:bg-slate-50 hover:text-slate-900 mt-5 transition-colors"
-                        >
-                            Ir a la Biblioteca Completa
-                        </button>
-                    </div>
-                </div>
+                            <div className="border-t border-slate-100 p-5 sm:p-6 lg:col-span-2 lg:border-t-0">
+                                <p className="mb-3 text-xs font-medium text-slate-500">Últimos archivos recibidos</p>
+                                {ultimosArchivos.length > 0 ? (
+                                    <ul className="space-y-3">
+                                        {ultimosArchivos.map((archivo) => (
+                                            <li key={archivo.id} className="flex items-start gap-3">
+                                                <span className={`mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-lg ${archivo.tipo === 'pdf' ? 'bg-rose-50 text-rose-600' : 'bg-emerald-50 text-emerald-700'}`}>
+                                                    <FileText size={15} />
+                                                </span>
+                                                <span className="min-w-0 flex-1">
+                                                    <span className="block truncate text-sm font-medium text-slate-900" title={archivo.nombre_archivo}>{archivo.nombre_archivo}</span>
+                                                    <span className="block truncate text-xs text-slate-500" title={archivo.carpeta}>{archivo.carpeta}</span>
+                                                </span>
+                                                <span className="shrink-0 pt-0.5 text-xs tabular-nums text-slate-500">{fechaCorta(archivo.created_at)}</span>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                ) : (
+                                    <p className="text-sm text-slate-500">Aún no se han subido archivos.</p>
+                                )}
+                            </div>
+                        </div>
+                    )}
+                </Tarjeta>
             </div>
-
-            <button
-                onClick={() => setIsScoreOpen(true)}
-                className="cursor-pointer fixed bottom-6 right-6 md:bottom-10 md:right-10 bg-brand-600 text-white p-4 rounded-full shadow-lg hover:bg-brand-700 transition-colors duration-300 z-40 group flex items-center justify-center focus:outline-none"
-                aria-label="Calificar Servicio"
-            >
-                <svg className="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z" />
-                </svg>
-
-                <span className="absolute right-full mr-4 bg-[#f4f5f7] text-slate-900 text-xs font-semibold px-3 py-2 rounded-lg opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none whitespace-nowrap">
-                    Calificar Servicio
-                </span>
-            </button>
 
             {isScoreOpen && clienteId !== null && (
                 <Score onClose={()=>setIsScoreOpen(false)}
                 clienteId={clienteId}
                     onScoreActualizado={handleScoreActualizado}/>
-                
+
             )}
         </ScrollReveal>
     );

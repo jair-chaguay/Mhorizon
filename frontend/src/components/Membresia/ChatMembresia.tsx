@@ -4,7 +4,7 @@ import { ExternalLink, FileText, Paperclip, SendHorizontal } from 'lucide-react'
 import { ScrollReveal } from '../ScrollReveal'
 import { Isotipo } from '../ConsultaTributaria/Isotipo'
 
-// "Cómo funciona" con imágenes del chat real de Consultoría tributaria: tres pantallas en orden (entrar con el RUC,
+// "Cómo funciona" con imágenes del chat real de Consulta tributaria: tres pantallas en orden (entrar con el RUC,
 // enviar la consulta con sus documentos, recibir el informe). Copian el estilo del chat para que el cliente vea
 // exactamente lo que va a usar. Son ilustraciones: no muestran datos de ningún cliente ni el contenido de un informe.
 
@@ -19,7 +19,7 @@ const Ventana = ({ consultas, children }: { consultas?: string; children: ReactN
             </div>
             <div className="min-w-0 flex-1">
                 <p className="text-[13px] font-semibold leading-tight text-navy-900">Asistente MHORIZON</p>
-                <p className="truncate text-[11px] text-slate-500">Consultoría tributaria y contable</p>
+                <p className="truncate text-[11px] text-slate-500">Consulta tributaria y contable</p>
             </div>
             {consultas && (
                 <span className="shrink-0 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-semibold text-navy-900">
@@ -72,7 +72,7 @@ const pasos = [
         texto: 'Cree su usuario una sola vez. Luego, su RUC le abre el chat y le muestra cuántas consultas le quedan.',
         pantalla: (
             <Ventana>
-                <Bot>Bienvenido a la consultoría tributaria y contable de MHORIZON. ¿Ya tiene una cuenta activa?</Bot>
+                <Bot>Bienvenido a la consulta tributaria y contable de MHORIZON. ¿Ya tiene una cuenta activa?</Bot>
                 <Opciones opciones={['Ingresar mi RUC', 'Crear mi usuario']} elegida={0} />
                 <Bot>
                     Bienvenido de nuevo. Su empresa tiene <b>10 consultas</b> disponibles en este período.
@@ -137,7 +137,7 @@ export const ChatMembresia = () => (
                 <span className="etiqueta mb-2">Cómo funciona</span>
                 <h2 className="text-[2rem] font-extrabold leading-tight tracking-tight text-white sm:text-[2.5rem]">CONSULTE POR CHAT, RECIBA SU RESPUESTA POR ESCRITO</h2>
                 <p className="texto-desc mt-4 text-[1.15rem] font-light text-gray-300">
-                    Así se ve la consultoría por dentro: escribe cuando lo necesita y cada respuesta queda guardada para su empresa.
+                    Así se ve la consulta tributaria por dentro: escribe cuando lo necesita y cada respuesta queda guardada para su empresa.
                 </p>
             </div>
 

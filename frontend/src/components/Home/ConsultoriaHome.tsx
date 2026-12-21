@@ -5,7 +5,7 @@ import { Isotipo } from "../ConsultaTributaria/Isotipo"
 import { DIAS_PRUEBA, LIMITE, MEMBRESIA } from "../ConsultaTributaria/datos"
 import "./home.css"
 
-// Home: presenta el servicio nuevo de consultoría tributaria y contable y lleva al chat (/consulta-tributaria)
+// Home: presenta el servicio nuevo de consulta tributaria y contable y lleva al chat (/consulta-tributaria)
 const PASOS = [
     { icono: MessagesSquare, titulo: "Cuéntenos su caso", texto: "En el chat, con sus documentos en PDF." },
     { icono: UserRoundCheck, titulo: "Lo analiza un especialista", texto: "Con el criterio aplicado a su empresa." },
@@ -23,7 +23,7 @@ const ChatMuestra = () => (
                 </span>
                 <div className="leading-tight">
                     <p className="text-sm font-semibold text-blue-200">Asistente MHORIZON</p>
-                    <p className="text-xs text-slate-500">Consultoría tributaria y contable</p>
+                    <p className="text-xs text-slate-500">Consulta tributaria y contable</p>
                 </div>
             </div>
 
@@ -82,7 +82,7 @@ export const ConsultoriaHome = () => (
             <div className="reveal-element">
                 <span className="etiqueta">Nuevo servicio</span>
                 <h2 id="titulo-consultoria" className="mt-4 text-[2rem] font-extrabold uppercase leading-[1.08] tracking-tight text-white sm:text-[2.5rem] md:text-[2.8rem]">
-                    Consultoría tributaria y contable resuelta por especialistas
+                    Consulta tributaria y contable resuelta por especialistas
                 </h2>
                 <p className="mt-5 max-w-xl text-[1.08rem] font-light leading-relaxed text-white/75">
                     Envíe su caso desde nuestro chat, adjunte sus documentos y reciba en su correo una respuesta escrita, con informe en

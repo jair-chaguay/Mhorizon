@@ -25,7 +25,7 @@ export const Hero = () => {
 
         <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 sm:items-center mb-10 sm:mb-0">
           <Button texto="AGENDAR ASESORÍA" estilosPersonalizados="bg-orange-500 cursor-pointer text-white text-[0.95rem] sm:text-[1.05rem] font-bold tracking-wider uppercase px-8 py-4 shadow-2xl rounded-sm w-full sm:w-auto transition-all hover:bg-white hover:text-orange-600 duration-300" />
-          {/* Segunda vía: la consultoría tributaria y contable por chat */}
+          {/* Segunda vía: la consulta tributaria y contable por chat */}
           <Link to="/consulta-tributaria" className="text-center border border-white/60 text-white text-[0.95rem] sm:text-[1.05rem] font-bold tracking-wider uppercase px-8 py-4 rounded-sm w-full sm:w-auto backdrop-blur-sm transition-all hover:bg-white hover:text-blue-200 duration-300">
             HACER UNA CONSULTA
           </Link>

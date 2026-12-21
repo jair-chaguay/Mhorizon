@@ -1,4 +1,4 @@
-// Datos y reglas del chat de consultoría tributaria y contable (/consulta-tributaria).
+// Datos y reglas del chat de consulta tributaria y contable (/consulta-tributaria).
 // Los límites y listas coinciden con ConsultaTributariaController.php y Consultante.php: si cambian allá, cambiarlos aquí.
 
 export type Campo = "nombres" | "titulo" | "correo" | "telefono" | "empresa" | "ciudad" | "cargo" | "actividad_economica" | "ingresos";
@@ -31,7 +31,7 @@ export const MAX_CONSULTA = 5000;
 export const MEMBRESIA = "/soluciones/membresia";
 export const WHATSAPP =
   "https://wa.me/593983643310?text=" +
-  encodeURIComponent("Hola, quisiera hablar con un especialista sobre una consultoría tributaria.");
+  encodeURIComponent("Hola, quisiera hablar con un especialista sobre una consulta tributaria.");
 // Para pedir consultas sueltas cuando se acabaron las del período (el equipo las agrega desde la intranet)
 export const WHATSAPP_MAS_CONSULTAS =
   "https://wa.me/593983643310?text=" +
@@ -108,7 +108,7 @@ export const CAMPOS: DefCampo[] = [
     campo: "nombres",
     etiqueta: "Nombres y apellidos",
     pregunta:
-      "Hola, soy el asistente de MHORIZON. Le haré unas preguntas para preparar su consultoría; todas son necesarias para analizar su caso. Para empezar, ¿cuáles son sus nombres y apellidos?",
+      "Hola, soy el asistente de MHORIZON. Le haré unas preguntas para preparar su consulta; todas son necesarias para analizar su caso. Para empezar, ¿cuáles son sus nombres y apellidos?",
     falta: "Debe ingresar sus nombres y apellidos para continuar.",
     autoComplete: "name",
     placeholder: "María Fernanda López Pérez",

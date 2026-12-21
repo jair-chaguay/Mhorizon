@@ -207,7 +207,7 @@ function FormCompletar({ token, datos, onListo }: { token: string; datos: Seguim
 
       {sinCupos ? (
         <div className="mt-5 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900">
-          Ya no le quedan consultas disponibles para reestructurar esta consultoría. Puede{" "}
+          Ya no le quedan consultas disponibles para reestructurar esta consulta. Puede{" "}
           <Link to={MEMBRESIA} className="font-semibold underline underline-offset-2">
             conocer la membresía
           </Link>{" "}
@@ -280,7 +280,7 @@ function FormCompletar({ token, datos, onListo }: { token: string; datos: Seguim
           ) : (
             <div className="mt-5 rounded-xl border border-brand-200 bg-brand-50 p-4" role="alertdialog" aria-live="polite">
               <p className="text-sm leading-relaxed text-slate-800">
-                Con esta información reestructuraremos su consultoría. Se contabiliza como una de sus consultas: luego de
+                Con esta información reestructuraremos su consulta. Se contabiliza como una de sus consultas: luego de
                 enviarla le quedarán <b>{datos.cupos - 1}</b> de {datos.limite}. ¿Desea enviarla?
               </p>
               <div className="mt-3 flex flex-wrap gap-2">
@@ -353,7 +353,7 @@ export const SeguimientoConsultaPage = () => {
       <div className="font-intranet bg-slate-50">
         <section className="bg-navy-900 px-5 pb-24 pt-10 sm:px-8">
           <div className="mx-auto max-w-3xl">
-            <span className="etiqueta">Consultoría tributaria y contable</span>
+            <span className="etiqueta">Consulta tributaria y contable</span>
             <h1 className="mt-2 text-2xl font-bold tracking-tight text-white sm:text-3xl">
               {datos ? `Su consulta ${datos.numero}` : "Su consulta"}
             </h1>
@@ -373,7 +373,7 @@ export const SeguimientoConsultaPage = () => {
               <Tarjeta>
                 <p className="text-slate-700">{error}</p>
                 <Link to="/consulta-tributaria" className="mt-4 inline-block font-semibold text-brand-600 underline underline-offset-2">
-                  Ir a la consultoría
+                  Ir a la consulta tributaria
                 </Link>
               </Tarjeta>
             )}
@@ -405,7 +405,7 @@ export const SeguimientoConsultaPage = () => {
                   <Tarjeta className="flex items-start gap-3 text-slate-700">
                     <CheckCircle2 className="mt-0.5 shrink-0 text-emerald-600" size={20} />
                     <p>
-                      Recibimos la información que le pedimos y reestructuramos su consultoría
+                      Recibimos la información que le pedimos y reestructuramos su consulta
                       {datos.nueva ? (
                         <>
                           {" "}como la consulta{" "}

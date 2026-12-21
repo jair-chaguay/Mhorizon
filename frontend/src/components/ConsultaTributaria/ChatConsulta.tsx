@@ -36,7 +36,6 @@ import {
 import {
   CONDICIONES,
   CONSEJOS,
-  INGRESOS,
   MAX_ARCHIVOS,
   MAX_CONSULTA,
   MAX_MB,
@@ -44,7 +43,6 @@ import {
   OTRO_REGIMEN,
   OTRO_TIPO,
   REGIMENES,
-  TIPOS,
   TIPOS_CONTRIBUYENTE,
   fechaCorta,
   fechaLarga,
@@ -52,7 +50,6 @@ import {
   separarOtro,
   tamanoLegible,
   textoRestantes,
-  type Tipo,
 } from "./datos";
 
 type Adjunto = { nombre: string; tamano: number };
@@ -60,7 +57,7 @@ type Adjunto = { nombre: string; tamano: number };
 type Variante = "prueba_vencida" | "vencida" | "desactivada" | "agotada";
 type Mensaje =
   | { id: number; de: "bot"; texto: string }
-  | { id: number; de: "usuario"; texto: string; tipo?: Tipo; archivos?: Adjunto[] }
+  | { id: number; de: "usuario"; texto: string; archivos?: Adjunto[] }
   | { id: number; de: "exito"; numero: string; correo: string; nombre: string }
   | { id: number; de: "limite"; variante: Variante; vence: string | null };
 
@@ -83,17 +80,8 @@ const sinMovimiento = () =>
 const ETAPAS = ["Perfil de su empresa", "Su consulta", "Enviada"];
 
 const PREGUNTA_CONSULTA =
-  "Elija el tema y cuéntenos su caso con el mayor detalle posible: qué pasó, fechas, montos y qué necesita decidir. " +
+  "Cuéntenos su caso con el mayor detalle posible: qué pasó, fechas, montos y qué necesita decidir. " +
   `Si tiene documentos, adjunte hasta ${MAX_ARCHIVOS} PDF de ${MAX_MB} MB cada uno.`;
-
-const FALTA_TIPO = "Debe elegir el tema de su consulta para continuar.";
-
-const TEXTO_TIPO: Record<Tipo, string> = {
-  tributaria: "Consulta tributaria",
-  contable: "Consulta contable",
-  otros: "Otro tema relacionado",
-  tributaria_contable: "Consulta tributaria y contable",
-};
 
 const variantePara = (e: EstadoRuc): Variante =>
   e.estado === "desactivada" ? "desactivada" : e.estado === "vencida" ? (e.es_prueba ? "prueba_vencida" : "vencida") : "agotada";
@@ -158,15 +146,6 @@ const claseEnlacePrincipal =
 
 const claseSecundario =
   "inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-3 text-sm font-semibold text-navy-900 transition hover:border-brand-500 hover:text-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 disabled:cursor-not-allowed disabled:opacity-50";
-
-const claseOpcion = (activa: boolean) =>
-  `cursor-pointer rounded-xl border px-3 py-2.5 text-left text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 disabled:cursor-not-allowed disabled:opacity-50 ${
-    activa
-      ? "border-brand-600 bg-brand-50 text-brand-700 ring-1 ring-brand-600"
-      : "border-slate-200 bg-white text-navy-900 hover:border-brand-500 hover:bg-brand-50 hover:text-brand-700"
-  }`;
-
-
 
 // ------------------------------------------------------------------ Campos del perfil tributario
 
@@ -322,7 +301,6 @@ const AccionesLimite = ({
 
 const PERFIL_VACIO: DatosPerfil = {
   actividad_economica: "",
-  ingresos: "",
   tipo_contribuyente: "",
   tipo_contribuyente_otro: "",
   regimen_tributario: "",
@@ -338,7 +316,6 @@ const perfilDesde = (p?: PerfilEmpresa | null): DatosPerfil => {
   const regimen = separarOtro(p.regimen_tributario, OTRO_REGIMEN);
   return {
     actividad_economica: p.actividad_economica ?? "",
-    ingresos: p.ingresos ?? "",
     tipo_contribuyente: TIPOS_CONTRIBUYENTE.includes(tipo.opcion) ? tipo.opcion : "",
     tipo_contribuyente_otro: tipo.texto,
     regimen_tributario: REGIMENES.includes(regimen.opcion) ? regimen.opcion : "",
@@ -354,8 +331,6 @@ const errorPerfil = (c: CampoPerfil, d: DatosPerfil): string | null => {
   switch (c) {
     case "actividad_economica":
       return d.actividad_economica.trim().length >= 3 ? null : "Escriba a qué se dedica su empresa.";
-    case "ingresos":
-      return d.ingresos ? null : "Elija el rango de ingresos anuales.";
     case "tipo_contribuyente":
       return d.tipo_contribuyente ? null : "Elija el tipo de contribuyente.";
     case "tipo_contribuyente_otro":
@@ -371,7 +346,6 @@ const errorPerfil = (c: CampoPerfil, d: DatosPerfil): string | null => {
 
 const CAMPOS_PASO_1: CampoPerfil[] = [
   "actividad_economica",
-  "ingresos",
   "tipo_contribuyente",
   "tipo_contribuyente_otro",
   "regimen_tributario",
@@ -382,7 +356,6 @@ const CAMPOS_PASO_1: CampoPerfil[] = [
 const resumenPerfil = (d: DatosPerfil) =>
   [
     `Actividad: ${d.actividad_economica.trim()}`,
-    `Ingresos anuales: ${d.ingresos}`,
     `Tipo de contribuyente: ${d.tipo_contribuyente === OTRO_TIPO ? `Otros (${d.tipo_contribuyente_otro.trim()})` : d.tipo_contribuyente}`,
     `Régimen: ${d.regimen_tributario === OTRO_REGIMEN ? `${OTRO_REGIMEN} (${d.regimen_otro.trim()})` : d.regimen_tributario}`,
     `Condiciones: ${d.condiciones.length ? d.condiciones.join(", ") : "ninguna"}`,
@@ -423,7 +396,6 @@ export const ChatConsulta = ({ registro, onSalir, desdeAcceso = false }: PropsCh
   const [erroresPerfil, setErroresPerfil] = useState<Partial<Record<CampoPerfil, string>>>({});
   const perfilGuardado = useRef<DatosPerfil>(PERFIL_VACIO);
 
-  const [tipo, setTipo] = useState<Tipo | null>(null);
   const [entrada, setEntrada] = useState("");
   const [archivos, setArchivos] = useState<File[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -544,7 +516,7 @@ export const ChatConsulta = ({ registro, onSalir, desdeAcceso = false }: PropsCh
     await decir(
       s.tipo === "equipo"
         ? `Hola, ${nombre}. Inició sesión con su usuario de MHORIZON. Sus consultas, sin límite, se hacen desde la intranet, en Mis Consultorías.`
-        : `Hola, ${nombre}. Su usuario${s.empresa ? ` de ${s.empresa.replace(/\.$/, "")}` : ""} no tiene activa la membresía de consultoría, así que desde aquí no puede enviar consultas. Un asesor puede activarla para su empresa.`,
+        : `Hola, ${nombre}. Su usuario${s.empresa ? ` de ${s.empresa.replace(/\.$/, "")}` : ""} no tiene activa la membresía de consulta tributaria, así que desde aquí no puede enviar consultas. Un asesor puede activarla para su empresa.`,
     );
     setFase("cuenta");
   });
@@ -723,7 +695,6 @@ export const ChatConsulta = ({ registro, onSalir, desdeAcceso = false }: PropsCh
 
   const errorConsulta = (): string | null => {
     const valor = entrada.trim();
-    if (!tipo) return FALTA_TIPO;
     if (!valor) return "Debe escribir su consulta para continuar.";
     if (valor.length < MIN_CONSULTA)
       return `Describa su consulta con más detalle para que el especialista pueda analizarla (mínimo ${MIN_CONSULTA} caracteres).`;
@@ -749,9 +720,9 @@ export const ChatConsulta = ({ registro, onSalir, desdeAcceso = false }: PropsCh
     if (bloqueado || !ruc) return;
     const valor = entrada.trim();
     const problema = errorConsulta();
-    if (problema || !tipo) {
+    if (problema) {
       setConfirmar(false);
-      return setError(problema ?? FALTA_TIPO);
+      return setError(problema);
     }
 
     setError(null);
@@ -761,7 +732,6 @@ export const ChatConsulta = ({ registro, onSalir, desdeAcceso = false }: PropsCh
 
     const fd = new FormData();
     fd.append("ruc", ruc);
-    fd.append("tipo", tipo);
     fd.append("consulta", valor);
     archivos.forEach((a) => fd.append("archivos[]", a));
 
@@ -772,7 +742,7 @@ export const ChatConsulta = ({ registro, onSalir, desdeAcceso = false }: PropsCh
           if (archivos.length && e.total) setProgresoEnvio(Math.round((e.loaded / e.total) * 100));
         },
       });
-      agregar({ id: nuevoId(), de: "usuario", texto: valor, tipo, archivos: archivos.map((a) => ({ nombre: a.name, tamano: a.size })) });
+      agregar({ id: nuevoId(), de: "usuario", texto: valor, archivos: archivos.map((a) => ({ nombre: a.name, tamano: a.size })) });
       setEntrada("");
       setArchivos([]);
       if (typeof data.restantes === "number") {
@@ -813,9 +783,8 @@ export const ChatConsulta = ({ registro, onSalir, desdeAcceso = false }: PropsCh
 
   const otraConsulta = async () => {
     interactuo.current = true;
-    setTipo(null);
     setFase("espera");
-    await decir("Claro. ¿Cuál es su nueva consulta? Elija el tema y cuéntenos el caso.");
+    await decir("Claro. ¿Cuál es su nueva consulta? Cuéntenos el caso.");
     setFase("consulta");
   };
 
@@ -842,7 +811,7 @@ export const ChatConsulta = ({ registro, onSalir, desdeAcceso = false }: PropsCh
           <div className="min-w-0 flex-1">
             <p className="text-sm font-semibold leading-tight text-navy-900">Asistente MHORIZON</p>
             <p className="truncate text-xs text-slate-500" aria-live="polite">
-              {escribiendo ? "Escribiendo…" : miembro?.empresa ? miembro.empresa : "Consultoría tributaria y contable"}
+              {escribiendo ? "Escribiendo…" : miembro?.empresa ? miembro.empresa : "Consulta tributaria y contable"}
             </p>
           </div>
           {prueba && (
@@ -909,12 +878,6 @@ export const ChatConsulta = ({ registro, onSalir, desdeAcceso = false }: PropsCh
             return (
               <div key={m.id} className="flex flex-col items-end animate-[aparecer_.25s_ease-out]">
                 <div className="max-w-[88%] whitespace-pre-wrap wrap-break-word rounded-2xl rounded-br-md bg-navy-900 px-4 py-3 text-[0.92rem] leading-relaxed text-white sm:max-w-[80%]">
-                  {m.tipo && (
-                    <span className="mb-1.5 inline-block rounded-md bg-white/10 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-brand-500">
-                      {TEXTO_TIPO[m.tipo]}
-                    </span>
-                  )}
-                  {m.tipo && <br />}
                   {m.texto}
                   {m.archivos && m.archivos.length > 0 && (
                     <ul className="mt-3 space-y-1.5 border-t border-white/15 pt-3">
@@ -1091,6 +1054,7 @@ export const ChatConsulta = ({ registro, onSalir, desdeAcceso = false }: PropsCh
 
             {pasoPerfil === 0 ? (
               <div className="grid gap-x-3 gap-y-3 sm:grid-cols-2">
+                <div className="sm:col-span-2">
                 <CampoPerfilUI id="actividad_economica" etiqueta="Actividad económica" error={erroresPerfil.actividad_economica}>
                   <input
                     id="perfil-actividad_economica"
@@ -1105,19 +1069,7 @@ export const ChatConsulta = ({ registro, onSalir, desdeAcceso = false }: PropsCh
                     className={CAMPO_DATOS}
                   />
                 </CampoPerfilUI>
-                <CampoPerfilUI id="ingresos" etiqueta="Ingresos anuales" error={erroresPerfil.ingresos} lista>
-                  <ListaDesplegable
-                    id="perfil-ingresos"
-                    labelledBy="perfil-ingresos-etiqueta"
-                    opciones={INGRESOS.map((i) => ({ valor: i, texto: i }))}
-                    value={perfil.ingresos}
-                    onChange={(v) => cambiarPerfil("ingresos", v)}
-                    invalido={!!erroresPerfil.ingresos}
-                    describedBy={erroresPerfil.ingresos ? "perfil-ingresos-error" : undefined}
-                    disabled={ocupado}
-                    className={CAMPO_DATOS}
-                  />
-                </CampoPerfilUI>
+                </div>
                 <div className="space-y-2">
                   <CampoPerfilUI id="tipo_contribuyente" etiqueta="Tipo de contribuyente" error={erroresPerfil.tipo_contribuyente} lista>
                     <ListaDesplegable
@@ -1270,31 +1222,6 @@ export const ChatConsulta = ({ registro, onSalir, desdeAcceso = false }: PropsCh
                 <Building2 size={14} /> Actualizar el perfil de su empresa
             </button>
             <div>
-              <p id="tipo-chat" className="mb-1.5 text-xs font-semibold text-navy-800">
-                Tema de la consulta <span className="font-normal text-slate-400">· obligatorio</span>
-              </p>
-              <div role="radiogroup" aria-labelledby="tipo-chat" className="grid grid-cols-2 gap-2 sm:grid-cols-[1fr_1fr_1.6fr]">
-                {TIPOS.map((t, i) => (
-                  <button
-                    key={t.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={tipo === t.id}
-                    disabled={ocupado}
-                    onClick={() => {
-                      setTipo(t.id);
-                      setConfirmar(false);
-                      if (error === FALTA_TIPO) setError(null);
-                    }}
-                    className={`${claseOpcion(tipo === t.id)} text-center ${i === 2 ? 'col-span-2 sm:col-span-1' : ''}`}
-                  >
-                    {t.texto}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div>
               <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-x-3">
                 <label htmlFor="consulta-chat" className="text-xs font-semibold text-navy-800">
                   Su consulta <span className="font-normal text-slate-400">· obligatorio</span>
@@ -1309,7 +1236,7 @@ export const ChatConsulta = ({ registro, onSalir, desdeAcceso = false }: PropsCh
                 onChange={(e) => {
                   setEntrada(e.target.value);
                   if (confirmar) setConfirmar(false);
-                  if (error && error !== FALTA_TIPO) setError(null);
+                  if (error) setError(null);
                 }}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
@@ -1321,7 +1248,7 @@ export const ChatConsulta = ({ registro, onSalir, desdeAcceso = false }: PropsCh
                 disabled={ocupado}
                 maxLength={MAX_CONSULTA}
                 aria-required
-                aria-invalid={!!error && error !== FALTA_TIPO}
+                aria-invalid={!!error}
                 aria-describedby={error ? "error-chat" : "ayuda-consulta"}
                 className="block max-h-56 min-h-24 w-full resize-y rounded-xl border border-slate-200 bg-white px-4 py-3 text-base leading-relaxed text-navy-900 outline-none transition field-sizing-content placeholder:text-slate-400 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15 disabled:bg-slate-50 sm:text-sm"
               />

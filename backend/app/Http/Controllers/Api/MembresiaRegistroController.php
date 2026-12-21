@@ -180,7 +180,7 @@ class MembresiaRegistroController extends Controller
             return response()->json(['message' => 'Este RUC no tiene una membresía registrada.', 'codigo' => 'RUC_NO_REGISTRADO'], 404);
         }
 
-        return MiembroMembresiaController::registrarSolicitud($m, $data['tipo'], 'el chat de consultoría');
+        return MiembroMembresiaController::registrarSolicitud($m, $data['tipo'], 'el chat de consulta tributaria');
     }
 
     // ---------------------------------------------------------------- "Ingresar mi RUC"
@@ -210,7 +210,7 @@ class MembresiaRegistroController extends Controller
         $data = $request->validate([
             'ruc'                     => 'required|string|size:13',
             'actividad_economica'     => [$falta('actividad_economica'), 'string', 'min:3', 'max:255'],
-            'ingresos'                => [$falta('ingresos'), 'string', Rule::in(ConsultaTributariaController::INGRESOS)],
+            'ingresos'                => ['nullable', 'string', Rule::in(ConsultaTributariaController::INGRESOS)],
             'tipo_contribuyente'      => [$falta('tipo_contribuyente'), 'string', Rule::in(Membresia::TIPOS_CONTRIBUYENTE)],
             'tipo_contribuyente_otro' => ['nullable', 'string', 'max:120', "required_if:tipo_contribuyente,{$otroTipo}"],
             'regimen_tributario'      => [$falta('regimen_tributario'), 'string', Rule::in(Membresia::REGIMENES)],
@@ -221,7 +221,6 @@ class MembresiaRegistroController extends Controller
         ], [
             'actividad_economica.required'     => 'Escriba la actividad económica de su empresa.',
             'actividad_economica.min'          => 'Describa la actividad económica con un poco más de detalle.',
-            'ingresos.required'                => 'Elija el rango de ingresos anuales de su empresa.',
             'ingresos.in'                      => 'Elija un rango de ingresos de la lista.',
             'tipo_contribuyente.required'      => 'Elija el tipo de contribuyente de su empresa.',
             'tipo_contribuyente.in'            => 'Elija un tipo de contribuyente de la lista.',
@@ -276,7 +275,8 @@ class MembresiaRegistroController extends Controller
 
         $data = $request->validate([
             'ruc'        => 'required|string|size:13',
-            'tipo'       => ['required', 'string', Rule::in(ConsultaTributariaController::TIPOS)],
+            // El chat ya no pide el tema: si no llega, la consulta queda como tributaria y contable
+            'tipo'       => ['nullable', 'string', Rule::in(ConsultaTributariaController::TIPOS)],
             'consulta'   => 'required|string|min:30|max:5000',
             'archivos'   => 'nullable|array|max:5',
             'archivos.*' => 'file|mimes:pdf|max:10240', // 10 MB por archivo
@@ -328,7 +328,7 @@ class MembresiaRegistroController extends Controller
                 'membresia_id' => $m->id,
                 // El especialista lee el perfil de la empresa al final de la consulta
             'consulta'     => trim($data['consulta']) . (($perfil = $m->perfilTexto()) ? "\n\nPerfil de la empresa:\n" . $perfil : ''),
-                'tipo'         => $data['tipo'],
+                'tipo'         => $data['tipo'] ?? 'tributaria_contable',
                 'estado'       => 'pendiente',
             ]);
 

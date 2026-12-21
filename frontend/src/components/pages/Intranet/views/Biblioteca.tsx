@@ -1,8 +1,12 @@
-/* eslint-disable @typescript-eslint/no-unused-expressions */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import React, { useEffect, useState } from 'react';
+import { ArrowLeft, ChevronRight, Download, FileText, Folder, LayoutGrid, List, Pencil, Plus, Search, Trash2, Upload } from 'lucide-react';
 import { ScrollReveal } from '../../../ScrollReveal';
 import api from '../../../../api/axios';
+import { BotonIcono, EstadoVacio } from '../PiezasVista';
+import { BOTON_PRIMARIO, BOTON_SECUNDARIO, TABLA_CABECERA, TH } from '../estilos';
+
+const fechaCorta = (f?: string) => (f ? new Date(f).toLocaleDateString('es-EC', { day: 'numeric', month: 'short', year: 'numeric' }) : '—');
 
 interface BibliotecaProps {
   onOpenCrear: (config: { title: string; placeholder: string; type: 'ROOT' | 'PERIODOS' | 'SUBCARPETAS'; parentId: number | null }) => void;
@@ -12,6 +16,23 @@ interface BibliotecaProps {
   onOpenEliminar?: (endpoint: string, titulo: string) => void;
   onOpenEditar?: (config: { endpoint: string; currentName: string; title: string }) => void;
 }
+
+// Tarjeta de cliente o carpeta: se abre con un clic; las acciones aparecen al pasar el mouse
+const Elemento = ({ nombre, detalle, onAbrir, acciones, viewMode }: { nombre: string; detalle?: string; onAbrir: () => void; acciones?: React.ReactNode; viewMode: 'grid' | 'list' }) => (
+  <div className={`group relative flex items-center gap-3 rounded-xl border border-slate-200 bg-white transition hover:border-brand-600 hover:shadow-[0_6px_18px_-12px_rgba(23,30,39,0.35)] ${viewMode === 'grid' ? 'p-4' : 'px-4 py-3'}`}>
+    <button type="button" onClick={onAbrir} className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 text-left focus-visible:outline-none">
+      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-brand-50 text-brand-600 transition group-hover:bg-brand-600 group-hover:text-white">
+        <Folder size={19} />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-sm font-semibold text-slate-900" title={nombre}>{nombre}</span>
+        {detalle && <span className="block truncate text-xs text-slate-500">{detalle}</span>}
+      </span>
+      {!acciones && <ChevronRight size={16} className="shrink-0 text-slate-300 transition group-hover:text-brand-600" />}
+    </button>
+    {acciones && <div className="flex shrink-0 gap-1.5 transition sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">{acciones}</div>}
+  </div>
+);
 
 const Biblioteca: React.FC<BibliotecaProps> = ({ onOpenCrear, onOpenSubir, refreshSignal, directTo, onOpenEliminar, onOpenEditar }) => {
   const BASE_URL = 'https://api.mhorizon.com.ec';
@@ -212,239 +233,216 @@ const Biblioteca: React.FC<BibliotecaProps> = ({ onOpenCrear, onOpenSubir, refre
     a.subido_por?.apellido?.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
-  if (loading && !clienteActual) return <div className="p-20 text-center text-slate-900 animate-pulse">Cargando Directorio...</div>;
+  const nivel = !clienteActual ? 0 : pathStack.length + 1;
+  const carpetaActual = pathStack.length ? pathStack[pathStack.length - 1] : null;
+  const puedeSubir = !!clienteActual && (pathStack.length >= 4 || (pathStack.length === 3 && currentItems.carpetas.length === 0));
+  const puedeCrear = !clienteActual || pathStack.length < 3 || (pathStack.length === 3 && currentItems.carpetas.length > 0);
+  const titulo = nivel === 0 ? 'Biblioteca operativa' : nivel === 1 ? clienteActual.razon_social_nombres : carpetaActual.nombre;
+  const descripcion =
+    nivel === 0 ? 'Documentos de cada cliente, organizados en carpetas por período.' :
+    nivel === 1 ? 'Carpetas principales del cliente.' :
+    'Carpetas y archivos de esta carpeta.';
+
+  const cuadricula = viewMode === 'grid' ? 'grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4' : 'flex flex-col gap-2';
 
   return (
     <ScrollReveal>
-      <div className="max-w-350 mx-auto space-y-6 reveal-element">
+      <div className="max-w-350 mx-auto space-y-5 reveal-element">
 
+        {/* Ruta */}
         {clienteActual && (
-          <div className="flex items-center gap-4 mb-2 animate-fadeIn flex-wrap">
-            <button onClick={handleBack} className="p-2 bg-white border border-slate-200 rounded-lg text-slate-500 hover:text-brand-600 transition-colors cursor-pointer shrink-0">
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" /></svg>
+          <nav aria-label="Ruta de carpetas" className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[13px] text-slate-500">
+            <button type="button" onClick={handleBack} className="mr-1 inline-flex cursor-pointer items-center gap-1 rounded-md py-1 pr-1.5 font-medium text-slate-600 transition hover:text-brand-700">
+              <ArrowLeft size={15} /> Volver
             </button>
-
-            <div className="flex items-center text-sm font-medium text-slate-500 flex-wrap gap-y-2">
-              <span className="cursor-pointer hover:text-brand-600 transition-colors" onClick={() => setClienteActual(null)}>Biblioteca</span>
-
-              <svg className="w-4 h-4 mx-1 text-slate-300 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7" /></svg>
-              <span className={`transition-colors ${pathStack.length === 0 ? 'text-slate-900 font-semibold' : 'cursor-pointer hover:text-brand-600'}`} onClick={handleGoToRootClient}>
-                {clienteActual.razon_social_nombres}
-              </span>
-
-              {pathStack.map((folder, index) => (
-                <React.Fragment key={folder.id}>
-                  <svg className="w-4 h-4 mx-1 text-slate-300 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7" /></svg>
-                  <span
-                    className={`transition-colors truncate max-w-[150px] ${index === pathStack.length - 1 ? 'text-slate-900 font-semibold' : 'cursor-pointer hover:text-brand-600'}`}
-                    onClick={() => handleBreadcrumbClick(index)}
-                    title={folder.nombre}
-                  >
-                    {folder.nombre}
-                  </span>
-                </React.Fragment>
-              ))}
-            </div>
-          </div>
+            <span className="h-4 w-px bg-slate-200" aria-hidden />
+            <button type="button" onClick={() => setClienteActual(null)} className="cursor-pointer rounded px-1 transition hover:text-brand-700">Biblioteca</button>
+            <ChevronRight size={14} className="text-slate-300" aria-hidden />
+            {pathStack.length === 0 ? (
+              <span aria-current="page" className="max-w-60 truncate px-1 font-medium text-slate-900">{clienteActual.razon_social_nombres}</span>
+            ) : (
+              <button type="button" onClick={handleGoToRootClient} className="max-w-60 cursor-pointer truncate rounded px-1 transition hover:text-brand-700">{clienteActual.razon_social_nombres}</button>
+            )}
+            {pathStack.map((folder, index) => (
+              <React.Fragment key={folder.id}>
+                <ChevronRight size={14} className="text-slate-300" aria-hidden />
+                {index === pathStack.length - 1 ? (
+                  <span aria-current="page" className="max-w-40 truncate px-1 font-medium text-slate-900" title={folder.nombre}>{folder.nombre}</span>
+                ) : (
+                  <button type="button" onClick={() => handleBreadcrumbClick(index)} className="max-w-40 cursor-pointer truncate rounded px-1 transition hover:text-brand-700" title={folder.nombre}>{folder.nombre}</button>
+                )}
+              </React.Fragment>
+            ))}
+          </nav>
         )}
 
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
-          <div className="flex-1">
-            <h1 className="text-lg sm:text-[22px] font-medium text-slate-900 tracking-tight leading-tight break-words">
-              {!clienteActual ? 'Biblioteca de Operatividad' :
-                pathStack.length === 0 ? 'Directorios Principales' :
-                  pathStack[pathStack.length - 1].nombre}
-            </h1>
-            <p className="text-slate-500 mt-1 text-[15px]">
-              {!clienteActual ? 'Nivel 1: Seleccione el Directorio del Cliente.' :
-                pathStack.length === 0 ? 'Nivel 2: Seleccione la carpeta raíz operativa.' :
-                  'Navegando en los archivos del cliente.'}
-            </p>
+        {/* Encabezado */}
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div className="min-w-0">
+            <h1 className="break-words text-[22px] font-semibold tracking-tight text-slate-900">{titulo}</h1>
+            <p className="mt-1 text-sm text-slate-500">{descripcion}</p>
           </div>
-
-          <div className="flex gap-2 shrink-0">
-            {clienteActual && (pathStack.length >= 4 || (pathStack.length === 3 && currentItems.carpetas.length === 0)) && (
-              <button
-                onClick={() => onOpenSubir(pathStack[pathStack.length - 1].id)}
-                className="bg-brand-600 cursor-pointer text-white text-[13px] font-semibold px-6 py-2.5 rounded-lg hover:bg-brand-700 transition-all flex items-center justify-center gap-2"
-              >
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" /></svg>
-                Subir Archivo
+          <div className="flex shrink-0 flex-col gap-2 sm:flex-row">
+            {puedeSubir && (
+              <button type="button" onClick={() => onOpenSubir(carpetaActual.id)} className={BOTON_PRIMARIO}>
+                <Upload size={16} /> Subir archivo
               </button>
             )}
-
-            {(!clienteActual || pathStack.length < 3 || (pathStack.length === 3 && currentItems.carpetas.length > 0)) && (
-              <button onClick={handleActionClick} className="bg-brand-600 cursor-pointer text-white text-[13px] font-semibold px-6 py-2.5 rounded-lg hover:bg-brand-700 transition-all flex items-center justify-center gap-2">
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" /></svg>
-                {!clienteActual ? 'Crear Cliente' : 'Crear Carpeta'}
+            {puedeCrear && (
+              <button type="button" onClick={handleActionClick} className={puedeSubir ? BOTON_SECUNDARIO : BOTON_PRIMARIO}>
+                <Plus size={16} /> {!clienteActual ? 'Crear cliente' : 'Crear carpeta'}
               </button>
             )}
           </div>
         </div>
 
-        {/* MODIFICADO: Barra de búsqueda junto al Switcher de vistas */}
-        <div className="flex flex-col sm:flex-row gap-4 items-center mt-2">
-          <div className="relative flex-1 w-full">
-            <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-              <svg className="h-5 w-5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-              </svg>
-            </div>
+        {/* Búsqueda y vista */}
+        <div className="flex items-center gap-2">
+          <div className="relative flex-1">
+            <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
-              type="text"
-              className="block w-full pl-10 pr-4 py-2.5 border border-slate-200 rounded-xl leading-5 bg-white placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-600/20 focus:border-brand-600 sm:text-sm transition-all"
-              placeholder={!clienteActual ? "Buscar cliente por razón social..." : "Buscar carpeta o archivo..."}
+              type="search"
+              aria-label={!clienteActual ? 'Buscar cliente' : 'Buscar carpeta o archivo'}
+              className="w-full rounded-lg border border-slate-200 bg-white py-2.5 pl-9 pr-3 text-sm outline-none transition placeholder:text-slate-400 focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20"
+              placeholder={!clienteActual ? 'Buscar cliente por razón social' : 'Buscar carpeta o archivo'}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
             />
           </div>
-
-          {/* NUEVO: Toggle de Vistas (Grid / List) */}
-          <div className="flex bg-slate-100 p-1.5 rounded-xl border border-slate-200 shrink-0 self-end sm:self-auto">
-            <button
-              onClick={() => setViewMode('grid')}
-              className={`p-2 rounded-lg flex items-center justify-center transition-all cursor-pointer ${viewMode === 'grid' ? 'bg-white text-brand-600' : 'text-slate-400 hover:text-slate-600'}`}
-              title="Vista de Cuadrícula"
-            >
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path></svg>
-            </button>
-            <button
-              onClick={() => setViewMode('list')}
-              className={`p-2 rounded-lg flex items-center justify-center transition-all cursor-pointer ${viewMode === 'list' ? 'bg-white text-brand-600' : 'text-slate-400 hover:text-slate-600'}`}
-              title="Vista de Lista"
-            >
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
-            </button>
+          <div role="group" aria-label="Vista" className="flex shrink-0 rounded-lg border border-slate-200 bg-white p-1">
+            {([['grid', LayoutGrid, 'Cuadrícula'], ['list', List, 'Lista']] as const).map(([modo, Icono, texto]) => (
+              <button
+                key={modo}
+                type="button"
+                onClick={() => setViewMode(modo)}
+                aria-pressed={viewMode === modo}
+                title={texto}
+                aria-label={texto}
+                className={`grid h-8 w-8 cursor-pointer place-items-center rounded-md transition ${viewMode === modo ? 'bg-brand-50 text-brand-700' : 'text-slate-400 hover:text-slate-700'}`}
+              >
+                <Icono size={16} />
+              </button>
+            ))}
           </div>
         </div>
 
-        <div className={`bg-white rounded-xl border border-slate-200 overflow-hidden ${(!clienteActual || currentItems.carpetas.length > 0) ? 'p-6 lg:p-8' : ''} animate-fadeIn`}>
-
-          {/* CLIENTES */}
-          {!clienteActual && (
-            <div className={viewMode === 'grid' ? "grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6" : "flex flex-col gap-4"}>
-              {filteredClientes?.map((cliente) => (
-                <div
-                  key={cliente.id}
-                  onClick={() => handleClientClick(cliente)}
-                  className={`relative border border-slate-200 rounded-xl hover:border-brand-600 transition-all cursor-pointer group bg-slate-50 hover:bg-white flex 
-                    ${viewMode === 'grid' ? 'p-6 flex-col items-center text-center' : 'p-4 flex-row items-center gap-5 text-left'}`}
-                >
-                  <svg className={`text-slate-400 group-hover:text-brand-600 transition-transform group-hover:scale-110 shrink-0 ${viewMode === 'grid' ? 'w-16 h-16 mb-4' : 'w-10 h-10'}`} fill="currentColor" viewBox="0 0 24 24"><path d="M10 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z"></path></svg>
-                  <div className={viewMode === 'list' ? 'flex-1' : ''}>
-                    <h3 className="font-semibold text-slate-900 text-base leading-tight">{cliente.razon_social_nombres}</h3>
-                    <p className={`text-slate-500 font-medium ${viewMode === 'grid' ? 'text-xs mt-2' : 'text-xs mt-1'}`}>Carpeta Raíz</p>
-                  </div>
-                  {viewMode === 'list' && (
-                    <svg className="w-5 h-5 text-slate-300 group-hover:text-brand-600 transition-colors shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7" /></svg>
-                  )}
-                </div>
-              ))}
-              {filteredClientes.length === 0 && searchTerm && (
-                <div className="col-span-full py-10 text-center text-slate-500">
-                  No se encontraron clientes que coincidan con "{searchTerm}".
-                </div>
-              )}
+        {/* Clientes */}
+        {!clienteActual && (
+          loading ? (
+            <div className={cuadricula}>{[0, 1, 2, 3, 4, 5, 6, 7].map((i) => <div key={i} className="h-[74px] animate-pulse rounded-xl bg-white" />)}</div>
+          ) : filteredClientes.length === 0 ? (
+            <div className="rounded-xl border border-slate-200 bg-white">
+              <EstadoVacio icono={<Folder size={30} />} titulo={searchTerm ? 'Ningún cliente coincide con la búsqueda' : 'Todavía no hay clientes en la biblioteca'} texto={searchTerm ? 'Revise el nombre escrito.' : undefined} />
             </div>
-          )}
+          ) : (
+            <div className={cuadricula}>
+              {filteredClientes.map((cliente) => (
+                <Elemento key={cliente.id} viewMode={viewMode} nombre={cliente.razon_social_nombres} detalle="Carpeta del cliente" onAbrir={() => handleClientClick(cliente)} />
+              ))}
+            </div>
+          )
+        )}
 
-          {/* CARPETAS Y ARCHIVOS */}
-          {clienteActual && (
-            <div className="flex flex-col gap-8">
+        {/* Carpetas y archivos */}
+        {clienteActual && (
+          <div className="space-y-5">
+            {loading && <div className={cuadricula}>{[0, 1, 2].map((i) => <div key={i} className="h-[74px] animate-pulse rounded-xl bg-white" />)}</div>}
 
-              {/* Render de Carpetas */}
-              {currentItems.carpetas.length > 0 && (
-                <div>
-                  <h3 className="text-sm font-semibold text-slate-400 mb-4">Carpetas</h3>
-                  <div className={viewMode === 'grid' ? "grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4" : "flex flex-col gap-3"}>
-                    {filteredCarpetas.map((carpeta) => (
-                      <div
-                        key={carpeta.id}
-                        className={`relative border border-slate-200 bg-slate-50 rounded-xl p-4 hover:bg-white hover:border-brand-600 transition-all group flex items-center 
-                          ${viewMode === 'grid' ? 'gap-3' : 'justify-between'}`}
-                      >
-                        <div onClick={() => handleFolderClick(carpeta)} className={`cursor-pointer flex items-center gap-3 ${viewMode === 'list' ? 'flex-1' : 'w-full'}`}>
-                          <svg className="w-8 h-8 text-brand-500 group-hover:text-brand-600 shrink-0" fill="currentColor" viewBox="0 0 24 24"><path d="M10 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z"></path></svg>
-                          <h3 className="font-semibold text-slate-900 text-sm leading-tight truncate" title={carpeta.nombre}>{carpeta.nombre}</h3>
-                        </div>
-
-                        {/* Botones de acción posicionados según la vista */}
-                        <div className={`transition-all flex gap-2 z-10 ${viewMode === 'grid' ? 'absolute top-2 right-2 opacity-0 group-hover:opacity-100' : 'opacity-0 group-hover:opacity-100'}`}>
+            {!loading && currentItems.carpetas.length > 0 && (
+              <section aria-labelledby="bib-carpetas">
+                <h2 id="bib-carpetas" className="mb-2.5 text-xs font-medium text-slate-500">Carpetas ({filteredCarpetas.length})</h2>
+                <div className={cuadricula}>
+                  {filteredCarpetas.map((carpeta) => (
+                    <Elemento
+                      key={carpeta.id}
+                      viewMode={viewMode}
+                      nombre={carpeta.nombre}
+                      detalle={`${(carpeta.subcarpetas?.length ?? 0) + (carpeta.documentos?.length ?? 0) || 'Sin'} elemento${((carpeta.subcarpetas?.length ?? 0) + (carpeta.documentos?.length ?? 0)) === 1 ? '' : 's'}`}
+                      onAbrir={() => handleFolderClick(carpeta)}
+                      acciones={
+                        <>
                           {userRole === 3 && (
-                            <button onClick={(e) => { e.stopPropagation(); onOpenEditar && onOpenEditar({ endpoint: `/biblioteca/carpeta/subcarpeta/${carpeta.id}`, currentName: carpeta.nombre, title: 'Editar Carpeta' }); }} className="text-slate-300 hover:text-blue-500 cursor-pointer transition-all" title="Editar">
-                              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>
-                            </button>
+                            <BotonIcono titulo={`Cambiar el nombre de ${carpeta.nombre}`} onClick={() => onOpenEditar && onOpenEditar({ endpoint: `/biblioteca/carpeta/subcarpeta/${carpeta.id}`, currentName: carpeta.nombre, title: 'Editar Carpeta' })}>
+                              <Pencil size={14} />
+                            </BotonIcono>
                           )}
-                          <button onClick={(e) => { e.stopPropagation(); onOpenEliminar && onOpenEliminar(`/biblioteca/carpeta/subcarpeta/${carpeta.id}`, `Carpeta ${carpeta.nombre}`); }} className="text-slate-300 hover:text-red-500 cursor-pointer transition-all" title="Eliminar">
-                            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                  {filteredCarpetas.length === 0 && searchTerm && (
-                    <div className="py-4 text-slate-500">No hay carpetas que coincidan con la búsqueda.</div>
-                  )}
+                          <BotonIcono titulo={`Eliminar ${carpeta.nombre}`} tono="peligro" onClick={() => onOpenEliminar && onOpenEliminar(`/biblioteca/carpeta/subcarpeta/${carpeta.id}`, `Carpeta ${carpeta.nombre}`)}>
+                            <Trash2 size={14} />
+                          </BotonIcono>
+                        </>
+                      }
+                    />
+                  ))}
                 </div>
-              )}
+                {filteredCarpetas.length === 0 && searchTerm && <p className="py-4 text-sm text-slate-500">Ninguna carpeta coincide con la búsqueda.</p>}
+              </section>
+            )}
 
-              {/* Render de Archivos (Mantenemos la vista de tabla para los archivos ya que es ideal para ver los metadatos) */}
-              {(currentItems.archivos.length > 0 || (currentItems.carpetas.length === 0 && pathStack.length > 0)) && (
-                <div className="overflow-x-auto mt-4">
-                  {currentItems.archivos.length > 0 && <h3 className="text-sm font-semibold text-slate-400 mb-4 px-6 lg:px-8">Archivos en esta carpeta</h3>}
-                  <table className="w-full text-left border-collapse min-w-237.5">
-                    {filteredArchivos.length > 0 && (
-                      <thead>
-                        <tr className="bg-slate-50/60 border-b border-slate-100 text-xs font-semibold text-slate-500">
-                          <th className="px-5 py-2.5 w-[35%] whitespace-nowrap">Archivo</th>
-                          <th className="px-5 py-2.5 w-[20%] whitespace-nowrap">Subido Por</th>
-                          <th className="px-5 py-2.5 w-[15%] whitespace-nowrap">Fecha</th>
-                          <th className="px-5 py-2.5 w-[20%] whitespace-nowrap">Observación</th>
-                          <th className="px-5 py-2.5 text-center w-[10%] whitespace-nowrap">Acciones</th>
-                        </tr>
-                      </thead>
-                    )}
-                    <tbody className="text-sm divide-y divide-slate-100">
-                      {filteredArchivos.map(archivo => (
-                        <tr key={archivo.id} className="hover:bg-slate-50 transition-colors group">
-                          <td className="px-5 py-3 font-semibold text-slate-900 flex items-center gap-3">
-                            <div className={`w-8 h-8 rounded flex items-center justify-center border shrink-0 ${archivo.tipo === 'pdf' ? 'bg-red-50 text-red-500 border-red-100' : 'bg-green-50 text-green-600 border-green-100'}`}>
-                              <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 384 512"><path d="M181.9 256.1c-5-16-4.9-46.9-2-46.9 8.4 0 7.6 36.9 2 46.9zm-1.7 47.2c-7.7 20.2-17.3 43.3-28.4 62.7 18.3-7 39-17.2 62.9-41.9-22.7-1-40.4-8.8-34.5-20.8zm-78.8 115.3c-.5-1.1 1-3 1-3 11.1-20.9 25.9-46.4 46.3-80.1-15.6 15-32 30-47.3 83.1zM384 121.9v358.1c0 17.7-14.3 32-32 32H32c-17.7 0-32-14.3-32-32V32C0 14.3 14.3 0 32 0h224l128 121.9z" /></svg>
-                            </div>
-                            <span className="cursor-pointer group-hover:text-brand-600 transition-colors truncate">{archivo.nombre_archivo}</span>
+            {!loading && currentItems.archivos.length > 0 && (
+              <section aria-labelledby="bib-archivos" className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+                <h2 id="bib-archivos" className="border-b border-slate-100 px-5 py-3.5 text-sm font-semibold text-slate-900">Archivos ({filteredArchivos.length})</h2>
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[760px] text-left">
+                    <thead className={TABLA_CABECERA}>
+                      <tr>
+                        <th scope="col" className={TH}>Archivo</th>
+                        <th scope="col" className={TH}>Subido por</th>
+                        <th scope="col" className={TH}>Fecha</th>
+                        <th scope="col" className={TH}>Observación</th>
+                        <th scope="col" className="px-5 py-3"><span className="sr-only">Acciones</span></th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 text-sm">
+                      {filteredArchivos.map((archivo) => (
+                        <tr key={archivo.id} className="transition-colors hover:bg-slate-50/70">
+                          <td className="px-5 py-3">
+                            <span className="flex items-center gap-3">
+                              <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg ${archivo.tipo === 'pdf' ? 'bg-rose-50 text-rose-600' : 'bg-emerald-50 text-emerald-700'}`}>
+                                <FileText size={16} />
+                              </span>
+                              <span className="max-w-72 truncate font-medium text-slate-900" title={archivo.nombre_archivo}>{archivo.nombre_archivo}</span>
+                            </span>
                           </td>
-                          <td className="px-5 py-3 text-slate-900 font-semibold">{archivo.subido_por?.nombre} {archivo.subido_por?.apellido}</td>
-                          <td className="px-5 py-3 text-slate-600">{new Date(archivo.created_at).toLocaleDateString()}</td>
-                          <td className="px-5 py-3 text-slate-500 text-[13px] italic">{archivo.observacion_cliente || 'Sin observación.'}</td>
-                          <td className="px-5 py-3 text-center">
-                            <button onClick={() => onOpenEliminar && onOpenEliminar(`/deleteDocumento/${archivo.id}`, `Archivo ${archivo.nombre_archivo}`)} className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-200 text-slate-500 hover:bg-red-500 hover:text-white hover:border-red-500 transition-all cursor-pointer mr-2" title="Eliminar">
-                              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
-                            </button>
-                            <button
-                              onClick={() => handleDownload(`${BASE_URL}/storage/${archivo.url_archivo}`, archivo.nombre_archivo, archivo.url_archivo)}
-                              className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-200 text-slate-500 hover:bg-brand-600 hover:text-white transition-all cursor-pointer"
-                              title="Descargar"
-                            >
-                              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
-                            </button>
+                          <td className="whitespace-nowrap px-5 py-3 text-slate-700">{archivo.subido_por?.nombre} {archivo.subido_por?.apellido}</td>
+                          <td className="whitespace-nowrap px-5 py-3 tabular-nums text-slate-600">{fechaCorta(archivo.created_at)}</td>
+                          <td className="px-5 py-3 text-[13px] text-slate-500">{archivo.observacion_cliente || <span className="text-slate-400">Sin observación</span>}</td>
+                          <td className="px-5 py-3">
+                            <div className="flex justify-end gap-1.5">
+                              <BotonIcono titulo={`Descargar ${archivo.nombre_archivo}`} onClick={() => handleDownload(`${BASE_URL}/storage/${archivo.url_archivo}`, archivo.nombre_archivo, archivo.url_archivo)}>
+                                <Download size={14} />
+                              </BotonIcono>
+                              <BotonIcono titulo={`Eliminar ${archivo.nombre_archivo}`} tono="peligro" onClick={() => onOpenEliminar && onOpenEliminar(`/deleteDocumento/${archivo.id}`, `Archivo ${archivo.nombre_archivo}`)}>
+                                <Trash2 size={14} />
+                              </BotonIcono>
+                            </div>
                           </td>
                         </tr>
                       ))}
                     </tbody>
                   </table>
-
-                  {filteredArchivos.length === 0 && currentItems.archivos.length > 0 && searchTerm && (
-                    <div className="py-8 text-center text-slate-500">No hay archivos que coincidan con la búsqueda.</div>
-                  )}
-
-                  {currentItems.archivos.length === 0 && currentItems.carpetas.length === 0 && !searchTerm && (
-                    <div className="py-20 text-center text-slate-400 italic">Carpeta vacía. No hay documentos ni subcarpetas.</div>
-                  )}
                 </div>
-              )}
-            </div>
-          )}
-        </div>
+                {filteredArchivos.length === 0 && searchTerm && <p className="px-5 py-8 text-center text-sm text-slate-500">Ningún archivo coincide con la búsqueda.</p>}
+              </section>
+            )}
+
+            {!loading && currentItems.archivos.length === 0 && currentItems.carpetas.length === 0 && (
+              <div className="rounded-xl border border-dashed border-slate-300 bg-white">
+                <EstadoVacio
+                  icono={<Folder size={30} />}
+                  titulo="Esta carpeta está vacía"
+                  texto={puedeSubir ? 'Suba el primer archivo de esta carpeta.' : 'Cree la primera carpeta para organizar los documentos.'}
+                  accion={
+                    puedeSubir ? (
+                      <button type="button" onClick={() => onOpenSubir(carpetaActual.id)} className={BOTON_SECUNDARIO}><Upload size={15} /> Subir archivo</button>
+                    ) : puedeCrear ? (
+                      <button type="button" onClick={handleActionClick} className={BOTON_SECUNDARIO}><Plus size={15} /> Crear carpeta</button>
+                    ) : undefined
+                  }
+                />
+              </div>
+            )}
+          </div>
+        )}
       </div>
     </ScrollReveal>
   );

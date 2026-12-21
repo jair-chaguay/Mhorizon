@@ -27,7 +27,7 @@ export const ExperienciaS = () => {
                             <div className="w-14 h-14 bg-orange-500 text-white rounded-xl flex items-center justify-center font-extrabold text-2xl mb-6 shadow-lg font-jakarta group-hover:bg-blue-200 transition-colors duration-300">1</div>
                             <h3 className="text-[#151E28] text-[1.3rem] font-bold mb-4">Cree su usuario</h3>
                             <p className="text-gray-600 font-light text-[1.05rem] texto-desc">
-                                Regístrese con el RUC de su empresa en Consultoría tributaria. Su prueba de 30 días con 10 consultas se activa en el momento.
+                                Regístrese con el RUC de su empresa en Consulta tributaria. Su prueba de 30 días con 10 consultas se activa en el momento.
                             </p>
                         </div>
                     </div>
@@ -62,7 +62,7 @@ export const ExperienciaS = () => {
 
                 <div className="mt-14 text-center reveal-element delay-200">
                     <Link to="/consulta-tributaria" className="inline-block bg-orange-500 text-white font-bold tracking-wider uppercase px-10 py-4 rounded-sm hover:bg-white hover:text-orange-600 shadow-xl hover:shadow-orange-500/20 transition-all duration-300 font-jakarta focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500">
-                        Ir a Consultoría tributaria
+                        Ir a Consulta tributaria
                     </Link>
                     <p className="mt-4 text-gray-400 text-[0.92rem] font-light texto-desc">Al terminar la prueba, continúe por USD 110 + IVA al mes · Sin permanencia</p>
                 </div>

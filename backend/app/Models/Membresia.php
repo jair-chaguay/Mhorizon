@@ -116,7 +116,8 @@ class Membresia extends Model
     }
 
     public function datosCompletos(): bool {
-        return filled($this->actividad_economica) && filled($this->ingresos)
+        // Los ingresos anuales ya no se piden (dato sensible); si alguien los dio antes, se conservan
+        return filled($this->actividad_economica)
             && filled($this->tipo_contribuyente) && filled($this->regimen_tributario);
     }
 

@@ -48,7 +48,7 @@ export const ComoFunciona = () => (
 export const TarjetaMembresia = () => (
   <div className="rounded-2xl border border-slate-200 bg-white p-5">
     <p className="text-xs font-semibold uppercase tracking-widest text-slate-400">Membresía tributaria</p>
-    <p className="mt-2 text-[0.95rem] font-semibold leading-snug text-navy-900">Esta consultoría es parte de la Membresía MHORIZON</p>
+    <p className="mt-2 text-[0.95rem] font-semibold leading-snug text-navy-900">Esta consulta tributaria es parte de la Membresía MHORIZON</p>
     <p className="mt-1.5 text-[0.82rem] leading-relaxed text-slate-500">
       Después de la prueba puede seguir con hasta 10 consultas al mes por una cuota fija (USD 110 + IVA), sin permanencia.
     </p>

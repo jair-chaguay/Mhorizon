@@ -3,9 +3,9 @@
     <p>Estimado(a) {{ $m->nombre }}:</p>
     <p>
         @if ($prueba)
-            Su <strong>prueba gratis</strong> de la Membresía de Consultoría Tributaria MHORIZON ya está <strong>activa</strong>
+            Su <strong>prueba gratis</strong> de la Membresía de Consulta Tributaria MHORIZON ya está <strong>activa</strong>
         @else
-            Su <strong>Membresía de Consultoría Tributaria MHORIZON</strong> ya está <strong>activa</strong>
+            Su <strong>Membresía de Consulta Tributaria MHORIZON</strong> ya está <strong>activa</strong>
         @endif
         para {{ $m->empresa }} (RUC {{ $m->ruc }}).
     </p>

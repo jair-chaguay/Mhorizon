@@ -1,43 +1,78 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import React, { useState, useEffect } from 'react';
+import { Check, Eye, EyeOff, Loader2 } from 'lucide-react';
 import { ScrollReveal } from '../../ScrollReveal';
 import api from '../../../api/axios';
+import { actualizarSesion } from '../../../sesion';
+import { esMiembro } from '../type';
+import { Aviso } from '../../pages/Intranet/Dialogo';
+import { Campo } from '../../pages/Intranet/PiezasFormulario';
+import { CabeceraVista, Seccion } from '../../pages/Intranet/PiezasVista';
+import { BOTON_PRIMARIO, CAMPO } from '../../pages/Intranet/estilos';
+
+type Mensaje = { texto: string; tipo: 'error' | 'ok' } | null;
+
+// Primer mensaje de error que devuelve el servidor (validación de Laravel o mensaje general)
+const errorDe = (e: any, porDefecto: string) => {
+    const errores = e?.response?.data?.errors;
+    if (errores) {
+        const primero = Object.values(errores)[0];
+        if (Array.isArray(primero) && primero[0]) return String(primero[0]);
+    }
+    return e?.response?.data?.message || porDefecto;
+};
+
+// Campo de contraseña con botón para mostrarla
+const CampoClave = ({ id, etiqueta, value, onChange, autoComplete, ayuda }: { id: string; etiqueta: string; value: string; onChange: (v: string) => void; autoComplete: string; ayuda?: string }) => {
+    const [ver, setVer] = useState(false);
+    return (
+        <Campo etiqueta={etiqueta} htmlFor={id} ayuda={ayuda}>
+            <div className="relative">
+                <input id={id} type={ver ? 'text' : 'password'} value={value} onChange={(e) => onChange(e.target.value)} className={`${CAMPO} pr-11`} autoComplete={autoComplete} required />
+                <button
+                    type="button"
+                    onClick={() => setVer(!ver)}
+                    aria-label={ver ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                    aria-pressed={ver}
+                    className="absolute right-1.5 top-1/2 grid h-8 w-8 -translate-y-1/2 cursor-pointer place-items-center rounded-md text-slate-400 transition hover:text-slate-700"
+                >
+                    {ver ? <EyeOff size={16} /> : <Eye size={16} />}
+                </button>
+            </div>
+        </Campo>
+    );
+};
+
+const Dato = ({ etiqueta, valor }: { etiqueta: string; valor: string }) => (
+    <div>
+        <dt className="text-xs font-medium text-slate-500">{etiqueta}</dt>
+        <dd className="mt-0.5 break-words text-sm font-medium text-slate-900">{valor || '—'}</dd>
+    </div>
+);
 
 const AjustesCliente: React.FC = () => {
-    // Estados de información del usuario
-    const [userId, setUserId] = useState<number | null>(null);
-    const [userData, setUserData] = useState({ correo: '' });
-    const [razonSocial, setRazonSocial] = useState('Cargando...');
+    const miembro = esMiembro();
+    const [correoActual, setCorreoActual] = useState('');
+    const [razonSocial, setRazonSocial] = useState('');
     const [identificacion, setIdentificacion] = useState('');
     const [tipoPersona, setTipoPersona] = useState('');
 
-    // Estados para el cambio de contraseña
-    const [passwords, setPasswords] = useState({
-        actual: '',
-        nueva: '',
-        confirmar: ''
-    });
+    // Cambio de correo
+    const [correo, setCorreo] = useState({ nuevo: '', actual: '' });
+    const [guardandoCorreo, setGuardandoCorreo] = useState(false);
+    const [msgCorreo, setMsgCorreo] = useState<Mensaje>(null);
 
-    // Estados para la visibilidad de las contraseña
-    const [showPassword, setShowPassword] = useState({
-        actual: false,
-        nueva: false,
-        confirmar: false
-    });
-
-    // Estados para feedback visual (carga y mensajes)
-    const [loading, setLoading] = useState(false);
-    const [mensaje, setMensaje] = useState({ texto: '', tipo: '' }); // tipo: 'error' | 'exito'
+    // Cambio de contraseña
+    const [passwords, setPasswords] = useState({ actual: '', nueva: '', confirmar: '' });
+    const [guardandoClave, setGuardandoClave] = useState(false);
+    const [msgClave, setMsgClave] = useState<Mensaje>(null);
 
     useEffect(() => {
         const fetchInformacionUsuario = async () => {
             const userStr = localStorage.getItem('user');
             if (userStr) {
                 const user = JSON.parse(userStr);
-                setUserId(user.id); 
-                setUserData({
-                    correo: user.correo || ''
-                });
+                setCorreoActual(user.correo || '');
 
                 if (user.cliente_id) {
                     try {
@@ -49,12 +84,9 @@ const AjustesCliente: React.FC = () => {
                         }
                     } catch (error) {
                         console.error("Error al obtener datos", error);
-                        setRazonSocial('Datos no encontrados');
-                        setIdentificacion('Datos no encontrados');
-                        setTipoPersona('Datos no encontrados');
                     }
                 } else {
-                    // Miembro de la membresía de consultoría: empresa y RUC de su membresía
+                    // Miembro de la membresía: empresa y RUC de su membresía
                     try {
                         const res = await api.get('/mi-membresia');
                         const m = res.data?.membresia;
@@ -69,208 +101,125 @@ const AjustesCliente: React.FC = () => {
         fetchInformacionUsuario();
     }, []);
 
-    // Manejador del formulario de contraseñas
+    const handleCambiarCorreo = async (e: React.FormEvent) => {
+        e.preventDefault();
+        setMsgCorreo(null);
+        const nuevo = correo.nuevo.trim().toLowerCase();
+        if (nuevo === correoActual.toLowerCase()) {
+            setMsgCorreo({ texto: 'Ese ya es el correo de su cuenta.', tipo: 'error' });
+            return;
+        }
+        try {
+            setGuardandoCorreo(true);
+            const { data } = await api.put('/mi-cuenta', { correo: nuevo, password_actual: correo.actual });
+            const guardado = data?.usuario?.correo || nuevo;
+            try {
+                const user = JSON.parse(localStorage.getItem('user') || '{}');
+                localStorage.setItem('user', JSON.stringify({ ...user, correo: guardado }));
+            } catch {
+                // Si no se puede leer el usuario guardado, el correo nuevo aparece al volver a ingresar
+            }
+            setCorreoActual(guardado);
+            setCorreo({ nuevo: '', actual: '' });
+            setMsgCorreo({ texto: `Listo. El correo de su cuenta ahora es ${guardado}.`, tipo: 'ok' });
+            actualizarSesion();
+        } catch (error) {
+            setMsgCorreo({ texto: errorDe(error, 'No se pudo cambiar el correo. Intente de nuevo.'), tipo: 'error' });
+        } finally {
+            setGuardandoCorreo(false);
+        }
+    };
+
     const handleActualizarPassword = async (e: React.FormEvent) => {
         e.preventDefault();
-        setMensaje({ texto: '', tipo: '' });
+        setMsgClave(null);
 
-        // Validaciones en el frontend
         if (passwords.nueva.length < 8) {
-            setMensaje({ texto: 'La nueva contraseña debe tener al menos 8 caracteres.', tipo: 'error' });
+            setMsgClave({ texto: 'La nueva contraseña debe tener al menos 8 caracteres.', tipo: 'error' });
             return;
         }
         if (passwords.nueva !== passwords.confirmar) {
-            setMensaje({ texto: 'Las contraseñas nuevas no coinciden.', tipo: 'error' });
-            return;
-        }
-        if (!userId) {
-            setMensaje({ texto: 'Error de sesión. Por favor inicie sesión nuevamente.', tipo: 'error' });
+            setMsgClave({ texto: 'Las contraseñas nuevas no coinciden.', tipo: 'error' });
             return;
         }
 
         try {
-            setLoading(true);
-            const response = await api.put(`/usuario/${userId}`, {
-                password: passwords.nueva
+            setGuardandoClave(true);
+            await api.put('/mi-cuenta', {
+                password_actual: passwords.actual,
+                password: passwords.nueva,
+                password_confirmation: passwords.confirmar,
             });
-
-            if (response.status === 200) {
-                setMensaje({ texto: 'Contraseña actualizada correctamente.', tipo: 'exito' });
-                setPasswords({ actual: '', nueva: '', confirmar: '' });
-            }
+            setMsgClave({ texto: 'Listo. Su contraseña se cambió. Úsela la próxima vez que ingrese.', tipo: 'ok' });
+            setPasswords({ actual: '', nueva: '', confirmar: '' });
         } catch (error) {
-            console.error("Error al actualizar contraseña:", error);
-            setMensaje({ texto: 'Ocurrió un error al actualizar la contraseña.', tipo: 'error' });
+            setMsgClave({ texto: errorDe(error, 'No se pudo cambiar la contraseña. Intente de nuevo.'), tipo: 'error' });
         } finally {
-            setLoading(false);
+            setGuardandoClave(false);
         }
     };
 
-    // Función auxiliar para actualizar los inputs de contraseña
-    const handlePasswordChange = (field: keyof typeof passwords, value: string) => {
-        setPasswords(prev => ({ ...prev, [field]: value }));
-    };
-
-    // Función auxiliar para el "ojito"
-    const toggleShowPassword = (field: keyof typeof showPassword) => {
-        setShowPassword(prev => ({ ...prev, [field]: !prev[field] }));
-    };
-
-    // SVG para los ojitos
-    const EyeIcon = () => (
-        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-        </svg>
-    );
-    const EyeSlashIcon = () => (
-        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21" />
-        </svg>
-    );
+    const setClave = (campo: keyof typeof passwords) => (v: string) => setPasswords((p) => ({ ...p, [campo]: v }));
 
     return (
         <ScrollReveal>
-            <div className="max-w-350 mx-auto space-y-6 reveal-element">
-                <h1 className="text-xl sm:text-[22px] font-bold text-slate-900 tracking-tight leading-tight mb-6">
-                    Ajustes de Cuenta
-                </h1>
+            <div className="max-w-350 mx-auto space-y-5 reveal-element">
+                <CabeceraVista titulo="Ajustes de cuenta" descripcion="Aquí puede cambiar el correo de su cuenta y su contraseña." />
 
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                    <div className="lg:col-span-1 space-y-6">
-                        <div className="bg-white rounded-xl border border-slate-100 p-6">
-                            <h2 className="text-slate-900 font-semibold text-lg mb-4 flex items-center gap-2">
-                                <svg className="w-6 h-6 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
-                                </svg>
-                                Perfil Corporativo
-                            </h2>
-                            <div className="space-y-4">
-                                <div>
-                                    <p className="text-xs text-slate-400 font-medium">Razón Social</p>
-                                    <p className="text-slate-900 font-medium text-sm" title={razonSocial}>{razonSocial}</p>
+                <div className="grid items-start gap-5 lg:grid-cols-3">
+                    <div className="space-y-5 lg:col-span-2">
+                        <Seccion
+                            titulo="Correo de la cuenta"
+                            descripcion={miembro ? 'Con este correo ingresa al portal y recibe los avisos de su membresía.' : 'A este correo llegan los avisos del Portal Cliente. Usted sigue ingresando con su RUC.'}
+                        >
+                            <form onSubmit={handleCambiarCorreo} className="space-y-4">
+                                {msgCorreo && <Aviso tono={msgCorreo.tipo}>{msgCorreo.texto}</Aviso>}
+                                <Dato etiqueta="Correo actual" valor={correoActual} />
+                                <div className="grid gap-4 sm:grid-cols-2">
+                                    <Campo etiqueta="Correo nuevo" htmlFor="ajustes-correo">
+                                        <input id="ajustes-correo" type="email" value={correo.nuevo} onChange={(e) => setCorreo({ ...correo, nuevo: e.target.value })} className={CAMPO} autoComplete="email" required />
+                                    </Campo>
+                                    <CampoClave id="ajustes-correo-clave" etiqueta="Contraseña actual" value={correo.actual} onChange={(v) => setCorreo({ ...correo, actual: v })} autoComplete="current-password" ayuda="Para confirmar que es usted." />
                                 </div>
-                                <div>
-                                    <p className="text-xs text-slate-400 font-medium">Correo</p>
-                                    <p className="text-slate-900 font-medium text-sm">{userData.correo}</p>
-                                </div>
-                                <div>
-                                    <p className="text-xs text-slate-400 font-medium">RUC</p>
-                                    <p className="text-slate-900 font-medium text-sm" title={identificacion}>{identificacion}</p>
-                                </div>
-                                {tipoPersona && (
-                                    <div>
-                                        <p className="text-xs text-slate-400 font-medium">Tipo Contribuidor</p>
-                                        <p className="text-slate-900 font-medium text-sm" title={tipoPersona}>{tipoPersona}</p>
-                                    </div>
-                                )}
-                            </div>
-                            <div className="mt-6 pt-4 border-t border-slate-100">
-                                <p className="text-xs text-slate-500 italic">Para modificar la información corporativa o de facturación, comuníquese con su Gerente de Cuenta en MHorizon.</p>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div className="lg:col-span-2 space-y-6">
-                        <div className="bg-white rounded-xl border border-slate-100 p-12">
-                            <h2 className="text-slate-900 font-semibold text-lg mb-4 flex items-center gap-2">
-                                <svg className="w-6 h-6 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-                                </svg>
-                                Seguridad de la Cuenta
-                            </h2>
-                            
-                            {mensaje.texto && (
-                                <div className={`p-3 rounded-lg text-sm mb-4 font-medium ${mensaje.tipo === 'error' ? 'bg-red-50 text-red-600 border border-red-100' : 'bg-green-50 text-green-600 border border-green-100'}`}>
-                                    {mensaje.texto}
-                                </div>
-                            )}
-
-                            <form className="space-y-4 max-w-lg" onSubmit={handleActualizarPassword}>
-                                <div>
-                                    <label className="block text-[13px] font-semibold text-slate-700 mb-1.5">Contraseña Actual</label>
-                                    <div className="relative">
-                                        <input 
-                                            type={showPassword.actual ? "text" : "password"} 
-                                            placeholder="••••••••" 
-                                            value={passwords.actual}
-                                            onChange={(e) => handlePasswordChange('actual', e.target.value)}
-                                            className="w-full px-4 py-2 bg-white border border-slate-200 rounded-lg text-sm outline-none focus:border-brand-600 transition-colors pr-10 focus:ring-2 focus:ring-brand-600/20" 
-                                        />
-                                        <button 
-                                            type="button" 
-                                            onClick={() => toggleShowPassword('actual')}
-                                            className="absolute right-3 top-1/2 transform -translate-y-1/2 text-slate-400 hover:text-slate-600 focus:outline-none"
-                                        >
-                                            {showPassword.actual ? <EyeSlashIcon /> : <EyeIcon />}
-                                        </button>
-                                    </div>
-                                </div>
-
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                    <div>
-                                        <label className="block text-[13px] font-semibold text-slate-700 mb-1.5">Nueva Contraseña</label>
-                                        <div className="relative">
-                                            <input 
-                                                type={showPassword.nueva ? "text" : "password"} 
-                                                placeholder="••••••••" 
-                                                value={passwords.nueva}
-                                                onChange={(e) => handlePasswordChange('nueva', e.target.value)}
-                                                className="w-full px-4 py-2 bg-white border border-slate-200 rounded-lg text-sm outline-none focus:border-brand-600 transition-colors pr-10 focus:ring-2 focus:ring-brand-600/20" 
-                                                required
-                                            />
-                                            <button 
-                                                type="button" 
-                                                onClick={() => toggleShowPassword('nueva')}
-                                                className="absolute right-3 top-1/2 transform -translate-y-1/2 text-slate-400 hover:text-slate-600 focus:outline-none"
-                                            >
-                                                {showPassword.nueva ? <EyeSlashIcon /> : <EyeIcon />}
-                                            </button>
-                                        </div>
-                                    </div>
-                                    <div>
-                                        <label className="block text-[13px] font-semibold text-slate-700 mb-1.5">Confirmar Contraseña</label>
-                                        <div className="relative">
-                                            <input 
-                                                type={showPassword.confirmar ? "text" : "password"} 
-                                                placeholder="••••••••" 
-                                                value={passwords.confirmar}
-                                                onChange={(e) => handlePasswordChange('confirmar', e.target.value)}
-                                                className="w-full px-4 py-2 bg-white border border-slate-200 rounded-lg text-sm outline-none focus:border-brand-600 transition-colors pr-10 focus:ring-2 focus:ring-brand-600/20" 
-                                                required
-                                            />
-                                            <button 
-                                                type="button" 
-                                                onClick={() => toggleShowPassword('confirmar')}
-                                                className="absolute right-3 top-1/2 transform -translate-y-1/2 text-slate-400 hover:text-slate-600 focus:outline-none"
-                                            >
-                                                {showPassword.confirmar ? <EyeSlashIcon /> : <EyeIcon />}
-                                            </button>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div className="pt-2">
-                                    <button 
-                                        type="submit" 
-                                        disabled={loading}
-                                        className="bg-brand-600 text-white text-[13px] font-semibold px-6 py-2.5 rounded-lg hover:bg-brand-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
-                                    >
-                                        {loading ? (
-                                            <>
-                                                <svg className="animate-spin h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                                                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                                                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                                                </svg>
-                                                Actualizando...
-                                            </>
-                                        ) : (
-                                            "Actualizar Contraseña"
-                                        )}
+                                <div className="flex justify-end">
+                                    <button type="submit" disabled={guardandoCorreo || !correo.nuevo.trim() || !correo.actual} className={BOTON_PRIMARIO}>
+                                        {guardandoCorreo ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />}
+                                        {guardandoCorreo ? 'Guardando…' : 'Cambiar correo'}
                                     </button>
                                 </div>
                             </form>
-                        </div>
+                        </Seccion>
+
+                        <Seccion titulo="Contraseña" descripcion="Use al menos 8 caracteres. Le pediremos la actual para confirmar el cambio.">
+                            <form onSubmit={handleActualizarPassword} className="space-y-4">
+                                {msgClave && <Aviso tono={msgClave.tipo}>{msgClave.texto}</Aviso>}
+                                <div className="sm:max-w-[calc(50%-0.5rem)]">
+                                    <CampoClave id="ajustes-clave-actual" etiqueta="Contraseña actual" value={passwords.actual} onChange={setClave('actual')} autoComplete="current-password" />
+                                </div>
+                                <div className="grid gap-4 sm:grid-cols-2">
+                                    <CampoClave id="ajustes-clave-nueva" etiqueta="Contraseña nueva" value={passwords.nueva} onChange={setClave('nueva')} autoComplete="new-password" />
+                                    <CampoClave id="ajustes-clave-confirmar" etiqueta="Repita la contraseña nueva" value={passwords.confirmar} onChange={setClave('confirmar')} autoComplete="new-password" />
+                                </div>
+                                <div className="flex justify-end">
+                                    <button type="submit" disabled={guardandoClave || !passwords.actual || !passwords.nueva || !passwords.confirmar} className={BOTON_PRIMARIO}>
+                                        {guardandoClave ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />}
+                                        {guardandoClave ? 'Guardando…' : 'Cambiar contraseña'}
+                                    </button>
+                                </div>
+                            </form>
+                        </Seccion>
                     </div>
+
+                    <Seccion titulo="Datos de la empresa">
+                        <dl className="space-y-4">
+                            <Dato etiqueta="Razón social" valor={razonSocial} />
+                            <Dato etiqueta="RUC" valor={identificacion} />
+                            {tipoPersona && <Dato etiqueta="Tipo de contribuyente" valor={tipoPersona} />}
+                        </dl>
+                        <p className="mt-5 border-t border-slate-100 pt-4 text-xs leading-relaxed text-slate-500">
+                            Estos datos no se cambian desde el portal. Si necesita corregirlos, comuníquese con su asesor de MHORIZON.
+                        </p>
+                    </Seccion>
                 </div>
             </div>
         </ScrollReveal>

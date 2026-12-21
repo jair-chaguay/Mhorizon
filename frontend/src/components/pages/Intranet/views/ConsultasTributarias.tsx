@@ -22,6 +22,7 @@ import {
   RefreshCw,
   RotateCcw,
   Save,
+  Trash2,
   Search,
   Send,
   Sparkles,
@@ -29,6 +30,16 @@ import {
 } from 'lucide-react';
 import api from '../../../../api/axios';
 import EditorRichText from './EditorRichText';
+import { ListaDesplegable } from '../../../ListaDesplegable';
+
+// Solo los administradores (rol 3, "Administradores del Sistema") pueden borrar consultas
+const rolActual = (): number | null => {
+  try {
+    return JSON.parse(localStorage.getItem('user') ?? 'null')?.rol_id ?? null;
+  } catch {
+    return null;
+  }
+};
 
 type Estado = 'pendiente' | 'procesando' | 'por_revisar' | 'enviada' | 'error' | 'esperando_info' | 'reestructurada';
 type Filtro = 'por_revisar' | 'en_cola' | 'esperando' | 'enviada' | 'todas';
@@ -95,14 +106,15 @@ interface ConsultaDetalle extends ConsultaResumen {
   aclaraciones: Aclaracion[];
 }
 
-const ESTADOS: Record<Estado, { texto: string; clase: string; punto: string }> = {
-  pendiente: { texto: 'En cola de la IA', clase: 'bg-slate-100 text-slate-600', punto: 'bg-slate-400' },
-  procesando: { texto: 'IA trabajando', clase: 'bg-sky-50 text-sky-700', punto: 'bg-sky-500' },
-  por_revisar: { texto: 'Por revisar', clase: 'bg-amber-50 text-amber-700', punto: 'bg-amber-500' },
-  enviada: { texto: 'Enviada', clase: 'bg-emerald-50 text-emerald-700', punto: 'bg-emerald-500' },
-  error: { texto: 'Error de la IA', clase: 'bg-rose-50 text-rose-700', punto: 'bg-rose-500' },
-  esperando_info: { texto: 'Esperando al cliente', clase: 'bg-violet-50 text-violet-700', punto: 'bg-violet-500' },
-  reestructurada: { texto: 'Reestructurada', clase: 'bg-slate-100 text-slate-500', punto: 'bg-slate-400' },
+// Los estados se muestran solo como texto de color (sin etiquetas)
+const ESTADOS: Record<Estado, { texto: string; clase: string }> = {
+  pendiente: { texto: 'En cola de la IA', clase: 'text-slate-500' },
+  procesando: { texto: 'IA trabajando', clase: 'text-sky-700' },
+  por_revisar: { texto: 'Por revisar', clase: 'text-amber-700' },
+  enviada: { texto: 'Enviada', clase: 'text-emerald-700' },
+  error: { texto: 'Error de la IA', clase: 'text-rose-700' },
+  esperando_info: { texto: 'Esperando al cliente', clase: 'text-violet-700' },
+  reestructurada: { texto: 'Reestructurada', clase: 'text-slate-500' },
 };
 
 const TIPOS: Record<string, string> = {
@@ -195,19 +207,17 @@ const abrirEnPestana = async (obtener: () => Promise<Blob>, alFallar: () => void
 // ------------------------------------------------------------------ Piezas
 
 const Insignia = ({ estado }: { estado: Estado }) => (
-  <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium ${ESTADOS[estado].clase}`}>
-    {ESTADOS[estado].texto}
-  </span>
+  <span className={`whitespace-nowrap text-[13px] font-semibold ${ESTADOS[estado].clase}`}>{ESTADOS[estado].texto}</span>
 );
 
 // Cuánto lleva esperando una consulta sin responder
 const Espera = ({ desde }: { desde: string }) => {
   const h = horasDesde(desde);
-  const clase = h >= HORAS_VENCIDA ? 'text-rose-600' : h >= HORAS_ALERTA ? 'text-amber-600' : 'text-slate-400';
+  const clase = h >= HORAS_VENCIDA ? 'text-rose-600' : h >= HORAS_ALERTA ? 'text-amber-700' : 'text-slate-500';
   return (
-    <span className={`inline-flex items-center gap-1 whitespace-nowrap text-xs ${clase}`} title={`Recibida el ${fecha(desde)}`}>
-      <Clock size={12} />
-      {hace(desde)}
+    <span className="block" title={`Recibida el ${fecha(desde)}`}>
+      <span className="block text-[13px] tabular-nums text-slate-700">{fechaCorta(desde)}</span>
+      <span className={`block text-xs font-medium ${clase}`}>{hace(desde)}</span>
     </span>
   );
 };
@@ -322,6 +332,38 @@ const ConsultasTributarias: React.FC = () => {
   const [aclTextos, setAclTextos] = useState<Record<number, string>>({});
   const [aclGuardados, setAclGuardados] = useState<Record<number, string>>({});
   const [aclOcupada, setAclOcupada] = useState<number | null>(null);
+  const esAdmin = rolActual() === 3;
+  const [borrar, setBorrar] = useState<{ id: number; cliente: string } | null>(null);
+  const [borrando, setBorrando] = useState(false);
+
+  const confirmarBorrado = async () => {
+    if (!borrar) return;
+    setBorrando(true);
+    try {
+      await api.delete(`/consultas-tributarias/${borrar.id}`);
+      setLista((l) => l.filter((x) => x.id !== borrar.id));
+      if (detalle?.id === borrar.id) setDetalle(null);
+      setAviso({ tipo: 'ok', texto: `Se borró la consulta CT-${borrar.id}.` });
+      setBorrar(null);
+    } catch (e) {
+      setAviso({ tipo: 'error', texto: mensajeError(e, 'No se pudo borrar la consulta.') });
+      setBorrar(null);
+    } finally {
+      setBorrando(false);
+    }
+  };
+
+  const dialogoBorrar = borrar && (
+    <Confirmar
+      titulo={`¿Borrar la consulta CT-${borrar.id}?`}
+      texto={<>Se borran la consulta{borrar.cliente ? ` de ${borrar.cliente}` : ''}, su borrador y sus documentos. No se puede deshacer.</>}
+      aceptar="Borrar consulta"
+      peligro
+      ocupado={borrando}
+      onAceptar={confirmarBorrado}
+      onCancelar={() => setBorrar(null)}
+    />
+  );
 
   const editable = !!detalle && !CERRADAS.includes(detalle.estado);
   const aclSinGuardar =
@@ -566,7 +608,7 @@ const ConsultasTributarias: React.FC = () => {
             <span className="h-5 w-px bg-slate-200" />
             <h2 className="text-lg font-semibold text-slate-800">CT-{detalle.id}</h2>
             <Insignia estado={detalle.estado} />
-            {detalle.tipo && <span className="rounded-full bg-white px-2.5 py-1 text-xs text-slate-600 ring-1 ring-slate-200">{TIPOS[detalle.tipo] ?? detalle.tipo}</span>}
+            {detalle.tipo && <span className="text-[13px] text-slate-500">· {TIPOS[detalle.tipo] ?? detalle.tipo}</span>}
             {editable && <Espera desde={detalle.created_at} />}
             <div className="ml-auto flex items-center gap-1">
               {pos >= 0 && <span className="mr-1 hidden text-xs text-slate-400 sm:inline">{pos + 1} de {visibles.length}</span>}
@@ -576,11 +618,17 @@ const ConsultasTributarias: React.FC = () => {
               <Boton onClick={() => siguiente && irA(siguiente.id)} disabled={!siguiente || abriendo !== null} aria-label="Consulta siguiente" className="px-2">
                 <ChevronRight size={16} />
               </Boton>
+              {esAdmin && (
+                <Boton onClick={() => setBorrar({ id: detalle.id, cliente: c?.nombres ?? '' })} className="ml-1 hover:!border-rose-300 hover:!text-rose-600">
+                  <Trash2 size={15} /> Borrar
+                </Boton>
+              )}
             </div>
           </div>
         </div>
 
         {avisoHtml}
+        {dialogoBorrar}
 
         <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
           {/* ------------------------------ El caso */}
@@ -994,8 +1042,25 @@ const ConsultasTributarias: React.FC = () => {
   ];
 
   return (
-    <div className="mx-auto max-w-350 space-y-4">
+    <div className="mx-auto max-w-350 space-y-5">
+      {/* Encabezado */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="text-[22px] font-semibold tracking-tight text-slate-900">Consultorías</h1>
+          <p className="mt-1 text-sm text-slate-500">Consultas de los clientes: revise el borrador, complételo y envíe la respuesta.</p>
+        </div>
+        <button
+          type="button"
+          onClick={cargarLista}
+          disabled={cargando}
+          className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-[13px] font-semibold text-slate-700 transition hover:border-slate-300 hover:text-slate-900 disabled:opacity-60"
+        >
+          <RefreshCw size={15} className={cargando ? 'animate-spin' : ''} /> Actualizar
+        </button>
+      </div>
+
       {avisoHtml}
+      {dialogoBorrar}
 
       {/* Resumen */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -1043,20 +1108,16 @@ const ConsultasTributarias: React.FC = () => {
             className="w-full rounded-lg border border-slate-200 py-2 pl-9 pr-3 text-sm outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15"
           />
         </div>
-        <select
-          value={tipoFiltro}
-          onChange={(e) => setTipoFiltro(e.target.value)}
-          aria-label="Filtrar por tipo"
-          className="cursor-pointer rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-700 outline-none focus:border-brand-500"
-        >
-          <option value="">Todos los tipos</option>
-          {Object.entries(TIPOS).map(([k, v]) => (
-            <option key={k} value={k}>{v}</option>
-          ))}
-        </select>
-        <Boton variante="texto" onClick={cargarLista} disabled={cargando} aria-label="Actualizar lista">
-          <RefreshCw size={15} className={cargando ? 'animate-spin' : ''} /> <span className="md:hidden lg:inline">Actualizar</span>
-        </Boton>
+        <div className="md:w-56">
+          <span id="filtro-tipo" className="sr-only">Filtrar por tipo</span>
+          <ListaDesplegable
+            labelledBy="filtro-tipo"
+            opciones={[{ valor: '', texto: 'Todos los tipos' }, ...Object.entries(TIPOS).map(([k, v]) => ({ valor: k, texto: v }))]}
+            value={tipoFiltro}
+            onChange={setTipoFiltro}
+            className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:border-brand-500"
+          />
+        </div>
       </div>
 
       {/* Lista */}
@@ -1096,64 +1157,98 @@ const ConsultasTributarias: React.FC = () => {
             )}
           </div>
         ) : (
-          <ul>
-            {visibles.map((c) => {
-              const extracto = c.asunto || c.consulta || '';
-              return (
-                <li key={c.id} className="border-b border-slate-100 last:border-0">
-                  <button
-                    onClick={() => abrir(c.id)}
-                    disabled={abriendo !== null}
-                    className="group grid w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 px-4 py-3.5 text-left transition hover:bg-brand-50/40 focus-visible:bg-brand-50/60 focus-visible:outline-none md:grid-cols-[88px_minmax(0,1.1fr)_minmax(0,2fr)_150px_120px] md:items-center"
-                  >
-                    <span className="text-sm font-semibold text-slate-700 md:order-none">CT-{c.id}</span>
-                    <span className="justify-self-end md:hidden"><Insignia estado={c.estado} /></span>
-                    <span className="col-span-2 min-w-0 md:col-span-1">
-                      <span className="block truncate text-sm font-medium text-slate-800">{c.consultante?.nombres}</span>
-                      <span className="block truncate text-xs text-slate-400">{c.consultante?.empresa}</span>
-                    </span>
-                    <span className="col-span-2 min-w-0 md:col-span-1">
-                      <span className="flex items-center gap-1.5 text-sm text-slate-700">
-                        {(c.aclaraciones_por_revisar ?? 0) > 0 && (
-                          <span
-                            className="inline-flex shrink-0 items-center gap-1 rounded-full bg-brand-50 px-2 py-0.5 text-[11px] font-medium text-brand-700"
-                            title="Aclaraciones del cliente por responder"
-                          >
-                            <MessageSquareText size={11} /> {c.aclaraciones_por_revisar}
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[880px] text-left">
+              <thead className="border-b border-slate-100 bg-slate-50/60 text-xs text-slate-500">
+                <tr>
+                  <th scope="col" className="whitespace-nowrap px-5 py-3 font-medium">N.º</th>
+                  <th scope="col" className="whitespace-nowrap px-5 py-3 font-medium">Cliente</th>
+                  <th scope="col" className="whitespace-nowrap px-5 py-3 font-medium">Consulta</th>
+                  <th scope="col" className="whitespace-nowrap px-5 py-3 font-medium">Recibida</th>
+                  <th scope="col" className="whitespace-nowrap px-5 py-3 font-medium">Estado</th>
+                  <th scope="col" className="px-5 py-3"><span className="sr-only">Acciones</span></th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 text-sm">
+                {visibles.map((c) => {
+                  const extracto = c.asunto || c.consulta || '';
+                  const notas = [
+                    c.tipo ? TIPOS[c.tipo] ?? c.tipo : null,
+                    (c.aclaraciones_por_revisar ?? 0) > 0
+                      ? `${c.aclaraciones_por_revisar} ${c.aclaraciones_por_revisar === 1 ? 'aclaración' : 'aclaraciones'} por responder`
+                      : null,
+                    c.consulta_origen_id ? `Reestructura la CT-${c.consulta_origen_id}` : null,
+                  ].filter(Boolean);
+                  const paraEspecialista = c.requiere_especialista && !CERRADAS.includes(c.estado);
+                  return (
+                    <tr key={c.id} className="group align-top transition-colors hover:bg-slate-50/70">
+                      <td className="whitespace-nowrap px-5 py-4 font-semibold tabular-nums text-slate-700">CT-{c.id}</td>
+                      <td className="px-5 py-4">
+                        <p className="max-w-52 truncate font-medium text-slate-900">{c.consultante?.nombres}</p>
+                        <p className="max-w-52 truncate text-xs text-slate-500">{c.consultante?.empresa}</p>
+                      </td>
+                      <td className="px-5 py-4">
+                        <button
+                          type="button"
+                          onClick={() => abrir(c.id)}
+                          disabled={abriendo !== null}
+                          className="block max-w-xl cursor-pointer text-left text-slate-800 group-hover:text-brand-700"
+                        >
+                          <span className="line-clamp-2">{extracto || '—'}</span>
+                        </button>
+                        {(notas.length > 0 || paraEspecialista) && (
+                          <p className="mt-1 text-xs text-slate-500">
+                            {notas.join(' · ')}
+                            {paraEspecialista && <span className="text-rose-600">{notas.length ? ' · ' : ''}Sugerida para especialista</span>}
+                          </p>
+                        )}
+                      </td>
+                      <td className="whitespace-nowrap px-5 py-4">
+                        {c.estado === 'enviada' ? (
+                          <span className="block" title={`Recibida el ${fecha(c.created_at)}. Enviada el ${fecha(c.respondida_at)}`}>
+                            <span className="block text-[13px] tabular-nums text-slate-700">{fechaCorta(c.created_at)}</span>
+                            <span className="block text-xs text-slate-500">Enviada {hace(c.respondida_at)}</span>
                           </span>
-                        )}
-                        {c.consulta_origen_id && (
-                          <span
-                            className="shrink-0 rounded-full bg-violet-50 px-2 py-0.5 text-[11px] font-medium text-violet-700"
-                            title={`Reestructuración de la CT-${c.consulta_origen_id}`}
-                          >
-                            Reestructura CT-{c.consulta_origen_id}
+                        ) : c.estado === 'esperando_info' || c.estado === 'reestructurada' ? (
+                          <span className="block" title={`Recibida el ${fecha(c.created_at)}`}>
+                            <span className="block text-[13px] tabular-nums text-slate-700">{fechaCorta(c.created_at)}</span>
+                            <span className="block text-xs text-slate-500">{hace(c.created_at)}</span>
                           </span>
+                        ) : (
+                          <Espera desde={c.created_at} />
                         )}
-                        {c.requiere_especialista && !CERRADAS.includes(c.estado) && (
-                          <AlertTriangle size={14} className="shrink-0 text-rose-500" aria-label="Sugerida para especialista" />
-                        )}
-                        <span className="line-clamp-1">{extracto || '—'}</span>
-                      </span>
-                      <span className="text-xs text-slate-400">{c.tipo ? TIPOS[c.tipo] ?? c.tipo : 'Sin tipo'}</span>
-                    </span>
-                    <span className="hidden md:block">
-                      {c.estado === 'enviada' ? (
-                        <span className="text-xs text-slate-400">Enviada {hace(c.respondida_at)}</span>
-                      ) : c.estado === 'esperando_info' || c.estado === 'reestructurada' ? (
-                        <span className="text-xs text-slate-400">Recibida {hace(c.created_at)}</span>
-                      ) : (
-                        <Espera desde={c.created_at} />
-                      )}
-                    </span>
-                    <span className="hidden justify-self-end md:flex md:items-center md:gap-2">
-                      {abriendo === c.id ? <Loader2 size={16} className="animate-spin text-brand-600" /> : <Insignia estado={c.estado} />}
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
+                      </td>
+                      <td className="whitespace-nowrap px-5 py-4"><Insignia estado={c.estado} /></td>
+                      <td className="px-5 py-3">
+                        <div className="flex items-center justify-end gap-2">
+                          <button
+                            type="button"
+                            onClick={() => abrir(c.id)}
+                            disabled={abriendo !== null}
+                            className="inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:border-brand-600 hover:text-brand-700 disabled:cursor-not-allowed disabled:opacity-60"
+                          >
+                            {abriendo === c.id ? <Loader2 size={14} className="animate-spin" /> : <Eye size={14} />}
+                            {coincide(c, 'por_revisar') ? 'Revisar' : 'Ver'}
+                          </button>
+                          {esAdmin && (
+                            <button
+                              type="button"
+                              onClick={() => setBorrar({ id: c.id, cliente: c.consultante?.nombres ?? '' })}
+                              title="Borrar consulta"
+                              aria-label={`Borrar la consulta CT-${c.id}`}
+                              className="grid h-8 w-8 cursor-pointer place-items-center rounded-lg border border-slate-200 text-slate-500 transition hover:border-rose-400 hover:bg-rose-50 hover:text-rose-600"
+                            >
+                              <Trash2 size={15} />
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         )}
       </div>
     </div>

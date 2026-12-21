@@ -32,7 +32,7 @@ const SidebarCliente: React.FC<Props> = ({ activeView, onViewChange, isOpen, set
             setRazonSocial('Empresa no encontrada');
           }
         } else {
-          // Miembro de la membresía de consultoría: la empresa sale de su membresía
+          // Miembro de la membresía de consulta tributaria: la empresa sale de su membresía
           try {
             const res = await api.get('/mi-membresia');
             setRazonSocial(res.data?.membresia?.empresa || user.nombre || 'Mi empresa');
@@ -178,7 +178,7 @@ const SidebarCliente: React.FC<Props> = ({ activeView, onViewChange, isOpen, set
             </div>
             <div className="min-w-0 overflow-hidden">
               <p className="text-sm font-semibold text-white truncate" title={razonSocial}>{razonSocial}</p>
-              <p className="text-xs text-slate-400 truncate">{miembro ? 'Membresía de consultoría' : 'Empresa Activa'}</p>
+              <p className="text-xs text-slate-400 truncate">{miembro ? 'Membresía de consulta tributaria' : 'Empresa Activa'}</p>
             </div>
           </div>
         </div>

@@ -35,7 +35,6 @@ export interface PerfilEmpresa {
 
 export interface DatosPerfil {
     actividad_economica: string;
-    ingresos: string;
     tipo_contribuyente: string;
     tipo_contribuyente_otro: string;
     regimen_tributario: string;

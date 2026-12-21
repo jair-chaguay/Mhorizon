@@ -85,7 +85,7 @@ export const PerfilIdeal = () => {
                             </div>
                             <h3 className="font-bold text-white text-[1.25rem] mb-3">Cobertura nacional</h3>
                             <p className="text-gray-300 text-[1.05rem] font-light texto-desc">
-                                Empresas PYMES ubicadas fuera de Guayaquil que buscan acceder a consultoría tributaria y contable especializada, con atención remota y el respaldo de profesionales de alto nivel, sin incurrir en costos de traslado o viáticos.
+                                Empresas PYMES ubicadas fuera de Guayaquil que buscan acceder a consultas tributarias y contables especializadas, con atención remota y el respaldo de profesionales de alto nivel, sin incurrir en costos de traslado o viáticos.
                             </p>
                         </div>
                     </div>

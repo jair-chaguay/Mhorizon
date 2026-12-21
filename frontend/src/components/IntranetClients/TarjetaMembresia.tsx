@@ -4,7 +4,7 @@ import { CircleAlert, CircleCheck, Mail, MessageSquarePlus, RefreshCw } from 'lu
 import { diasHasta, fechaLarga, formatearRuc, solicitarMembresia, type EstadoMembresia, type Solicitud } from '../Membresia/membresiaApi';
 import { RenovarMembresia } from './RenovarMembresia';
 
-// Portal Cliente → "Mis consultas": estado de la membresía de consultoría, para clientes y miembros que la tienen.
+// Portal Cliente → "Mis consultas": estado de la membresía de consulta tributaria, para clientes y miembros que la tienen.
 // Cuántas consultas le quedan, hasta cuándo, y el botón para hacer una consulta o renovar. Datos: GET /mi-membresia.
 
 export interface MembresiaPortal {
@@ -97,7 +97,7 @@ export const TarjetaMembresia = ({ m: inicial }: { m: MembresiaPortal }) => {
             <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-start sm:justify-between">
                 <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                        <h2 id="tit-membresia" className="text-base font-semibold text-slate-900">Membresía de consultoría</h2>
+                        <h2 id="tit-membresia" className="text-base font-semibold text-slate-900">Membresía de consulta tributaria</h2>
                         <span className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium ${ESTADOS[m.estado].clase}`}>{ESTADOS[m.estado].texto}</span>
                     </div>
                     <p className="mt-0.5 text-sm text-slate-500">{m.empresa} · RUC {formatearRuc(m.ruc)}</p>
@@ -169,7 +169,7 @@ export const TarjetaMembresia = ({ m: inicial }: { m: MembresiaPortal }) => {
 export const SinMembresia = () => (
     <section className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-5 sm:flex-row sm:items-center sm:justify-between">
         <div>
-            <h2 className="text-base font-semibold text-slate-900">Aún no tiene una membresía de consultoría</h2>
+            <h2 className="text-base font-semibold text-slate-900">Aún no tiene una membresía de consulta tributaria</h2>
             <p className="mt-1 text-sm text-slate-500">Active 30 días de prueba con hasta 10 consultas. Si ya pagó la membresía, escríbanos y la activamos.</p>
         </div>
         <div className="flex flex-col gap-2 sm:flex-row">

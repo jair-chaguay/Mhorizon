@@ -1,5 +1,9 @@
 import React, { useState } from 'react';
+import { Loader2, Plus } from 'lucide-react';
 import api from '../../../../api/axios';
+import { Campo } from '../PiezasFormulario';
+import { Aviso, Dialogo } from '../Dialogo';
+import { BOTON_PRIMARIO, BOTON_SECUNDARIO, CAMPO } from '../estilos';
 
 
 interface Props {
@@ -17,9 +21,11 @@ interface Props {
 const ModalCrearCarpeta: React.FC<Props> = ({ isOpen, onClose, onSuccess, config }) => {
     const [nombre, setNombre] = useState("");
     const [loading, setLoading] = useState(false);
+    const [error, setError] = useState<string | null>(null);
 
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
+        setError(null);
         setLoading(true);
         try {
             if (config.type === 'PERIODOS') {
@@ -43,8 +49,8 @@ const ModalCrearCarpeta: React.FC<Props> = ({ isOpen, onClose, onSuccess, config
             setNombre("");
             onSuccess();
             onClose();
-        } catch (error) {
-            alert("Error al crear carpeta. Verifique que no exista.");
+        } catch {
+            setError('No se pudo crear. Revise que no exista otra con el mismo nombre.');
         } finally {
             setLoading(false);
         }
@@ -52,28 +58,44 @@ const ModalCrearCarpeta: React.FC<Props> = ({ isOpen, onClose, onSuccess, config
 
     if (!isOpen) return null;
 
+    const etiqueta = config.type === 'ROOT' ? 'Razón social del cliente' : config.type === 'PERIODOS' ? 'Nombre de la carpeta principal' : 'Nombre de la carpeta';
+    const cerrar = () => {
+        setError(null);
+        onClose();
+    };
+
     return (
-        <div className="fixed inset-0 bg-slate-900/50 z-150 flex items-center justify-center p-4">
-            <div className="bg-white rounded-xl p-8 w-full max-w-md shadow-2xl">
-                <h2 className="text-slate-900 font-semibold text-xl mb-4">{config.title}</h2>
-                <form onSubmit={handleSubmit} className="space-y-4">
-                    <input
-                        autoFocus
-                        className="w-full p-3 bg-white border rounded-lg outline-none focus:border-brand-600 border-slate-200 focus:ring-2 focus:ring-brand-600/20"
-                        placeholder={config.placeholder}
-                        value={nombre}
-                        onChange={(e) => setNombre(e.target.value)}
-                        required
-                    />
-                    <div className="flex gap-2">
-                        <button type="button" onClick={onClose} className="cursor-pointer flex-1 py-2.5 text-slate-500 font-semibold text-sm">Cancelar</button>
-                        <button type="submit" disabled={loading} className="cursor-pointer flex-1 py-2.5 bg-brand-600 text-white rounded-lg font-semibold text-sm hover:bg-brand-700">
-                            {loading ? 'Creando...' : 'Confirmar'}
-                        </button>
-                    </div>
-                </form>
-            </div>
-        </div>
+        <Dialogo
+            id="modal-crear-carpeta"
+            etiqueta="Biblioteca operativa"
+            titulo={config.title}
+            onClose={cerrar}
+            onSubmit={handleSubmit}
+            ocupado={loading}
+            ancho="md"
+            pie={
+                <>
+                    <button type="button" onClick={cerrar} disabled={loading} className={BOTON_SECUNDARIO}>Cancelar</button>
+                    <button type="submit" disabled={loading || !nombre.trim()} className={BOTON_PRIMARIO}>
+                        {loading ? <Loader2 size={16} className="animate-spin" /> : <Plus size={16} />}
+                        {loading ? 'Creando…' : 'Crear'}
+                    </button>
+                </>
+            }
+        >
+            {error && <Aviso>{error}</Aviso>}
+            <Campo etiqueta={etiqueta} htmlFor="carpeta-nombre">
+                <input
+                    id="carpeta-nombre"
+                    autoFocus
+                    className={CAMPO}
+                    placeholder={config.placeholder}
+                    value={nombre}
+                    onChange={(e) => setNombre(e.target.value)}
+                    required
+                />
+            </Campo>
+        </Dialogo>
     );
 };
 

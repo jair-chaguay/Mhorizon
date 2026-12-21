@@ -1,4 +1,4 @@
-/* Secciones nuevas del home: logos de clientes y consultoría tributaria y contable */
+/* Secciones nuevas del home: logos de clientes y consulta tributaria y contable */
 
 @keyframes mh-desfile {
   from { transform: translateX(0); }
@@ -24,7 +24,7 @@
   .mh-logos-fila { overflow-x: auto; -webkit-mask-image: none; mask-image: none; }
 }
 
-/* Conversación de la consultoría en el home: los mensajes entran uno tras otro al aparecer la sección */
+/* Conversación de la consulta tributaria en el home: los mensajes entran uno tras otro al aparecer la sección */
 @keyframes mh-entra {
   from { opacity: 0; transform: translateY(10px) scale(0.98); }
   to { opacity: 1; transform: none; }
