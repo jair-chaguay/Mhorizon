@@ -15,6 +15,8 @@ interface BibliotecaProps {
   directTo?: { clienteId: number; periodoId: number } | null;
   onOpenEliminar?: (endpoint: string, titulo: string) => void;
   onOpenEditar?: (config: { endpoint: string; currentName: string; title: string }) => void;
+  // Si se entró desde "Gestionar" (perfil del cliente): Volver regresa al perfil en lugar de a la biblioteca general
+  onVolverAlPerfil?: () => void;
 }
 
 // Tarjeta de cliente o carpeta: se abre con un clic; las acciones aparecen al pasar el mouse
@@ -34,7 +36,7 @@ const Elemento = ({ nombre, detalle, onAbrir, acciones, viewMode }: { nombre: st
   </div>
 );
 
-const Biblioteca: React.FC<BibliotecaProps> = ({ onOpenCrear, onOpenSubir, refreshSignal, directTo, onOpenEliminar, onOpenEditar }) => {
+const Biblioteca: React.FC<BibliotecaProps> = ({ onOpenCrear, onOpenSubir, refreshSignal, directTo, onOpenEliminar, onOpenEditar, onVolverAlPerfil }) => {
   const BASE_URL = 'https://api.mhorizon.com.ec';
   const [userRole, setUserRole] = useState<number | null>(null);
   const [loading, setLoading] = useState(false);
@@ -184,8 +186,15 @@ const Biblioteca: React.FC<BibliotecaProps> = ({ onOpenCrear, onOpenSubir, refre
     setCurrentItems({ carpetas: carpeta.subcarpetas || [], archivos: carpeta.documentos || [] });
   };
 
+  // Desde el perfil se llega a la carpeta del periodo: al salir de ella (o de la raíz del cliente) se vuelve al perfil
+  const desdePerfil = Boolean(onVolverAlPerfil && directTo);
+
   const handleBack = () => {
     setSearchTerm('');
+    if (desdePerfil && pathStack.length <= 1) {
+      onVolverAlPerfil!();
+      return;
+    }
     if (pathStack.length > 0) {
       const newStack = [...pathStack];
       newStack.pop();
@@ -256,7 +265,11 @@ const Biblioteca: React.FC<BibliotecaProps> = ({ onOpenCrear, onOpenSubir, refre
               <ArrowLeft size={15} /> Volver
             </button>
             <span className="h-4 w-px bg-slate-200" aria-hidden />
-            <button type="button" onClick={() => setClienteActual(null)} className="cursor-pointer rounded px-1 transition hover:text-brand-700">Biblioteca</button>
+            {desdePerfil ? (
+              <button type="button" onClick={onVolverAlPerfil} className="cursor-pointer rounded px-1 transition hover:text-brand-700">Perfil del cliente</button>
+            ) : (
+              <button type="button" onClick={() => setClienteActual(null)} className="cursor-pointer rounded px-1 transition hover:text-brand-700">Biblioteca</button>
+            )}
             <ChevronRight size={14} className="text-slate-300" aria-hidden />
             {pathStack.length === 0 ? (
               <span aria-current="page" className="max-w-60 truncate px-1 font-medium text-slate-900">{clienteActual.razon_social_nombres}</span>

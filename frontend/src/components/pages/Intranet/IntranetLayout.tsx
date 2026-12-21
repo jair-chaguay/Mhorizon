@@ -91,6 +91,17 @@ const IntranetLayout: React.FC = () => {
     };
 
 
+    // Volver de la biblioteca al perfil del cliente, a la altura de su sección Biblioteca
+    const handleVolverAlPerfil = () => {
+        handleViewChange('view-perfil-cliente', 'Perfil Editable');
+        const ubicar = (n = 0) => {
+            const el = document.getElementById('perfil-biblioteca');
+            if (el) el.scrollIntoView({ block: 'start' });
+            else if (n < 20) setTimeout(() => ubicar(n + 1), 100);
+        };
+        setTimeout(ubicar, 50);
+    };
+
     const handleOpenRedactar = (info?: any) => {
         setInfoAEditar(info || null);
         setIsRedactarModalOpen(true);
@@ -197,6 +208,7 @@ const IntranetLayout: React.FC = () => {
                                 }}
                                 refreshSignal={refreshSignal}
                                 directTo={bibliotecaDirectTo}
+                                onVolverAlPerfil={bibliotecaDirectTo && clienteSeleccionado ? handleVolverAlPerfil : undefined}
                                 onOpenEliminar={(endpoint, title) => {
                                     setItemAEliminar({ id: endpoint, title: title });
                                     setIsEliminarModalOpen(true);
