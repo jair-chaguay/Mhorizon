@@ -60,7 +60,7 @@ const InformativosCliente: React.FC = () => {
     return (
         <ScrollReveal className="max-w-350 mx-auto space-y-6">
             <h1 className="text-xl sm:text-[22px] font-bold text-slate-900 tracking-tight leading-tight mb-2">
-                Informativos MHorizon
+                Informativos MHORIZON
             </h1>
 
             <div className="reveal-element bg-white p-4 rounded-xl border border-slate-200 flex items-center gap-3">

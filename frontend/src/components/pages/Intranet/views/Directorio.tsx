@@ -217,7 +217,7 @@ const Directorio: React.FC<DirectorioProps> = ({ onOpenGestion, onOpenAñadir, r
       }
     });
 
-    doc.save('Base_Datos_Clientes_Mhorizon.pdf');
+    doc.save('Base_Datos_Clientes_MHORIZON.pdf');
   }
 
   const exportarExcel = async () => {
@@ -290,7 +290,7 @@ const Directorio: React.FC<DirectorioProps> = ({ onOpenGestion, onOpenAñadir, r
 
     const buffer = await workbook.xlsx.writeBuffer();
     const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-    saveAs(blob, 'Base_Datos_Clientes_Mhorizon.xlsx');
+    saveAs(blob, 'Base_Datos_Clientes_MHORIZON.xlsx');
   };
 
   const clientesFiltrados = clientes.filter(c =>

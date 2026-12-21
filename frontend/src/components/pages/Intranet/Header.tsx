@@ -26,7 +26,7 @@ const Header: React.FC<HeaderProps> = ({ title, onOpenSidebar }) => {
 
       <div className="flex items-center gap-5 ml-auto">
         <div className="text-right hidden sm:block leading-tight">
-          <p className="text-sm font-semibold text-slate-900">MHorizon Admin</p>
+          <p className="text-sm font-semibold text-slate-900">MHORIZON Admin</p>
           <p className="text-xs text-slate-500">Colaborador</p>
         </div>
       </div>

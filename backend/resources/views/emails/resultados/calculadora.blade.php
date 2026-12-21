@@ -39,6 +39,6 @@ Aquí tienes el resumen ejecutivo de tu proyección tributaria generada en nuest
 Hablar con un Asesor
 @endcomponent
 
-Gracias por confiar en nosotros, Mhorizon<br>
+Gracias por confiar en nosotros, MHORIZON<br>
 **{{ config('app.name') }}**
 @endcomponent
