@@ -17,7 +17,7 @@ export const HeroMembresia = () => {
                     <div className="w-full lg:w-[55%] reveal-element">
 
                         <p className="etiqueta mb-5">
-                            Membresía de consultoría tributaria
+                            Membresía de consulta tributaria
                         </p>
 
                         <h1 className="text-white drop-shadow-2xl text-[2.1rem] sm:text-[2.5rem] md:text-[2.9rem] font-bold uppercase w-full tracking-tight leading-[1.08]">
@@ -35,7 +35,7 @@ export const HeroMembresia = () => {
                             <a href="#planes" id="agenda-hero-btn" className="cursor-pointer bg-orange-500 text-white font-bold tracking-wider uppercase w-full sm:w-auto px-8 py-4 rounded-sm hover:bg-white hover:text-orange-600 shadow-xl hover:shadow-orange-500/20 transition-all duration-300 text-center">
                                 VER LA MEMBRESÍA
                             </a>
-                            {/* La prueba y las consultas viven en Consultoría tributaria; esta página solo presenta la membresía */}
+                            {/* La prueba y las consultas viven en Consulta tributaria; esta página solo presenta la membresía */}
                             <Link
                                 to="/consulta-tributaria"
                                 className="cursor-pointer bg-transparent text-white border border-white/30 font-bold tracking-wider uppercase w-full sm:w-auto px-8 py-4 rounded-sm hover:bg-white/10 transition-all duration-300 text-center">

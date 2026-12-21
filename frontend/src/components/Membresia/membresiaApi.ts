@@ -23,6 +23,26 @@ export interface EstadoRuc {
     datos_completos?: boolean;
 }
 
+// Perfil tributario de la empresa: llega solo con la sesión iniciada (para mostrar lo guardado al actualizarlo)
+export interface PerfilEmpresa {
+    actividad_economica: string | null;
+    ingresos: string | null;
+    tipo_contribuyente: string | null;
+    regimen_tributario: string | null;
+    condiciones: string[];
+    info_adicional: string | null;
+}
+
+export interface DatosPerfil {
+    actividad_economica: string;
+    tipo_contribuyente: string;
+    tipo_contribuyente_otro: string;
+    regimen_tributario: string;
+    regimen_otro: string;
+    condiciones: string[];
+    info_adicional: string;
+}
+
 // El pago es manual por ahora: el cliente solicita, un asesor le envía la factura y, con el pago confirmado,
 // el equipo activa el período (o agrega las consultas) desde la intranet.
 export type TipoSolicitud = 'activacion' | 'renovacion' | 'consultas';
@@ -150,10 +170,7 @@ export const verificarRuc = async (ruc: string): Promise<EstadoRuc> => {
     return data as EstadoRuc;
 };
 
-export const guardarDatosEmpresa = async (
-    ruc: string,
-    d: { actividad_economica: string; ingresos: string; info_adicional: string },
-): Promise<EstadoRuc> => {
+export const guardarDatosEmpresa = async (ruc: string, d: DatosPerfil): Promise<EstadoRuc> => {
     const { data } = await api.post('/membresia/datos', { ruc: soloDigitos(ruc), ...d });
     return data as EstadoRuc;
 };

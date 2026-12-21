@@ -5,56 +5,51 @@ import {
   ArrowLeft,
   ArrowRight,
   Building2,
+  Check,
   CircleAlert,
   CircleCheck,
   CloudUpload,
   FileText,
-  Hash,
-  KeyRound,
+  Info,
   LoaderCircle,
   Lock,
   Paperclip,
-  Pencil,
   RefreshCw,
   RotateCcw,
   SendHorizontal,
-  UserPlus,
   X,
 } from "lucide-react";
 import api from "../../api/axios";
 import { Isotipo } from "./Isotipo";
-import { ModalRegistro } from "../Membresia/ModalRegistro";
+import { ListaDesplegable } from "../ListaDesplegable";
 import { cerrarSesion, leerSesion, type Sesion } from "../../sesion";
 import {
-  EVENTO_REGISTRO,
-  errorRuc,
-  formatearRuc,
   guardarDatosEmpresa,
   guardarRuc,
-  leerRuc,
-  olvidarRuc,
-  soloDigitos,
   solicitarMembresia,
-  verificarRuc,
+  type DatosPerfil,
   type EstadoRuc,
+  type PerfilEmpresa,
   type RegistroOk,
   type TipoSolicitud,
 } from "../Membresia/membresiaApi";
 import {
+  CONDICIONES,
   CONSEJOS,
-  EJEMPLOS_CONSULTA,
-  INGRESOS,
   MAX_ARCHIVOS,
   MAX_CONSULTA,
   MAX_MB,
   MIN_CONSULTA,
-  TIPOS,
+  OTRO_REGIMEN,
+  OTRO_TIPO,
+  REGIMENES,
+  TIPOS_CONTRIBUYENTE,
   fechaCorta,
   fechaLarga,
   numeroConsulta,
+  separarOtro,
   tamanoLegible,
   textoRestantes,
-  type Tipo,
 } from "./datos";
 
 type Adjunto = { nombre: string; tamano: number };
@@ -62,17 +57,18 @@ type Adjunto = { nombre: string; tamano: number };
 type Variante = "prueba_vencida" | "vencida" | "desactivada" | "agotada";
 type Mensaje =
   | { id: number; de: "bot"; texto: string }
-  | { id: number; de: "usuario"; texto: string; tipo?: Tipo; archivos?: Adjunto[] }
+  | { id: number; de: "usuario"; texto: string; archivos?: Adjunto[] }
   | { id: number; de: "exito"; numero: string; correo: string; nombre: string }
   | { id: number; de: "limite"; variante: Variante; vence: string | null };
 
-// datos = actividad, ingresos y otra información de la empresa
-// acceso = ¿tiene usuario? · retorno = RUC recordado · ruc = escribe su RUC · espera = el asistente está respondiendo
-type Fase = "acceso" | "retorno" | "ruc" | "datos" | "cuenta" | "espera" | "consulta" | "fin";
+// El chat se abre ya con la sesión iniciada (o recién creado el usuario): la pantalla de acceso está en AccesoConsulta.
+// datos = perfil tributario de la empresa (una sola vez) · cuenta = sesión del equipo o de un cliente sin membresía
+// espera = el asistente está respondiendo
+type Fase = "datos" | "cuenta" | "espera" | "consulta" | "fin";
 
 const CAMPO_DATOS =
-  "block w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-base text-navy-900 outline-none transition placeholder:text-slate-400 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15 sm:text-sm";
-  
+  "block w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-base text-navy-900 outline-none transition placeholder:text-slate-400 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15 aria-invalid:border-rose-400 disabled:bg-slate-50 sm:text-sm";
+
 type Prueba = { restantes: number; limite: number; vence: string | null; esPrueba: boolean };
 
 let contador = 0;
@@ -81,24 +77,11 @@ const nuevoId = () => ++contador;
 const sinMovimiento = () =>
   typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
-const ETAPAS = ["Su acceso", "Su consulta", "Enviada"];
-
-const SALUDO =
-  "Hola, soy el asistente de MHORIZON. Antes de recibir su consulta necesito saber si ya tiene su usuario de la Membresía tributaria. " +
-  "¿Ya tiene una cuenta activa?";
+const ETAPAS = ["Perfil de su empresa", "Su consulta", "Enviada"];
 
 const PREGUNTA_CONSULTA =
-  "¿Cuál es su consulta? Elija el tema y cuéntenos con el mayor detalle posible: qué pasó, fechas, montos y qué necesita decidir. " +
+  "Cuéntenos su caso con el mayor detalle posible: qué pasó, fechas, montos y qué necesita decidir. " +
   `Si tiene documentos, adjunte hasta ${MAX_ARCHIVOS} PDF de ${MAX_MB} MB cada uno.`;
-
-const FALTA_TIPO = "Debe elegir el tema de su consulta para continuar.";
-
-const TEXTO_TIPO: Record<Tipo, string> = {
-  tributaria: "Consulta tributaria",
-  contable: "Consulta contable",
-  otros: "Otro tema relacionado",
-  tributaria_contable: "Consulta tributaria y contable",
-};
 
 const variantePara = (e: EstadoRuc): Variante =>
   e.estado === "desactivada" ? "desactivada" : e.estado === "vencida" ? (e.es_prueba ? "prueba_vencida" : "vencida") : "agotada";
@@ -164,42 +147,78 @@ const claseEnlacePrincipal =
 const claseSecundario =
   "inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-3 text-sm font-semibold text-navy-900 transition hover:border-brand-500 hover:text-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 disabled:cursor-not-allowed disabled:opacity-50";
 
-const claseOpcion = (activa: boolean) =>
-  `cursor-pointer rounded-xl border px-3 py-2.5 text-left text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 disabled:cursor-not-allowed disabled:opacity-50 ${
-    activa
-      ? "border-brand-600 bg-brand-50 text-brand-700 ring-1 ring-brand-600"
-      : "border-slate-200 bg-white text-navy-900 hover:border-brand-500 hover:bg-brand-50 hover:text-brand-700"
-  }`;
+// ------------------------------------------------------------------ Campos del perfil tributario
 
+const CampoPerfilUI = ({
+  id,
+  etiqueta,
+  error,
+  lista,
+  children,
+}: {
+  id: string;
+  etiqueta: string;
+  error?: string;
+  // La lista desplegable se nombra con aria-labelledby (no es un campo de texto)
+  lista?: boolean;
+  children: ReactNode;
+}) => (
+  <div>
+    {lista ? (
+      <p id={`perfil-${id}-etiqueta`} className="mb-1.5 text-xs font-semibold text-navy-800">
+        {etiqueta}
+      </p>
+    ) : (
+      <label id={`perfil-${id}-etiqueta`} htmlFor={`perfil-${id}`} className="mb-1.5 block text-xs font-semibold text-navy-800">
+        {etiqueta}
+      </label>
+    )}
+    {children}
+    {error && (
+      <p id={`perfil-${id}-error`} className="mt-1.5 flex items-start gap-1.5 text-xs text-rose-700">
+        <CircleAlert size={13} className="mt-px shrink-0" /> {error}
+      </p>
+    )}
+  </div>
+);
 
-
-// ------------------------------------------------------------------ Elegir cómo entrar (en la zona de respuesta)
-
-const OpcionAcceso = ({
-  icono: Icono,
-  titulo,
-  texto,
-  principal,
-  ...props
-}: { icono: typeof UserPlus; titulo: string; texto: string; principal?: boolean } & React.ButtonHTMLAttributes<HTMLButtonElement>) => (
-  <button
-    type="button"
-    {...props}
-    className={`group flex flex-1 cursor-pointer items-center gap-3 rounded-xl border px-4 py-3 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 disabled:cursor-not-allowed disabled:opacity-50 ${
-      principal
-        ? "border-brand-600 bg-brand-600 text-white shadow-sm hover:bg-brand-700"
-        : "border-slate-200 bg-white text-navy-900 hover:border-brand-500 hover:bg-brand-50"
-    }`}
-  >
-    <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${principal ? "bg-white/15" : "bg-brand-50 text-brand-600"}`}>
-      <Icono size={18} />
-    </span>
-    <span className="min-w-0">
-      <span className="block text-sm font-semibold leading-tight">{titulo}</span>
-      <span className={`block text-xs leading-snug ${principal ? "text-white/80" : "text-slate-500"}`}>{texto}</span>
-    </span>
-    <ArrowRight size={16} className="ml-auto shrink-0 opacity-60 transition group-hover:translate-x-0.5 group-hover:opacity-100" />
-  </button>
+const CampoEspecificar = ({
+  id,
+  etiqueta,
+  valor,
+  error,
+  disabled,
+  onChange,
+}: {
+  id: string;
+  etiqueta: string;
+  valor: string;
+  error?: string;
+  disabled: boolean;
+  onChange: (v: string) => void;
+}) => (
+  <div className="animate-[aparecer_.2s_ease-out]">
+    <label htmlFor={`perfil-${id}`} className="sr-only">
+      {etiqueta}
+    </label>
+    <input
+      id={`perfil-${id}`}
+      value={valor}
+      maxLength={120}
+      autoComplete="off"
+      placeholder={etiqueta}
+      disabled={disabled}
+      aria-invalid={!!error}
+      aria-describedby={error ? `perfil-${id}-error` : undefined}
+      onChange={(e) => onChange(e.target.value)}
+      className={CAMPO_DATOS}
+    />
+    {error && (
+      <p id={`perfil-${id}-error`} className="mt-1.5 flex items-start gap-1.5 text-xs text-rose-700">
+        <CircleAlert size={13} className="mt-px shrink-0" /> {error}
+      </p>
+    )}
+  </div>
 );
 
 // ------------------------------------------------------------------ Tarjeta "sin consultas": solicitar (pago manual)
@@ -280,76 +299,121 @@ const AccionesLimite = ({
 
 // ------------------------------------------------------------------ Componente
 
-const hayToken = () => {
-  try {
-    return !!localStorage.getItem("token");
-  } catch {
-    return false;
+const PERFIL_VACIO: DatosPerfil = {
+  actividad_economica: "",
+  tipo_contribuyente: "",
+  tipo_contribuyente_otro: "",
+  regimen_tributario: "",
+  regimen_otro: "",
+  condiciones: [],
+  info_adicional: "",
+};
+
+// Lo guardado en la membresía, listo para el formulario ("Otros: cooperativa" se separa en la opción y el texto)
+const perfilDesde = (p?: PerfilEmpresa | null): DatosPerfil => {
+  if (!p) return PERFIL_VACIO;
+  const tipo = separarOtro(p.tipo_contribuyente, OTRO_TIPO);
+  const regimen = separarOtro(p.regimen_tributario, OTRO_REGIMEN);
+  return {
+    actividad_economica: p.actividad_economica ?? "",
+    tipo_contribuyente: TIPOS_CONTRIBUYENTE.includes(tipo.opcion) ? tipo.opcion : "",
+    tipo_contribuyente_otro: tipo.texto,
+    regimen_tributario: REGIMENES.includes(regimen.opcion) ? regimen.opcion : "",
+    regimen_otro: regimen.texto,
+    condiciones: (p.condiciones ?? []).filter((c) => CONDICIONES.includes(c)),
+    info_adicional: p.info_adicional ?? "",
+  };
+};
+
+type CampoPerfil = keyof DatosPerfil;
+
+const errorPerfil = (c: CampoPerfil, d: DatosPerfil): string | null => {
+  switch (c) {
+    case "actividad_economica":
+      return d.actividad_economica.trim().length >= 3 ? null : "Escriba a qué se dedica su empresa.";
+    case "tipo_contribuyente":
+      return d.tipo_contribuyente ? null : "Elija el tipo de contribuyente.";
+    case "tipo_contribuyente_otro":
+      return d.tipo_contribuyente !== OTRO_TIPO || d.tipo_contribuyente_otro.trim() ? null : "Especifique el tipo de contribuyente.";
+    case "regimen_tributario":
+      return d.regimen_tributario ? null : "Elija el régimen tributario.";
+    case "regimen_otro":
+      return d.regimen_tributario !== OTRO_REGIMEN || d.regimen_otro.trim() ? null : "Especifique el régimen tributario.";
+    default:
+      return null;
   }
 };
 
-const saludoInicial = (ruc: string | null): Mensaje[] =>
-  ruc
-    ? [{ id: nuevoId(), de: "bot", texto: `Hola de nuevo. Tenemos guardado el RUC ${formatearRuc(ruc)}. ¿Continuamos con él?` }]
-    : [{ id: nuevoId(), de: "bot", texto: SALUDO }];
+const CAMPOS_PASO_1: CampoPerfil[] = [
+  "actividad_economica",
+  "tipo_contribuyente",
+  "tipo_contribuyente_otro",
+  "regimen_tributario",
+  "regimen_otro",
+];
 
-export const ChatConsulta = () => {
-  const guardado = useRef<string | null>(leerRuc());
-  const esperaSesion = useRef(hayToken());
+// Resumen del perfil en la burbuja de la persona
+const resumenPerfil = (d: DatosPerfil) =>
+  [
+    `Actividad: ${d.actividad_economica.trim()}`,
+    `Tipo de contribuyente: ${d.tipo_contribuyente === OTRO_TIPO ? `Otros (${d.tipo_contribuyente_otro.trim()})` : d.tipo_contribuyente}`,
+    `Régimen: ${d.regimen_tributario === OTRO_REGIMEN ? `${OTRO_REGIMEN} (${d.regimen_otro.trim()})` : d.regimen_tributario}`,
+    `Condiciones: ${d.condiciones.length ? d.condiciones.join(", ") : "ninguna"}`,
+    d.info_adicional.trim() && `Otra información: ${d.info_adicional.trim()}`,
+  ]
+    .filter(Boolean)
+    .join("\n");
 
-  const [mensajes, setMensajes] = useState<Mensaje[]>(() =>
-    esperaSesion.current
-      ? []
-      : guardado.current
-      ? [
-          {
-            id: nuevoId(),
-            de: "bot",
-            texto: `Hola de nuevo. Tenemos guardado el RUC ${formatearRuc(guardado.current)}. ¿Continuamos con él?`,
-          },
-        ]
-      : [{ id: nuevoId(), de: "bot", texto: SALUDO }],
-  );
-  const [fase, setFase] = useState<Fase>(esperaSesion.current ? "espera" : guardado.current ? "retorno" : "acceso");
-  const [registroAbierto, setRegistroAbierto] = useState(false);
+const PIDE_PERFIL = "Antes de su primera consulta, complete el perfil tributario de su empresa. Se lo pedimos una sola vez.";
+
+interface PropsChat {
+  // Recién creó su usuario en el modal y eligió "Realizar consulta"
+  registro?: RegistroOk;
+  // Sin sesión válida o cerró sesión: vuelve a la pantalla de acceso
+  onSalir: () => void;
+  // Se abrió porque la persona eligió entrar (no al cargar la página con la sesión ya iniciada)
+  desdeAcceso?: boolean;
+}
+
+export const ChatConsulta = ({ registro, onSalir, desdeAcceso = false }: PropsChat) => {
+  const [mensajes, setMensajes] = useState<Mensaje[]>([]);
+  const [fase, setFase] = useState<Fase>("espera");
   // Activar, renovar o más consultas (pago manual): por tarjeta del chat, enviando · hecha (con el correo) · error
   const [solicitudes, setSolicitudes] = useState<Record<number, "enviando" | { correo: string } | { error: string }>>({});
-  // Con la sesión iniciada no se pide el RUC: se espera a saber quién es antes de saludar
   const [conSesion, setConSesion] = useState(false);
   const [cuenta, setCuenta] = useState<Sesion | null>(null);
-
 
   // Membresía con la que se está consultando
   const [ruc, setRuc] = useState<string | null>(null);
   const [miembro, setMiembro] = useState<EstadoRuc | null>(null);
   const [prueba, setPrueba] = useState<Prueba | null>(null);
   const [agotado, setAgotado] = useState(false);
-  const [rucEscrito, setRucEscrito] = useState("");
-  const [errorRucCampo, setErrorRucCampo] = useState<string | null>(null);
+
+  // Perfil tributario de la empresa: 2 pasos (datos y tipo · condiciones)
   const [modoDatos, setModoDatos] = useState<"primera" | "actualizar">("primera");
-  const [actividad, setActividad] = useState("");
-  const [ingresos, setIngresos] = useState("");
-  const [infoAdicional, setInfoAdicional] = useState("");
-  const [tipo, setTipo] = useState<Tipo | null>(null);
+  const [perfil, setPerfil] = useState<DatosPerfil>(PERFIL_VACIO);
+  const [pasoPerfil, setPasoPerfil] = useState<0 | 1>(0);
+  const [erroresPerfil, setErroresPerfil] = useState<Partial<Record<CampoPerfil, string>>>({});
+  const perfilGuardado = useRef<DatosPerfil>(PERFIL_VACIO);
+
   const [entrada, setEntrada] = useState("");
   const [archivos, setArchivos] = useState<File[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
-  const [escribiendo, setEscribiendo] = useState(() => esperaSesion.current);
+  const [escribiendo, setEscribiendo] = useState(true);
   const [progresoEnvio, setProgresoEnvio] = useState<number | null>(null);
   const [arrastrando, setArrastrando] = useState(false);
-  // Confirmación antes de enviar: 1) ¿está completa? 2) aviso de que una consulta incompleta se repite y descuenta
-  const [confirmar, setConfirmar] = useState<null | "completa" | "uso">(null);
+  // Un solo aviso antes de enviar: que revise si falta información
+  const [confirmar, setConfirmar] = useState(false);
 
   const raiz = useRef<HTMLDivElement>(null);
   const chatRef = useRef<HTMLDivElement>(null);
   const consultaRef = useRef<HTMLTextAreaElement | null>(null);
   const archivoRef = useRef<HTMLInputElement>(null);
-  const rucRef = useRef<HTMLInputElement>(null);
   const actividadRef = useRef<HTMLInputElement>(null);
-  const interactuo = useRef(false);
-  // El modal ya avisó que la persona se registró y siguió con su consulta: al cerrarse no debe decir "sin problema"
-  const registrado = useRef(false);
+  const condicionesRef = useRef<HTMLParagraphElement>(null);
+  // El foco va a los campos solo después de que la persona actúa (al cargar no, para no abrir el teclado del celular)
+  const interactuo = useRef(desdeAcceso);
 
   const bloqueado = ocupado || escribiendo;
   const ultimo = mensajes[mensajes.length - 1];
@@ -361,13 +425,13 @@ export const ChatConsulta = () => {
     el.scrollTo({ top: el.scrollHeight, behavior: sinMovimiento() ? "auto" : "smooth" });
   }, [mensajes, escribiendo, ultimo]);
 
-  // Lleva el foco a la consulta o al RUC cuando el asistente lo pide (no al cargar, para no abrir el teclado del celular)
+  // Lleva el foco al campo que el asistente pide
   useEffect(() => {
     if (!interactuo.current || bloqueado) return;
     if (fase === "consulta") consultaRef.current?.focus({ preventScroll: true });
-    if (fase === "ruc") rucRef.current?.focus({ preventScroll: true });
-    if (fase === "datos") actividadRef.current?.focus( {preventScroll: true });
-  }, [bloqueado, fase]);
+    if (fase === "datos" && pasoPerfil === 0) actividadRef.current?.focus({ preventScroll: true });
+    if (fase === "datos" && pasoPerfil === 1) condicionesRef.current?.focus({ preventScroll: true });
+  }, [bloqueado, fase, pasoPerfil]);
 
   const agregar = (...m: Mensaje[]) => setMensajes((prev) => [...prev, ...m]);
   const pausa = (ms: number) => new Promise((r) => setTimeout(r, sinMovimiento() ? 150 : ms));
@@ -390,13 +454,25 @@ export const ChatConsulta = () => {
     setFase("fin");
   };
 
-  // ---------------------------------------------------------------- Entrar a la consulta con un RUC
+  // Después de la bienvenida: el perfil (si falta) o directamente la consulta
+  const seguir = (e: EstadoRuc) => {
+    if (e.datos_completos === false) {
+      setModoDatos("primera");
+      setPerfil(perfilGuardado.current);
+      setPasoPerfil(0);
+      setErroresPerfil({});
+      setFase("datos");
+      return;
+    }
+    setFase("consulta");
+  };
 
-  const entrarConMembresia = async (rucOk: string, e: EstadoRuc, sesionIniciada = false) => {
+  // ---------------------------------------------------------------- Entrar con la membresía de su sesión
+
+  const entrarConMembresia = async (rucOk: string, e: EstadoRuc) => {
     setRuc(rucOk);
     setMiembro(e);
     guardarRuc(rucOk);
-    guardado.current = rucOk;
     setFase("espera");
 
     if (!e.puede_consultar) {
@@ -407,68 +483,74 @@ export const ChatConsulta = () => {
     setAgotado(false);
     setPrueba({ restantes: e.restantes, limite: e.limite, vence: e.vence, esPrueba: !!e.es_prueba });
     const que = e.es_prueba ? "Su prueba gratis" : "Su membresía";
+    const empresa = e.empresa ? ` de ${e.empresa}` : "";
     await decir(
-      // "S.A." ya termina en punto: no se repite
-      (sesionIniciada
-        ? `Hola de nuevo, ${e.nombre ?? ""}. Su sesión está iniciada con ${e.empresa?.replace(/\.$/, "")}. `
-        : `Hola, ${e.nombre ?? ""}. Encontré la membresía de ${e.empresa?.replace(/\.$/, "")}. `) +
-        `${que} está activa: le quedan ${e.restantes} de ${e.limite} consultas` +
-        `${e.vence ? `, hasta el ${fechaLarga(e.vence)}` : ""}. Enviaremos la respuesta por escrito a ${e.correo_registrado}.`,
+      `Bienvenido, ${e.nombre ?? ""}. ${que}${empresa} está activa: le quedan ${e.restantes} de ${e.limite} consultas` +
+        `${e.vence ? `, hasta el ${fechaLarga(e.vence)}` : ""}. ` +
+        (e.datos_completos === false ? PIDE_PERFIL : PREGUNTA_CONSULTA),
     );
     if (e.estado === "por_renovar" && e.acceso_hasta) {
       await decir(`Su período terminó. Mantiene el acceso hasta el ${fechaLarga(e.acceso_hasta)} mientras se confirma el pago de su renovación.`);
     }
-    await pedirConsulta(e);
+    seguir(e);
   };
-
-  // ---------------------------------------------------------------- Sesión iniciada: sin pedir el RUC
 
   const iniciarConSesion = useEffectEvent(async () => {
     const s = await leerSesion(true);
     const m = s?.membresia;
     if (m && m.estado !== "no_registrado") {
       setConSesion(true);
-      await entrarConMembresia(m.ruc, m, true);
+      perfilGuardado.current = perfilDesde(m.perfil);
+      await entrarConMembresia(m.ruc, m);
       return;
     }
-    // Sin sesión válida, o es del equipo / un cliente sin membresía: el chat empieza como siempre
-    esperaSesion.current = false;
-    if (s) {
-      setCuenta(s);
-      setConSesion(true);
-      setEscribiendo(false);
-      setMensajes([]);
-      const nombre = s.usuario.nombre.split(" ")[0];
-      await decir(
-        s.tipo === "equipo"
-          ? `Hola, ${nombre}. Inició sesión con su usuario de MHORIZON. Sus consultas, sin límite, se hacen desde la intranet, en Mis Consultorías.`
-          : `Hola, ${nombre}. Su usuario${s.empresa ? ` de ${s.empresa.replace(/\.$/, "")}` : ""} no tiene activa la membresía de consultoría, así que desde aquí no puede enviar consultas. Un asesor puede activarla para su empresa.`,
-      );
-      setFase("cuenta");
+    // La sesión venció: vuelve a la pantalla para ingresar
+    if (!s) {
+      onSalir();
       return;
     }
-    setEscribiendo(false);
-    setMensajes(saludoInicial(guardado.current));
-    setFase(guardado.current ? "retorno" : "acceso");
+    // Es del equipo o un cliente sin membresía
+    setCuenta(s);
+    setConSesion(true);
+    const nombre = s.usuario.nombre.split(" ")[0];
+    await decir(
+      s.tipo === "equipo"
+        ? `Hola, ${nombre}. Inició sesión con su usuario de MHORIZON. Sus consultas, sin límite, se hacen desde la intranet, en Mis Consultorías.`
+        : `Hola, ${nombre}. Su usuario${s.empresa ? ` de ${s.empresa.replace(/\.$/, "")}` : ""} no tiene activa la membresía de consulta tributaria, así que desde aquí no puede enviar consultas. Un asesor puede activarla para su empresa.`,
+    );
+    setFase("cuenta");
+  });
+
+  // Recién creó su usuario: viene con los datos del registro
+  const entrarTrasRegistro = useEffectEvent(async (r: RegistroOk) => {
+    if (r.sesion?.token) setConSesion(true);
+    setRuc(r.ruc);
+    setMiembro(r);
+    guardarRuc(r.ruc);
+    setAgotado(false);
+    setPrueba({ restantes: r.restantes, limite: r.limite, vence: r.vence, esPrueba: true });
+    await decir(
+      `Bienvenido, ${r.nombre ?? ""}. Su prueba gratis de 30 días está activa${r.vence ? ` hasta el ${fechaLarga(r.vence)}` : ""} ` +
+        `con ${r.restantes} consultas. ` +
+        (r.datos_completos === false ? PIDE_PERFIL : PREGUNTA_CONSULTA),
+    );
+    seguir(r);
   });
 
   useEffect(() => {
-    if (esperaSesion.current) iniciarConSesion();
+    if (registro) entrarTrasRegistro(registro);
+    else iniciarConSesion();
+    // Solo al abrir el chat
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const salirDeCuenta = async () => {
-    interactuo.current = true;
     if (bloqueado) return;
-    agregar({ id: nuevoId(), de: "usuario", texto: "Cerrar sesión y continuar" });
-    setFase("espera");
     setOcupado(true);
     await cerrarSesion();
     setOcupado(false);
-    setCuenta(null);
-    setConSesion(false);
-    await decir("Listo, cerré su sesión. ¿Ya tiene una cuenta con membresía o prefiere crear su usuario?");
-    setFase("acceso");
-  }
+    onSalir();
+  };
 
   // Activar, renovar o pedir más consultas desde la tarjeta del chat
   const solicitar = async (idTarjeta: number, tipo: TipoSolicitud) => {
@@ -487,209 +569,97 @@ export const ChatConsulta = () => {
     }
   };
 
-  // ---------------------------------------------------------------- Crear usuario (modal)
+  // ---------------------------------------------------------------- Perfil tributario de la empresa
 
-  const elegirCrear = () => {
-    interactuo.current = true;
-    if (bloqueado) return;
-    agregar({ id: nuevoId(), de: "usuario", texto: "Quiero crear mi usuario" });
-    setRegistroAbierto(true);
+  const cambiarPerfil = <K extends CampoPerfil>(c: K, v: DatosPerfil[K]) => {
+    setPerfil((p) => ({ ...p, [c]: v }));
+    // El error se quita apenas lo corrige
+    if (erroresPerfil[c]) setErroresPerfil((e) => ({ ...e, [c]: undefined }));
+    if (c === "tipo_contribuyente") setErroresPerfil((e) => ({ ...e, tipo_contribuyente_otro: undefined }));
+    if (c === "regimen_tributario") setErroresPerfil((e) => ({ ...e, regimen_otro: undefined }));
+    if (error) setError(null);
   };
 
-  const cerrarRegistro = async () => {
-    setRegistroAbierto(false);
-    if (registrado.current) {
-      registrado.current = false;
+  const alternarCondicion = (c: string) =>
+    cambiarPerfil("condiciones", perfil.condiciones.includes(c) ? perfil.condiciones.filter((x) => x !== c) : [...perfil.condiciones, c]);
+
+  const continuarPerfil = () => {
+    interactuo.current = true;
+    const nuevos: Partial<Record<CampoPerfil, string>> = {};
+    CAMPOS_PASO_1.forEach((c) => {
+      const e = errorPerfil(c, perfil);
+      if (e) nuevos[c] = e;
+    });
+    setErroresPerfil(nuevos);
+    const primero = CAMPOS_PASO_1.find((c) => nuevos[c]);
+    if (primero) {
+      document.getElementById(`perfil-${primero}`)?.focus();
       return;
     }
-    if (fase !== "acceso" && fase !== "retorno") return;
-    // Se registró pero dejó la primera consulta para después: su RUC ya quedó guardado
-    const nuevo = leerRuc();
-    if (nuevo && nuevo !== guardado.current) {
-      guardado.current = nuevo;
-      setFase("retorno");
-      await decir(`Su usuario ya está creado. Cuando quiera, continúe con su RUC ${formatearRuc(nuevo)} para hacer su primera consulta.`);
-      return;
-    }
-    await decir("Sin problema. Cuando quiera puede crear su usuario o ingresar su RUC.");
+    setPasoPerfil(1);
   };
-
-  // El modal avisa (con un evento) cuando se registró y la persona eligió hacer su primera consulta
-  const alRegistrarse = useEffectEvent(async (r: RegistroOk) => {
-    interactuo.current = true;
-    registrado.current = true;
-    setRegistroAbierto(false);
-    raiz.current?.scrollIntoView({ behavior: sinMovimiento() ? "auto" : "smooth", block: "center" });
-    if (fase !== "acceso" && fase !== "retorno" && fase !== "ruc") return;
-    setError(null);
-    await entrarTrasRegistro(r);
-  });
-
-  useEffect(() => {
-    const oyente = (e: Event) => alRegistrarse((e as CustomEvent<RegistroOk>).detail);
-    window.addEventListener(EVENTO_REGISTRO, oyente);
-    return () => window.removeEventListener(EVENTO_REGISTRO, oyente);
-  }, []);
-
-  const entrarTrasRegistro = async (r: RegistroOk) => {
-    if (r.sesion?.token) setConSesion(true);
-    setRuc(r.ruc);
-    setMiembro(r);
-    guardado.current = r.ruc;
-    setAgotado(false);
-    setPrueba({ restantes: r.restantes, limite: r.limite, vence: r.vence, esPrueba: true });
-    setFase("espera");
-    await decir(
-      `¡Listo, ${r.nombre ?? ""}! Su prueba gratis de 30 días está activa${r.vence ? ` hasta el ${fechaLarga(r.vence)}` : ""} y tiene ${r.restantes} consultas. ` +
-        `Le enviamos un correo a ${r.correo} con estos datos. Sus consultas e informes quedan en el Portal Cliente.`,
-    );
-    await pedirConsulta(r);
-  };
-
-  // ---------------------------------------------------------------- Ingresar mi RUC
-
-  const elegirRuc = () => {
-    interactuo.current = true;
-    if (bloqueado) return;
-    setError(null);
-    setErrorRucCampo(null);
-    setRucEscrito("");
-    agregar({ id: nuevoId(), de: "usuario", texto: "Ya tengo mi usuario: ingresaré mi RUC" });
-    decir("Perfecto. Escriba el RUC de su empresa (13 dígitos).").then(() => setFase("ruc"));
-    setFase("espera");
-  };
-
-  const usarGuardado = async () => {
-    const r = guardado.current;
-    if (!r) return;
-    interactuo.current = true;
-    await comprobarRuc(r, `Sí, continuar con ${formatearRuc(r)}`);
-  };
-
-  const comprobarRuc = async (valor: string, texto?: string) => {
-    interactuo.current = true;
-    if (bloqueado) return;
-    const problema = errorRuc(valor);
-    if (problema) {
-      setErrorRucCampo(problema);
-      rucRef.current?.focus();
-      return;
-    }
-    setErrorRucCampo(null);
-    const limpio = soloDigitos(valor);
-    agregar({ id: nuevoId(), de: "usuario", texto: texto ?? `RUC ${formatearRuc(limpio)}` });
-    setOcupado(true);
-    setFase("espera");
-    try {
-      const e = await verificarRuc(limpio);
-      if (e.estado === "no_registrado") {
-        olvidarRuc();
-        guardado.current = null;
-        await decir(
-          `No encontré una membresía con el RUC ${formatearRuc(limpio)}. Revise el número o cree su usuario para activar su prueba de 30 días.`,
-        );
-        setFase("acceso");
-        return;
-      }
-      await entrarConMembresia(limpio, e);
-    } catch (e) {
-      const limite = axios.isAxiosError(e) && e.response?.status === 429;
-      await decir(
-        limite
-          ? "Hubo demasiados intentos seguidos. Espere un minuto y vuelva a escribir su RUC."
-          : "No pude comprobar su RUC por un problema de conexión. Intente de nuevo en un momento.",
-      );
-      setFase("ruc");
-    } finally {
-      setOcupado(false);
-    }
-  };
-
-  const cambiarDeRuc = () => {
-    olvidarRuc();
-    guardado.current = null;
-    setFase("acceso");
-    interactuo.current = true;
-    decir("Claro. ¿Ya tiene una cuenta activa o prefiere crear su usuario?");
-  };
-
-  const pedirConsulta = async (e: EstadoRuc) => {
-    if (e.datos_completos === false) {
-      setModoDatos("primera");
-      await decir(
-        "Antes de su consulta, cuéntenos a qué se dedica su empresa y cuánto factura al año: cambian la respuesta. Se lo pedimos una sola vez.",
-      );
-      setFase("datos");
-      return;
-    }
-    await decir(PREGUNTA_CONSULTA);
-    setFase("consulta");
-  }
 
   const abrirDatos = async () => {
     interactuo.current = true;
     if (bloqueado) return;
-    setConfirmar(null);
+    setConfirmar(false);
     setError(null);
     setModoDatos("actualizar");
-    agregar({ id: nuevoId(), de: "usuario", texto: "Quiero agregar o actualizar la información" });
+    setPerfil(perfilGuardado.current);
+    setPasoPerfil(0);
+    setErroresPerfil({});
+    agregar({ id: nuevoId(), de: "usuario", texto: "Quiero actualizar el perfil de mi empresa" });
     setFase("espera");
-    await decir("Claro. Escriba solo lo que quiera agregar o cambiar. Su consulta sigue guardada");
+    await decir("Claro. Cambie lo que necesite; su consulta sigue guardada.");
     setFase("datos");
-  }
-
-  const limpiarDatos = () => {
-    setActividad("");
-    setIngresos("");
-    setInfoAdicional("");
   };
 
   const cancelarDatos = () => {
-    limpiarDatos();
     setError(null);
+    setErroresPerfil({});
     setFase("consulta");
-  }
-
-  const datosListos = modoDatos === "primera" ? actividad.trim().length >= 3 && !!ingresos
-    : actividad.trim().length >= 3 || !ingresos || !!infoAdicional.trim();
+  };
 
   const guardarDatos = async () => {
-    interactuo.current = true;
-    if (bloqueado || !ruc || !datosListos) return;
-    const d = { actividad_economica: actividad.trim(), ingresos, info_adicional: infoAdicional.trim() };
+    if (bloqueado || !ruc) return;
+    const d: DatosPerfil = {
+      ...perfil,
+      actividad_economica: perfil.actividad_economica.trim(),
+      tipo_contribuyente_otro: perfil.tipo_contribuyente === OTRO_TIPO ? perfil.tipo_contribuyente_otro.trim() : "",
+      regimen_otro: perfil.regimen_tributario === OTRO_REGIMEN ? perfil.regimen_otro.trim() : "",
+      // En el orden de la lista
+      condiciones: CONDICIONES.filter((c) => perfil.condiciones.includes(c)),
+      info_adicional: perfil.info_adicional.trim(),
+    };
     setError(null);
     setOcupado(true);
     try {
       const e = await guardarDatosEmpresa(ruc, d);
       setMiembro((m) => (m ? { ...m, ...e } : e));
-      agregar({
-        id: nuevoId(),
-        de: "usuario",
-        texto: [
-          d.actividad_economica && `Actividad: ${d.actividad_economica}`,
-          d.ingresos && `Ingresos: ${d.ingresos}`,
-          d.info_adicional && `Otra información: ${d.info_adicional}`,
-        ]
-          .filter(Boolean)
-          .join("\n"),
-      });
-      limpiarDatos();
+      perfilGuardado.current = d;
+      agregar({ id: nuevoId(), de: "usuario", texto: resumenPerfil(d) });
       setFase("espera");
-      if (modoDatos === "primera") {
-        await decir("Gracias, guardé la información de su empresa.");
-        await decir(PREGUNTA_CONSULTA);
-      } else {
-        await decir("Listo, actualicé la información de su empresa. La usaremos desde esta consulta.");
-      }
+      await decir(
+        modoDatos === "primera"
+          ? `Gracias, guardé el perfil de su empresa. ${PREGUNTA_CONSULTA}`
+          : "Listo, actualicé el perfil de su empresa. Lo usaremos desde esta consulta.",
+      );
       setFase("consulta");
     } catch (err) {
       const r = axios.isAxiosError(err) ? err.response : undefined;
       if (r?.status === 422) {
-        setError(r.data?.errors ? String(Object.values(r.data.errors).flat()[0]) : String(r.data?.message ?? "Revise los datos."));
+        const errs = (r.data?.errors ?? {}) as Record<string, string[]>;
+        const campos = Object.keys(errs).filter((k): k is CampoPerfil => k in PERFIL_VACIO && !k.startsWith("condiciones"));
+        if (campos.length) {
+          setErroresPerfil(Object.fromEntries(campos.map((k) => [k, errs[k][0]])));
+          if (campos.some((k) => CAMPOS_PASO_1.includes(k))) setPasoPerfil(0);
+        } else {
+          setError(String(Object.values(errs).flat()[0] ?? r.data?.message ?? "Revise los datos."));
+        }
       } else if (r?.status === 429) {
         setError("Hubo demasiados intentos seguidos. Espere un minuto y vuelva a intentar.");
       } else {
-        setError("No pudimos guardar la información. Intente de nuevo en un momento.");
+        setError("No pudimos guardar el perfil de su empresa. Intente de nuevo en un momento.");
       }
     } finally {
       setOcupado(false);
@@ -725,46 +695,43 @@ export const ChatConsulta = () => {
 
   const errorConsulta = (): string | null => {
     const valor = entrada.trim();
-    if (!tipo) return FALTA_TIPO;
     if (!valor) return "Debe escribir su consulta para continuar.";
     if (valor.length < MIN_CONSULTA)
       return `Describa su consulta con más detalle para que el especialista pueda analizarla (mínimo ${MIN_CONSULTA} caracteres).`;
     return null;
   };
 
-  // El botón "Enviar consulta" primero pide confirmación
+  // "Enviar consulta" primero muestra el aviso corto
   const revisarAntesDeEnviar = () => {
     interactuo.current = true;
     if (bloqueado) return;
     const problema = errorConsulta();
     if (problema) return setError(problema);
     setError(null);
-    setConfirmar("completa");
+    setConfirmar(true);
   };
 
   const volverAConsulta = () => {
-    setConfirmar(null);
+    setConfirmar(false);
     consultaRef.current?.focus();
   };
 
   const enviarConsulta = async () => {
-    interactuo.current = true;
     if (bloqueado || !ruc) return;
     const valor = entrada.trim();
     const problema = errorConsulta();
-    if (problema || !tipo) {
-      setConfirmar(null);
-      return setError(problema ?? FALTA_TIPO);
+    if (problema) {
+      setConfirmar(false);
+      return setError(problema);
     }
 
     setError(null);
-    setConfirmar(null);
+    setConfirmar(false);
     setOcupado(true);
     setProgresoEnvio(archivos.length ? 0 : null);
 
     const fd = new FormData();
     fd.append("ruc", ruc);
-    fd.append("tipo", tipo);
     fd.append("consulta", valor);
     archivos.forEach((a) => fd.append("archivos[]", a));
 
@@ -775,7 +742,7 @@ export const ChatConsulta = () => {
           if (archivos.length && e.total) setProgresoEnvio(Math.round((e.loaded / e.total) * 100));
         },
       });
-      agregar({ id: nuevoId(), de: "usuario", texto: valor, tipo, archivos: archivos.map((a) => ({ nombre: a.name, tamano: a.size })) });
+      agregar({ id: nuevoId(), de: "usuario", texto: valor, archivos: archivos.map((a) => ({ nombre: a.name, tamano: a.size })) });
       setEntrada("");
       setArchivos([]);
       if (typeof data.restantes === "number") {
@@ -800,12 +767,8 @@ export const ChatConsulta = () => {
           const est = data as EstadoRuc;
           return mostrarLimite(data?.codigo === "LIMITE_ALCANZADO" ? "agotada" : variantePara({ ...est, estado: data?.codigo === "SUSCRIPCION_DESACTIVADA" ? "desactivada" : "vencida", es_prueba: data?.codigo === "PRUEBA_VENCIDA" }), est.vence ?? null);
         }
-        if (status === 404) {
-          setOcupado(false);
-          setFase("acceso");
-          return decir("No encontré una membresía con ese RUC. Ingrese su RUC otra vez o cree su usuario; su texto sigue guardado.");
-        }
-        if (status === 422 && data?.errors) setError(String(Object.values(data.errors).flat()[0]));
+        if (status === 404) setError("No encontramos la membresía de su empresa. Cierre sesión e ingrese de nuevo; su texto sigue aquí.");
+        else if (status === 422 && data?.errors) setError(String(Object.values(data.errors).flat()[0]));
         else if (status === 413) setError("Los archivos pesan demasiado en total. Quite alguno o adjunte versiones más livianas.");
         else if (status === 429) setError("Hubo demasiados intentos seguidos. Espere un minuto y vuelva a enviar; su texto sigue aquí.");
         else setError("No pudimos enviar su consulta por un problema de nuestro lado. Intente de nuevo; su texto sigue aquí.");
@@ -820,19 +783,17 @@ export const ChatConsulta = () => {
 
   const otraConsulta = async () => {
     interactuo.current = true;
-    setTipo(null);
     setFase("espera");
-    await decir("Claro, usaremos el mismo RUC. ¿Cuál es su nueva consulta? Elija el tipo y cuéntenos el caso.");
+    await decir("Claro. ¿Cuál es su nueva consulta? Cuéntenos el caso.");
     setFase("consulta");
   };
 
   // ---------------------------------------------------------------- Progreso
 
-  const etapa = fase === "fin" ? 2 : ruc && fase !== "acceso" && fase !== "ruc" && fase !== "retorno" ? 1 : 0;
-  const avance = fase === "fin" ? 100 : etapa === 1 ? 70 : fase === "ruc" ? 30 : 8;
+  const etapa = fase === "fin" ? 2 : fase === "consulta" || (fase === "datos" && modoDatos === "actualizar") ? 1 : 0;
+  const avance = etapa === 2 ? 100 : etapa === 1 ? 66 : fase === "datos" ? (pasoPerfil === 0 ? 15 : 40) : 6;
   const largo = entrada.trim().length;
   const sinCaja = fase === "espera" || (fase === "fin" && agotado);
-  const rucListo = soloDigitos(rucEscrito).length === 13 && !errorRuc(rucEscrito);
 
   // ---------------------------------------------------------------- Render
 
@@ -850,7 +811,7 @@ export const ChatConsulta = () => {
           <div className="min-w-0 flex-1">
             <p className="text-sm font-semibold leading-tight text-navy-900">Asistente MHORIZON</p>
             <p className="truncate text-xs text-slate-500" aria-live="polite">
-              {escribiendo ? "Escribiendo…" : miembro?.empresa ? miembro.empresa : "Consultoría tributaria y contable"}
+              {escribiendo ? "Escribiendo…" : miembro?.empresa ? miembro.empresa : "Consulta tributaria y contable"}
             </p>
           </div>
           {prueba && (
@@ -897,7 +858,10 @@ export const ChatConsulta = () => {
         role="log"
         aria-live="polite"
         aria-label="Conversación con el asistente"
-        className="relative h-[min(56vh,600px)] min-h-95 sm:h-[min(68vh,600px)] space-y-3 overflow-y-auto bg-slate-50/70 px-3 py-5 sm:px-5"
+        className={`relative space-y-3 overflow-y-auto bg-slate-50/70 px-3 py-5 sm:px-5 ${
+          // Mientras llena el perfil, la conversación se achica para que el formulario se vea sin bajar
+          fase === "datos" ? "h-[min(34vh,300px)] min-h-56" : "h-[min(56vh,600px)] min-h-95 sm:h-[min(68vh,600px)]"
+        }`}
       >
         {mensajes.map((m, i) => {
           const anterior = mensajes[i - 1];
@@ -914,12 +878,6 @@ export const ChatConsulta = () => {
             return (
               <div key={m.id} className="flex flex-col items-end animate-[aparecer_.25s_ease-out]">
                 <div className="max-w-[88%] whitespace-pre-wrap wrap-break-word rounded-2xl rounded-br-md bg-navy-900 px-4 py-3 text-[0.92rem] leading-relaxed text-white sm:max-w-[80%]">
-                  {m.tipo && (
-                    <span className="mb-1.5 inline-block rounded-md bg-white/10 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider text-brand-500">
-                      {TEXTO_TIPO[m.tipo]}
-                    </span>
-                  )}
-                  {m.tipo && <br />}
                   {m.texto}
                   {m.archivos && m.archivos.length > 0 && (
                     <ul className="mt-3 space-y-1.5 border-t border-white/15 pt-3">
@@ -1039,99 +997,6 @@ export const ChatConsulta = () => {
           </p>
         )}
 
-        {/* ¿Ya tiene una cuenta activa? */}
-        {fase === "acceso" && (
-          <div className="space-y-2.5">
-            <div className="flex flex-col gap-2 sm:flex-row">
-              <OpcionAcceso
-                principal
-                icono={UserPlus}
-                titulo="Crear mi usuario"
-                texto="Prueba gratis de 30 días"
-                onClick={elegirCrear}
-                disabled={bloqueado}
-              />
-              <OpcionAcceso icono={KeyRound} titulo="Ingresar mi RUC" texto="Ya tengo mi usuario" onClick={elegirRuc} disabled={bloqueado} />
-            </div>
-            <p className="flex items-start gap-1.5 text-[11px] leading-snug text-slate-400">
-              <Lock size={12} className="mt-px shrink-0" />
-              Una membresía por RUC. Sus datos son confidenciales y solo los ve nuestro equipo.
-            </p>
-          </div>
-        )}
-
-        {/* Persona que vuelve con su RUC guardado */}
-        {fase === "retorno" && guardado.current && (
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <BotonPrincipal onClick={usarGuardado} disabled={bloqueado} className="flex-1">
-              Sí, continuar con {formatearRuc(guardado.current)}
-            </BotonPrincipal>
-            <button type="button" onClick={cambiarDeRuc} disabled={bloqueado} className={`${claseSecundario} flex-1`}>
-              Usar otro RUC o crear usuario
-            </button>
-          </div>
-        )}
-
-        {/* Escribe su RUC */}
-        {fase === "ruc" && (
-          <form
-            noValidate
-            onSubmit={(e) => {
-              e.preventDefault();
-              comprobarRuc(rucEscrito);
-            }}
-            className="space-y-2"
-          >
-            <label htmlFor="ruc-chat" className="block text-xs font-semibold text-navy-800">
-              RUC de su empresa <span className="font-normal text-slate-400">· 13 dígitos</span>
-            </label>
-            <div className="flex flex-col gap-2 sm:flex-row">
-              <div className="relative flex-1">
-                <Hash size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-                <input
-                  id="ruc-chat"
-                  ref={rucRef}
-                  value={rucEscrito}
-                  inputMode="numeric"
-                  autoComplete="off"
-                  maxLength={16}
-                  placeholder="0992 345 678 001"
-                  disabled={ocupado}
-                  aria-invalid={!!errorRucCampo}
-                  aria-describedby={errorRucCampo ? "error-ruc" : undefined}
-                  onChange={(e) => {
-                    setRucEscrito(formatearRuc(e.target.value));
-                    if (errorRucCampo) setErrorRucCampo(null);
-                  }}
-                  className="block w-full rounded-xl border border-slate-200 bg-white py-3 pl-10 pr-3.5 text-base tracking-wide text-navy-900 outline-none transition placeholder:text-slate-400 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15 aria-invalid:border-rose-400 aria-invalid:bg-rose-50/40 sm:text-sm"
-                />
-              </div>
-              <BotonPrincipal type="submit" disabled={bloqueado || !rucListo} className="sm:w-auto">
-                {ocupado ? (
-                  <>
-                    <LoaderCircle size={16} className="animate-spin" /> Buscando…
-                  </>
-                ) : (
-                  <>
-                    Continuar <ArrowRight size={16} />
-                  </>
-                )}
-              </BotonPrincipal>
-            </div>
-            {errorRucCampo && (
-              <p id="error-ruc" role="alert" className="flex items-start gap-1.5 text-xs text-rose-700">
-                <CircleAlert size={13} className="mt-px shrink-0" /> {errorRucCampo}
-              </p>
-            )}
-            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
-              <span>La respuesta llega al correo con el que se registró.</span>
-              <button type="button" onClick={elegirCrear} className="cursor-pointer font-semibold text-brand-700 underline hover:text-brand-600">
-                ¿No tiene usuario? Créelo gratis
-              </button>
-            </div>
-          </form>
-        )}
-
         {fase === "cuenta" && cuenta && (
           <div className="space-y-2.5">
             <div className="flex flex-col gap-2 sm:flex-row">
@@ -1156,99 +1021,195 @@ export const ChatConsulta = () => {
               disabled={bloqueado}
               className="cursor-pointer text-xs font-semibold text-slate-500 underline-offset-2 hover:text-brand-700 hover:underline disabled:cursor-not-allowed disabled:opacity-50"
             >
-              ¿Consulta por otra empresa? Cerrar sesión y continuar
+              ¿Consulta por otra empresa? Cerrar sesión
             </button>
           </div>
         )}
         
-        {/* Datos de la empresa: la primera vez (si faltan) o cuando quiere agregar o actualizar */}
+        {/* Perfil tributario de la empresa: la primera vez (si falta) o cuando quiere actualizarlo. 2 pasos para verlo sin bajar */}
         {fase === "datos" && (
           <form
             noValidate
             onSubmit={(e) => {
               e.preventDefault();
-              guardarDatos();
+              if (pasoPerfil === 0) continuarPerfil();
+              else guardarDatos();
             }}
-            className="space-y-3"
+            className="space-y-3.5"
+            aria-labelledby="perfil-titulo"
           >
-            <div className="grid gap-2.5 sm:grid-cols-2">
-              <div>
-                <label htmlFor="actividad-chat" className="mb-1.5 block text-xs font-semibold text-navy-800">
-                  Actividad económica <span className="font-normal text-slate-400">· {modoDatos === "primera" ? "obligatorio" : "opcional"}</span>
-                </label>
-                <input
-                  id="actividad-chat"
-                  ref={actividadRef}
-                  value={actividad}
-                  maxLength={255}
-                  autoComplete="off"
-                  placeholder="Ej.: venta de repuestos automotrices"
-                  disabled={ocupado}
-                  onChange={(e) => {
-                    setActividad(e.target.value);
-                    if (error) setError(null);
-                  }}
-                  className={CAMPO_DATOS}
-                />
-              </div>
-              <div>
-                <label htmlFor="ingresos-chat" className="mb-1.5 block text-xs font-semibold text-navy-800">
-                  Ingresos anuales <span className="font-normal text-slate-400">· {modoDatos === "primera" ? "obligatorio" : "opcional"}</span>
-                </label>
-                <select
-                  id="ingresos-chat"
-                  value={ingresos}
-                  disabled={ocupado}
-                  onChange={(e) => {
-                    setIngresos(e.target.value);
-                    if (error) setError(null);
-                  }}
-                  className={CAMPO_DATOS}
-                >
-                  <option value="">{modoDatos === "primera" ? "Seleccione..." : "Sin cambios"}</option>
-                  {INGRESOS.map((i) => (
-                    <option key={i} value={i}>
-                      {i}
-                    </option>
+            <div className="flex items-center justify-between gap-3">
+              <p id="perfil-titulo" className="text-sm font-semibold text-navy-900">
+                {pasoPerfil === 0 ? "Perfil tributario de su empresa" : "Condiciones que aplican a su empresa"}
+              </p>
+              <div className="flex shrink-0 items-center gap-2 text-[11px] font-medium text-slate-500">
+                <span aria-live="polite">Paso {pasoPerfil + 1} de 2</span>
+                <span className="flex gap-1" aria-hidden>
+                  {[0, 1].map((i) => (
+                    <span key={i} className={`h-1 w-5 rounded-full ${i <= pasoPerfil ? "bg-brand-600" : "bg-slate-200"}`} />
                   ))}
-                </select>
+                </span>
               </div>
             </div>
-            <div>
-              <label htmlFor="info-chat" className="mb-1.5 block text-xs font-semibold text-navy-800">
-                Otra información de su empresa <span className="font-normal text-slate-400">· opcional</span>
-              </label>
-              <textarea
-                id="info-chat"
-                rows={2}
-                maxLength={1000}
-                value={infoAdicional}
-                disabled={ocupado}
-                onChange={(e) => setInfoAdicional(e.target.value)}
-                placeholder="Ej.: somos exportadores, contribuyente especial, régimen RIMPE, tenemos sucursales…"
-                className={`${CAMPO_DATOS} resize-y`}
-              />
-            </div>
-            <p className="text-[11px] leading-snug text-slate-400">
-              Se guarda en su membresía y se usa en sus próximas consultas.{modoDatos === "actualizar" && " Lo que deje en blanco no cambia."}
-            </p>
-            <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
-              {modoDatos === "actualizar" && (
-                <button type="button" onClick={cancelarDatos} disabled={bloqueado} className={claseSecundario}>
-                  Cancelar
-                </button>
-              )}
-              <BotonPrincipal type="submit" disabled={bloqueado || !datosListos}>
-                {ocupado ? (
-                  <>
-                    <LoaderCircle size={16} className="animate-spin" /> Guardando…
-                  </>
+
+            {pasoPerfil === 0 ? (
+              <div className="grid gap-x-3 gap-y-3 sm:grid-cols-2">
+                <div className="sm:col-span-2">
+                <CampoPerfilUI id="actividad_economica" etiqueta="Actividad económica" error={erroresPerfil.actividad_economica}>
+                  <input
+                    id="perfil-actividad_economica"
+                    ref={actividadRef}
+                    value={perfil.actividad_economica}
+                    maxLength={255}
+                    autoComplete="off"
+                    disabled={ocupado}
+                    aria-invalid={!!erroresPerfil.actividad_economica}
+                    aria-describedby={erroresPerfil.actividad_economica ? "perfil-actividad_economica-error" : undefined}
+                    onChange={(e) => cambiarPerfil("actividad_economica", e.target.value)}
+                    className={CAMPO_DATOS}
+                  />
+                </CampoPerfilUI>
+                </div>
+                <div className="space-y-2">
+                  <CampoPerfilUI id="tipo_contribuyente" etiqueta="Tipo de contribuyente" error={erroresPerfil.tipo_contribuyente} lista>
+                    <ListaDesplegable
+                      id="perfil-tipo_contribuyente"
+                      labelledBy="perfil-tipo_contribuyente-etiqueta"
+                      opciones={TIPOS_CONTRIBUYENTE.map((t) => ({ valor: t, texto: t === OTRO_TIPO ? "Otros (especificar)" : t }))}
+                      value={perfil.tipo_contribuyente}
+                      onChange={(v) => cambiarPerfil("tipo_contribuyente", v)}
+                      invalido={!!erroresPerfil.tipo_contribuyente}
+                      describedBy={erroresPerfil.tipo_contribuyente ? "perfil-tipo_contribuyente-error" : undefined}
+                      disabled={ocupado}
+                      className={CAMPO_DATOS}
+                    />
+                  </CampoPerfilUI>
+                  {perfil.tipo_contribuyente === OTRO_TIPO && (
+                    <CampoEspecificar
+                      id="tipo_contribuyente_otro"
+                      etiqueta="Especifique el tipo de contribuyente"
+                      valor={perfil.tipo_contribuyente_otro}
+                      error={erroresPerfil.tipo_contribuyente_otro}
+                      disabled={ocupado}
+                      onChange={(v) => cambiarPerfil("tipo_contribuyente_otro", v)}
+                    />
+                  )}
+                </div>
+                <div className="space-y-2">
+                  <CampoPerfilUI id="regimen_tributario" etiqueta="Régimen tributario" error={erroresPerfil.regimen_tributario} lista>
+                    <ListaDesplegable
+                      id="perfil-regimen_tributario"
+                      labelledBy="perfil-regimen_tributario-etiqueta"
+                      opciones={REGIMENES.map((r) => ({ valor: r, texto: r === OTRO_REGIMEN ? `${r} (especificar)` : r }))}
+                      value={perfil.regimen_tributario}
+                      onChange={(v) => cambiarPerfil("regimen_tributario", v)}
+                      invalido={!!erroresPerfil.regimen_tributario}
+                      describedBy={erroresPerfil.regimen_tributario ? "perfil-regimen_tributario-error" : undefined}
+                      disabled={ocupado}
+                      className={CAMPO_DATOS}
+                    />
+                  </CampoPerfilUI>
+                  {perfil.regimen_tributario === OTRO_REGIMEN && (
+                    <CampoEspecificar
+                      id="regimen_otro"
+                      etiqueta="Especifique el régimen"
+                      valor={perfil.regimen_otro}
+                      error={erroresPerfil.regimen_otro}
+                      disabled={ocupado}
+                      onChange={(v) => cambiarPerfil("regimen_otro", v)}
+                    />
+                  )}
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-3.5">
+                <div role="group" aria-labelledby="perfil-titulo" aria-describedby="perfil-condiciones-ayuda">
+                  <p id="perfil-condiciones-ayuda" ref={condicionesRef} tabIndex={-1} className="mb-2 text-xs text-slate-500 outline-none">
+                    Marque todas las que correspondan. Si ninguna aplica, continúe sin marcar.
+                  </p>
+                  <ul className="flex flex-wrap gap-1.5">
+                    {CONDICIONES.map((c) => {
+                      const marcada = perfil.condiciones.includes(c);
+                      return (
+                        <li key={c}>
+                          <button
+                            type="button"
+                            role="checkbox"
+                            aria-checked={marcada}
+                            disabled={ocupado}
+                            onClick={() => alternarCondicion(c)}
+                            className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-3 py-2 text-left text-[13px] font-medium leading-tight transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 disabled:cursor-not-allowed disabled:opacity-50 ${
+                              marcada
+                                ? "border-brand-600 bg-brand-50 text-brand-700"
+                                : "border-slate-200 bg-white text-navy-800 hover:border-brand-500 hover:text-brand-700"
+                            }`}
+                          >
+                            <span
+                              aria-hidden
+                              className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border transition ${
+                                marcada ? "border-brand-600 bg-brand-600 text-white" : "border-slate-300 bg-white"
+                              }`}
+                            >
+                              {marcada && <Check size={11} strokeWidth={3} />}
+                            </span>
+                            {c}
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+                <div>
+                  <label htmlFor="perfil-info_adicional" className="mb-1.5 block text-xs font-semibold text-navy-800">
+                    Otra información de su empresa <span className="font-normal text-slate-400">· opcional</span>
+                  </label>
+                  <textarea
+                    id="perfil-info_adicional"
+                    rows={2}
+                    maxLength={1000}
+                    value={perfil.info_adicional}
+                    disabled={ocupado}
+                    onChange={(e) => cambiarPerfil("info_adicional", e.target.value)}
+                    placeholder="Sucursales, operaciones con partes relacionadas u otro dato que ayude a responderle."
+                    className={`${CAMPO_DATOS} min-h-24 resize-y sm:min-h-0`}
+                  />
+                </div>
+              </div>
+            )}
+
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
+              <p className="flex items-start gap-1.5 text-[11px] leading-snug text-slate-400">
+                <Lock size={12} className="mt-px shrink-0" />
+                Se guarda en su membresía y se usa en todas sus consultas.
+              </p>
+              <div className="flex flex-col-reverse gap-2 sm:flex-row">
+                {pasoPerfil === 1 ? (
+                  <button type="button" onClick={() => setPasoPerfil(0)} disabled={bloqueado} className={claseSecundario}>
+                    <ArrowLeft size={15} /> Atrás
+                  </button>
                 ) : (
-                  <>
-                    Guardar y continuar <ArrowRight size={16} />
-                  </>
+                  modoDatos === "actualizar" && (
+                    <button type="button" onClick={cancelarDatos} disabled={bloqueado} className={claseSecundario}>
+                      Cancelar
+                    </button>
+                  )
                 )}
-              </BotonPrincipal>
+                <BotonPrincipal type="submit" disabled={bloqueado}>
+                  {ocupado ? (
+                    <>
+                      <LoaderCircle size={16} className="animate-spin" /> Guardando…
+                    </>
+                  ) : pasoPerfil === 0 ? (
+                    <>
+                      Continuar <ArrowRight size={16} />
+                    </>
+                  ) : (
+                    <>
+                      {modoDatos === "primera" ? "Guardar y continuar" : "Guardar cambios"} <ArrowRight size={16} />
+                    </>
+                  )}
+                </BotonPrincipal>
+              </div>
             </div>
           </form>
         )}
@@ -1258,33 +1219,8 @@ export const ChatConsulta = () => {
           <div className="space-y-3">
             <button type="button" onClick={abrirDatos} disabled={bloqueado}
               className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-brand-700 underline-offset-2 hover:underline disabled:cursor-not-allowed disabled:opacity-50">
-                <Building2 size={14} /> Agregar o actualizar información de su empresa
+                <Building2 size={14} /> Actualizar el perfil de su empresa
             </button>
-            <div>
-              <p id="tipo-chat" className="mb-1.5 text-xs font-semibold text-navy-800">
-                Tema de la consulta <span className="font-normal text-slate-400">(obligatorio)</span>
-              </p>
-              <div role="radiogroup" aria-labelledby="tipo-chat" className="grid grid-cols-2 gap-2 sm:grid-cols-[1fr_1fr_1.6fr]">
-                {TIPOS.map((t, i) => (
-                  <button
-                    key={t.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={tipo === t.id}
-                    disabled={ocupado}
-                    onClick={() => {
-                      setTipo(t.id);
-                      setConfirmar(null);
-                      if (error === FALTA_TIPO) setError(null);
-                    }}
-                    className={`${claseOpcion(tipo === t.id)} text-center ${i === 2 ? 'col-span-2 sm:col-span-1' : ''}`}
-                  >
-                    {t.texto}
-                  </button>
-                ))}
-              </div>
-            </div>
-
             <div>
               <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-x-3">
                 <label htmlFor="consulta-chat" className="text-xs font-semibold text-navy-800">
@@ -1299,8 +1235,8 @@ export const ChatConsulta = () => {
                 value={entrada}
                 onChange={(e) => {
                   setEntrada(e.target.value);
-                  if (confirmar) setConfirmar(null);
-                  if (error && error !== FALTA_TIPO) setError(null);
+                  if (confirmar) setConfirmar(false);
+                  if (error) setError(null);
                 }}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
@@ -1312,7 +1248,7 @@ export const ChatConsulta = () => {
                 disabled={ocupado}
                 maxLength={MAX_CONSULTA}
                 aria-required
-                aria-invalid={!!error && error !== FALTA_TIPO}
+                aria-invalid={!!error}
                 aria-describedby={error ? "error-chat" : "ayuda-consulta"}
                 className="block max-h-56 min-h-24 w-full resize-y rounded-xl border border-slate-200 bg-white px-4 py-3 text-base leading-relaxed text-navy-900 outline-none transition field-sizing-content placeholder:text-slate-400 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15 disabled:bg-slate-50 sm:text-sm"
               />
@@ -1379,61 +1315,22 @@ export const ChatConsulta = () => {
               )}
             </div>
 
-            {confirmar === "completa" && tipo && (
+            {confirmar && (
               <div
                 role="alertdialog"
-                aria-labelledby="confirmar-titulo"
-                className="rounded-xl border border-brand-500/30 bg-brand-500/5 p-4 animate-[aparecer_.25s_ease-out]"
+                aria-labelledby="aviso-envio"
+                className="flex flex-col gap-3 rounded-xl border border-brand-500/30 bg-brand-50 p-3.5 animate-[aparecer_.25s_ease-out] sm:flex-row sm:items-center"
               >
-                <p id="confirmar-titulo" className="text-sm font-semibold text-navy-900">
-                  ¿Su consulta tiene todos los datos necesarios?
+                <p id="aviso-envio" className="flex flex-1 items-start gap-2 text-[13px] leading-relaxed text-navy-900">
+                  <Info size={16} className="mt-0.5 shrink-0 text-brand-600" />
+                  Antes de enviar su consulta, revise si incluye cualquier otra información que nos permita tener mayor precisión en nuestra respuesta.
                 </p>
-                <p className="mt-1 text-[13px] leading-relaxed text-slate-600">
-                  Para darle una respuesta específica y puntual, revise que haya incluido, si aplican a su caso:
-                </p>
-                <ul className="mt-2 space-y-1.5 text-[13px] leading-snug text-navy-800">
-                  {EJEMPLOS_CONSULTA[tipo].map((ej) => (
-                    <li key={ej} className="flex gap-2">
-                      <CircleCheck size={14} className="mt-0.5 shrink-0 text-brand-600" />
-                      <span>{ej}</span>
-                    </li>
-                  ))}
-                  {archivos.length === 0 && (
-                    <li className="flex gap-2">
-                      <Paperclip size={14} className="mt-0.5 shrink-0 text-brand-600" />
-                      <span>Los documentos de respaldo en PDF, si los tiene (contratos, facturas, notificaciones del SRI).</span>
-                    </li>
-                  )}
-                </ul>
-                <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:justify-end">
-                  <button type="button" onClick={volverAConsulta} className={claseSecundario}>
-                    <Pencil size={15} /> Agregar más detalles
+                <div className="flex shrink-0 flex-col-reverse gap-2 sm:flex-row">
+                  <button type="button" onClick={volverAConsulta} className={`${claseSecundario} py-2.5`}>
+                    Revisar mi consulta
                   </button>
-                  <BotonPrincipal onClick={() => setConfirmar("uso")}>Sí, está completa</BotonPrincipal>
-                </div>
-              </div>
-            )}
-
-            {confirmar === "uso" && (
-              <div
-                role="alertdialog"
-                aria-labelledby="aviso-uso-titulo"
-                className="rounded-xl border border-amber-300 bg-amber-50 p-4 animate-[aparecer_.25s_ease-out]"
-              >
-                <p id="aviso-uso-titulo" className="flex items-center gap-2 text-sm font-semibold text-navy-900">
-                  <CircleAlert size={16} className="shrink-0 text-amber-600" /> Antes de enviar
-                </p>
-                <p className="mt-1.5 text-[13px] leading-relaxed text-slate-700">
-                  Si al analizar su caso nos falta información para responderle, deberá enviar la consulta nuevamente por
-                  este medio con los datos que falten. Esa nueva consulta se descontará de sus consultas disponibles
-                  {prueba ? ` (hoy le quedan ${prueba.restantes} de ${prueba.limite})` : ""}.
-                </p>
-                <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:justify-end">
-                  <button type="button" onClick={volverAConsulta} className={claseSecundario}>
-                    <ArrowLeft size={15} /> Volver a mi consulta
-                  </button>
-                  <BotonPrincipal onClick={enviarConsulta} disabled={bloqueado}>
-                    Entendido, enviar consulta <SendHorizontal size={16} />
+                  <BotonPrincipal onClick={enviarConsulta} disabled={bloqueado} className="py-2.5">
+                    Enviar consulta <SendHorizontal size={16} />
                   </BotonPrincipal>
                 </div>
               </div>
@@ -1463,7 +1360,7 @@ export const ChatConsulta = () => {
             <div className="flex flex-col gap-2 sm:flex-row">
               {prueba && prueba.restantes > 0 ? (
                 <>
-                  <Link to="/loginPage" className={claseSecundario}>
+                  <Link to="/intranetClientes" className={claseSecundario}>
                     Ver mis consultas
                   </Link>
                   <BotonPrincipal onClick={otraConsulta} disabled={bloqueado}>
@@ -1482,8 +1379,6 @@ export const ChatConsulta = () => {
           </div>
         )}
       </div>
-
-      <ModalRegistro isOpen={registroAbierto} onClose={cerrarRegistro} onYaTengoCuenta={elegirRuc} />
     </div>
   );
 };

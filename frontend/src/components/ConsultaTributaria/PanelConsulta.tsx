@@ -6,8 +6,8 @@ import { DIAS_PRUEBA, LIMITE, MAX_ARCHIVOS, MAX_MB, MEMBRESIA } from "./datos";
 const PASOS_PROCESO = [
   {
     icono: MessagesSquare,
-    titulo: "Cree su usuario o ingrese su RUC",
-    texto: "Cree su usuario en un minuto y active 30 días gratis, o ingrese su RUC si ya lo tiene. Luego escriba su consulta y adjunte sus PDF.",
+    titulo: "Cree su usuario o ingrese",
+    texto: "Cree su usuario en un minuto y active 30 días gratis, o ingrese con su correo y contraseña. Complete el perfil de su empresa una sola vez y escriba su consulta.",
   },
   {
     icono: UserRoundCheck,
@@ -48,7 +48,7 @@ export const ComoFunciona = () => (
 export const TarjetaMembresia = () => (
   <div className="rounded-2xl border border-slate-200 bg-white p-5">
     <p className="text-xs font-semibold uppercase tracking-widest text-slate-400">Membresía tributaria</p>
-    <p className="mt-2 text-[0.95rem] font-semibold leading-snug text-navy-900">Esta consultoría es parte de la Membresía MHORIZON</p>
+    <p className="mt-2 text-[0.95rem] font-semibold leading-snug text-navy-900">Esta consulta tributaria es parte de la Membresía MHORIZON</p>
     <p className="mt-1.5 text-[0.82rem] leading-relaxed text-slate-500">
       Después de la prueba puede seguir con hasta 10 consultas al mes por una cuota fija (USD 110 + IVA), sin permanencia.
     </p>
@@ -92,7 +92,7 @@ const PREGUNTAS = [
   },
   {
     p: "¿Para qué me piden mi RUC?",
-    r: "El RUC identifica su membresía: con él ingresa al chat para consultar y nosotros sabemos cuántas consultas le quedan. Con su correo y su celular le enviamos la respuesta y podemos aclarar su caso si hace falta.",
+    r: "El RUC identifica la membresía de su empresa: así sabemos cuántas consultas le quedan. Para ingresar al chat usa su correo y su contraseña, y con su correo y su celular le enviamos la respuesta y podemos aclarar su caso si hace falta.",
   },
   {
     p: "¿Cómo recibo la respuesta?",

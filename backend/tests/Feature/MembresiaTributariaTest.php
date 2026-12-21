@@ -32,6 +32,10 @@ class MembresiaTributariaTest extends TestCase
             'database/migrations/2026_12_15_100000_add_usuario_a_consultas.php',
             'database/migrations/2026_12_16_100000_create_membresias_table.php',
             'database/migrations/2026_12_17_100000_add_solicitud_a_membresias.php',
+            'database/migrations/2026_12_17_110000_add_aviso_fin_a_membresias.php',
+            'database/migrations/2026_12_18_100000_add_datos_empresa_a_membresias.php',
+            'database/migrations/2026_12_19_100000_add_aviso_vence_a_membresias.php',
+            'database/migrations/2026_12_21_100000_add_perfil_tributario_a_membresias.php',
             'database/migrations/2026_03_20_230947_create_personal_access_tokens_table.php',
         ]]);
 
@@ -644,7 +648,7 @@ class MembresiaTributariaTest extends TestCase
         $this->postJson('/api/membresia/solicitud', ['ruc' => '1790012345001', 'tipo' => 'renovacion'])->assertNotFound();
         $this->postJson('/api/membresia/solicitud', ['ruc' => '0992345678001', 'tipo' => 'consultas'])->assertOk()
             ->assertJsonPath('solicitud.tipo', 'consultas');
-        Mail::assertSent(MembresiaSolicitudMail::class, fn ($mail) => $mail->desde === 'el chat de consultoría');
+        Mail::assertSent(MembresiaSolicitudMail::class, fn ($mail) => $mail->desde === 'el chat de consulta tributaria');
         $this->postJson('/api/membresia/ruc', ['ruc' => '0992345678001'])->assertJsonPath('solicitud.tipo', 'consultas');
 
         // Con las consultas agregadas, se atiende
@@ -668,5 +672,136 @@ class MembresiaTributariaTest extends TestCase
             ->assertJsonPath('membresia.puede_consultar', false);
         $this->assertCount(1, $this->getJson('/api/mis-consultas')->assertOk()->json());
         $this->getJson('/api/sesion')->assertOk()->assertJsonPath('membresia.estado', 'vencida');
+    }
+
+    // ------------------------------------------------------------------ Perfil tributario (chat, una sola vez)
+
+    private function perfil(array $cambios = []): array
+    {
+        return array_merge([
+            'ruc'                 => '0992345678001',
+            'actividad_economica' => 'Venta de repuestos automotrices',
+            'tipo_contribuyente'  => 'Sociedad nacional',
+            'regimen_tributario'  => 'Régimen general',
+            'condiciones'         => ['Realiza importaciones', 'Agente de retención designado por el SRI'],
+        ], $cambios);
+    }
+
+    public function test_el_perfil_tributario_se_pide_completo_la_primera_vez(): void
+    {
+        $m = $this->registrar();
+        $this->postJson('/api/membresia/ruc', ['ruc' => $m->ruc])->assertJsonPath('datos_completos', false);
+
+        // Sin tipo de contribuyente ni régimen no está completo
+        $this->postJson('/api/membresia/datos', $this->perfil(['tipo_contribuyente' => '', 'regimen_tributario' => '']))
+            ->assertUnprocessable()->assertJsonValidationErrors(['tipo_contribuyente', 'regimen_tributario']);
+        // Solo opciones de la lista
+        $this->postJson('/api/membresia/datos', $this->perfil(['regimen_tributario' => 'RISE', 'condiciones' => ['Exento']]))
+            ->assertUnprocessable()->assertJsonValidationErrors(['regimen_tributario', 'condiciones.0']);
+
+        $this->postJson('/api/membresia/datos', $this->perfil())->assertOk()->assertJsonPath('datos_completos', true);
+        $m->refresh();
+        $this->assertSame('Sociedad nacional', $m->tipo_contribuyente);
+        // Se guardan en el orden de la lista, no en el que se marcaron
+        $this->assertSame(['Agente de retención designado por el SRI', 'Realiza importaciones'], $m->condiciones);
+    }
+
+    public function test_otros_pide_especificar_y_se_guarda_con_el_texto(): void
+    {
+        $m = $this->registrar();
+        $this->postJson('/api/membresia/datos', $this->perfil(['tipo_contribuyente' => 'Otros', 'regimen_tributario' => 'Otros regímenes especiales']))
+            ->assertUnprocessable()->assertJsonValidationErrors(['tipo_contribuyente_otro', 'regimen_otro']);
+
+        $this->postJson('/api/membresia/datos', $this->perfil([
+            'tipo_contribuyente' => 'Otros', 'tipo_contribuyente_otro' => 'Cooperativa de ahorro y crédito',
+            'regimen_tributario' => 'Otros regímenes especiales', 'regimen_otro' => 'Régimen de zonas especiales',
+            'condiciones' => [],
+        ]))->assertOk();
+        $m->refresh();
+        $this->assertSame('Otros: Cooperativa de ahorro y crédito', $m->tipo_contribuyente);
+        $this->assertSame('Otros regímenes especiales: Régimen de zonas especiales', $m->regimen_tributario);
+        $this->assertNull($m->condiciones);
+    }
+
+    public function test_al_actualizar_lo_que_queda_en_blanco_no_cambia(): void
+    {
+        $m = $this->registrar();
+        $this->postJson('/api/membresia/datos', $this->perfil())->assertOk();
+        // Sin condiciones en el envío: se conservan
+        $this->postJson('/api/membresia/datos', ['ruc' => $m->ruc, 'regimen_tributario' => 'RIMPE – Emprendedor'])->assertOk();
+        $m->refresh();
+        $this->assertSame('RIMPE – Emprendedor', $m->regimen_tributario);
+        $this->assertSame('Venta de repuestos automotrices', $m->actividad_economica);
+        $this->assertCount(2, $m->condiciones);
+    }
+
+    public function test_la_consulta_lleva_el_perfil_y_la_sesion_lo_muestra(): void
+    {
+        $r = $this->postJson('/api/membresia/registro', $this->registro())->assertCreated();
+        $this->postJson('/api/membresia/datos', $this->perfil(['info_adicional' => 'Tenemos dos sucursales.']))->assertOk();
+        // Sin tema: el chat ya no lo pide
+        $datos = $this->consulta();
+        unset($datos['tipo']);
+        $this->postJson('/api/membresia/consulta', $datos)->assertCreated();
+
+        $this->assertSame('tributaria_contable', ConsultaTributaria::firstOrFail()->tipo);
+        $texto = ConsultaTributaria::firstOrFail()->consulta;
+        $this->assertStringContainsString("Perfil de la empresa:\nActividad económica: Venta de repuestos automotrices", $texto);
+        $this->assertStringContainsString('Tipo de contribuyente: Sociedad nacional', $texto);
+        $this->assertStringNotContainsString('Ingresos anuales', $texto);
+        $this->assertStringContainsString('Condiciones: Agente de retención designado por el SRI, Realiza importaciones', $texto);
+        $this->assertStringContainsString('Información adicional: Tenemos dos sucursales.', $texto);
+
+        // El perfil solo se ve con la sesión iniciada (la verificación por RUC no lo devuelve)
+        $this->postJson('/api/membresia/ruc', ['ruc' => '0992345678001'])->assertJsonMissingPath('perfil');
+        $this->withToken($r->json('sesion.token'))->getJson('/api/sesion')->assertOk()
+            ->assertJsonPath('membresia.perfil.regimen_tributario', 'Régimen general')
+            ->assertJsonPath('membresia.perfil.condiciones.1', 'Realiza importaciones');
+    }
+
+    // ------------------------------------------------------------------ Ajustes de cuenta del Portal Cliente
+
+    public function test_el_miembro_cambia_su_correo_y_su_contrasena_confirmando_la_actual(): void
+    {
+        $r = $this->postJson('/api/membresia/registro', $this->registro())->assertCreated();
+        $token = $r->json('sesion.token');
+
+        // Sin la contraseña actual correcta no cambia nada
+        $this->withToken($token)->putJson('/api/mi-cuenta', ['password_actual' => 'otra', 'correo' => 'nuevo@andina.com'])
+            ->assertUnprocessable()->assertJsonValidationErrors(['password_actual']);
+        // Las contraseñas nuevas deben coincidir
+        $this->withToken($token)->putJson('/api/mi-cuenta', ['password_actual' => 'Andina2026', 'password' => 'Nueva2026x', 'password_confirmation' => 'otra'])
+            ->assertUnprocessable()->assertJsonValidationErrors(['password']);
+        // Solo correo y contraseña: lo demás se ignora
+        $this->withToken($token)->putJson('/api/mi-cuenta', [
+            'password_actual' => 'Andina2026', 'correo' => ' Nuevo@Andina.com ', 'password' => 'Nueva2026x', 'password_confirmation' => 'Nueva2026x',
+            'rol_id' => 3, 'nombre' => 'Otro',
+        ])->assertOk()->assertJsonPath('usuario.correo', 'nuevo@andina.com');
+
+        $m = Membresia::firstOrFail();
+        $this->assertSame('nuevo@andina.com', $m->correo);
+        $u = \App\Models\Usuario::findOrFail($m->usuario_id);
+        $this->assertSame(4, (int) $u->rol_id);
+        $this->assertNotSame('Otro', $u->nombre);
+
+        // La contraseña nueva reemplaza a la anterior (el login de prueba necesita tablas de MySQL que aquí no están)
+        $this->assertSame('nuevo@andina.com', $u->correo);
+        $this->assertTrue(\Illuminate\Support\Facades\Hash::check('Nueva2026x', $u->password_hash));
+        $this->assertFalse(\Illuminate\Support\Facades\Hash::check('Andina2026', $u->password_hash));
+    }
+
+    public function test_no_puede_usar_el_correo_de_otra_cuenta(): void
+    {
+        $this->postJson('/api/membresia/registro', $this->registro(['ruc' => '1790012345001', 'correo' => 'otra@empresa.com', 'telefono' => '098 765 4321']))->assertCreated();
+        $token = $this->postJson('/api/membresia/registro', $this->registro())->assertCreated()->json('sesion.token');
+
+        $this->withToken($token)->putJson('/api/mi-cuenta', ['password_actual' => 'Andina2026', 'correo' => 'otra@empresa.com'])
+            ->assertUnprocessable()->assertJsonValidationErrors(['correo']);
+        // Sin nada nuevo
+        $this->withToken($token)->putJson('/api/mi-cuenta', ['password_actual' => 'Andina2026', 'correo' => 'maria@andina.com'])
+            ->assertUnprocessable();
+        // Un colaborador no usa esta ruta
+        \Laravel\Sanctum\Sanctum::actingAs(\App\Models\Usuario::create(['rol_id' => 1, 'nombre' => 'C', 'apellido' => 'A', 'correo' => 'c@mhorizon.com', 'password_hash' => 'x', 'activo' => true]));
+        $this->putJson('/api/mi-cuenta', ['password_actual' => 'x', 'correo' => 'z@z.com'])->assertForbidden();
     }
 }

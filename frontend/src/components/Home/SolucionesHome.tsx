@@ -218,7 +218,7 @@ export const SolucionesHome = () => {
             </span>
             <div>
               <p className="font-bold text-blue-200">¿No sabe por dónde empezar?</p>
-              <p className="text-sm text-blue-200/65">Cuéntenos su caso en el chat de consultoría y un especialista le orienta.</p>
+              <p className="text-sm text-blue-200/65">Cuéntenos su caso en el chat de consulta tributaria y un especialista le orienta.</p>
             </div>
           </div>
           <Link

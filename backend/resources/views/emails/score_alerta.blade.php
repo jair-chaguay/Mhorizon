@@ -51,7 +51,7 @@
         @endif
 
         <p style="margin-top: 30px; font-size: 12px; color: #999; text-align: center;">
-            Este es un mensaje automático generado por MHorizon Portal.
+            Este es un mensaje automático generado por MHORIZON Portal.
         </p>
     </div>
 </body>

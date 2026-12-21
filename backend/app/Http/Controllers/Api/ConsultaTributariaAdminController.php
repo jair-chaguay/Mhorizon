@@ -60,6 +60,22 @@ class ConsultaTributariaAdminController extends Controller
         return response()->json($data);
     }
 
+    // Solo administradores (rol 3): borra la consulta, sus aclaraciones y sus archivos.
+    // Si era de una membresía y del período en curso, deja de contar en el saldo del cliente.
+    public function destroy(int $id)
+    {
+        $consulta = ConsultaTributaria::findOrFail($id);
+
+        \Illuminate\Support\Facades\DB::transaction(function () use ($consulta) {
+            // La consulta que la reestructuró (si existe) queda sin origen en lugar de apuntar a una que ya no está
+            ConsultaTributaria::where('consulta_origen_id', $consulta->id)->update(['consulta_origen_id' => null]);
+            $consulta->delete(); // las aclaraciones se borran en cascada
+        });
+        Storage::disk('local')->deleteDirectory("consultas-tributarias/{$consulta->id}");
+
+        return response()->json(['success' => true]);
+    }
+
     public function guardar(Request $request, int $id)
     {
         $data = $request->validate(['respuesta' => 'required|string|max:300000']);

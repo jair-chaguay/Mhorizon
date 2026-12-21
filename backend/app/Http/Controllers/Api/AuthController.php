@@ -76,7 +76,7 @@ class AuthController extends Controller
         $token = $usuario->createToken('MHorizonApp')->plainTextToken;
 
         return response()->json([
-            'message' => 'Bienvenido a MHorizon',
+            'message' => 'Bienvenido a MHORIZON',
             'token' => $token,
             'usuario' => $usuario, 
             'status' => 200

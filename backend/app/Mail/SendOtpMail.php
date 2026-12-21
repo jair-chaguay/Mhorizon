@@ -19,7 +19,7 @@ class SendOtpMail extends Mailable
 
     public function build()
     {
-        return $this->subject('Código de Verificación - MHorizon')
+        return $this->subject('Código de Verificación - MHORIZON')
                     ->view('emails.otp'); 
     }
 }

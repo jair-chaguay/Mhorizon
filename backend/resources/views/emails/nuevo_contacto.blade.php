@@ -38,7 +38,7 @@
             </div>
         </div>
         <div class="footer">
-            <p>Este es un correo automático generado por el sistema Gestor Tributario de Mhorizon.</p>
+            <p>Este es un correo automático generado por el sistema Gestor Tributario de MHORIZON.</p>
         </div>
     </div>
 </body>

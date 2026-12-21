@@ -1,4 +1,4 @@
-// Datos y reglas del chat de consultoría tributaria y contable (/consulta-tributaria).
+// Datos y reglas del chat de consulta tributaria y contable (/consulta-tributaria).
 // Los límites y listas coinciden con ConsultaTributariaController.php y Consultante.php: si cambian allá, cambiarlos aquí.
 
 export type Campo = "nombres" | "titulo" | "correo" | "telefono" | "empresa" | "ciudad" | "cargo" | "actividad_economica" | "ingresos";
@@ -31,7 +31,7 @@ export const MAX_CONSULTA = 5000;
 export const MEMBRESIA = "/soluciones/membresia";
 export const WHATSAPP =
   "https://wa.me/593983643310?text=" +
-  encodeURIComponent("Hola, quisiera hablar con un especialista sobre una consultoría tributaria.");
+  encodeURIComponent("Hola, quisiera hablar con un especialista sobre una consulta tributaria.");
 // Para pedir consultas sueltas cuando se acabaron las del período (el equipo las agrega desde la intranet)
 export const WHATSAPP_MAS_CONSULTAS =
   "https://wa.me/593983643310?text=" +
@@ -51,6 +51,50 @@ export const VACIO: Datos = {
 
 export const INGRESOS = ["Hasta USD 20.000", "USD 20.001 a 300.000", "USD 300.001 a 1.000.000", "Más de USD 1.000.000"];
 
+// Perfil tributario de la empresa (se pide una vez en el chat). Mismas listas que el servidor (Membresia.php).
+export const OTRO_TIPO = "Otros";
+export const OTRO_REGIMEN = "Otros regímenes especiales";
+
+export const TIPOS_CONTRIBUYENTE = [
+  "Persona natural obligada a llevar contabilidad",
+  "Persona natural no obligada a llevar contabilidad",
+  "Sociedad nacional",
+  "Sucursal de sociedad extranjera",
+  "Entidad del sector público",
+  "Institución privada sin fines de lucro",
+  "Fideicomiso mercantil",
+  "Consorcio o asociación de empresas",
+  OTRO_TIPO,
+];
+
+export const REGIMENES = [
+  "Régimen general",
+  "RIMPE – Emprendedor",
+  "RIMPE – Negocio Popular",
+  "Régimen de impuesto a la renta único",
+  OTRO_REGIMEN,
+];
+
+export const CONDICIONES = [
+  "Contribuyente especial",
+  "Gran contribuyente",
+  "Agente de retención designado por el SRI",
+  "Artesano calificado",
+  "Exportador habitual",
+  "Realiza importaciones",
+  "Realiza pagos al exterior",
+  "Acogido al régimen de zonas francas",
+  "Sujeto al ICE",
+  "Aplica NIIF completas",
+  "Aplica NIIF para PYMES",
+];
+
+// "Otros: cooperativa" se guarda así; para editarlo se separa en la opción y lo que escribió
+export const separarOtro = (valor: string | null | undefined, otro: string): { opcion: string; texto: string } => {
+  const v = valor ?? "";
+  return v.startsWith(`${otro}: `) ? { opcion: otro, texto: v.slice(otro.length + 2) } : { opcion: v, texto: "" };
+};
+
 export const TIPOS: { id: Tipo; texto: string }[] = [
   { id: "tributaria", texto: "Tributaria" },
   { id: "contable", texto: "Contable" },
@@ -64,7 +108,7 @@ export const CAMPOS: DefCampo[] = [
     campo: "nombres",
     etiqueta: "Nombres y apellidos",
     pregunta:
-      "Hola, soy el asistente de MHORIZON. Le haré unas preguntas para preparar su consultoría; todas son necesarias para analizar su caso. Para empezar, ¿cuáles son sus nombres y apellidos?",
+      "Hola, soy el asistente de MHORIZON. Le haré unas preguntas para preparar su consulta; todas son necesarias para analizar su caso. Para empezar, ¿cuáles son sus nombres y apellidos?",
     falta: "Debe ingresar sus nombres y apellidos para continuar.",
     autoComplete: "name",
     placeholder: "María Fernanda López Pérez",

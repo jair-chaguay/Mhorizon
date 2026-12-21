@@ -32,7 +32,7 @@ const SidebarCliente: React.FC<Props> = ({ activeView, onViewChange, isOpen, set
             setRazonSocial('Empresa no encontrada');
           }
         } else {
-          // Miembro de la membresía de consultoría: la empresa sale de su membresía
+          // Miembro de la membresía de consulta tributaria: la empresa sale de su membresía
           try {
             const res = await api.get('/mi-membresia');
             setRazonSocial(res.data?.membresia?.empresa || user.nombre || 'Mi empresa');
@@ -107,9 +107,6 @@ const SidebarCliente: React.FC<Props> = ({ activeView, onViewChange, isOpen, set
   // Mismo portal para clientes y miembros; los miembros solo ven Mis Consultas e Informativos (y Configuración)
   const menuItems = miembro ? todasLasOpciones.filter((o) => VISTAS_MIEMBRO.includes(o.id as ViewClienteID)) : todasLasOpciones;
 
-  const fullName = `${razonSocial.substring(0,2)}`.toUpperCase();
-  const avatarName = encodeURIComponent(fullName || 'User');
-
   return (
     <>
       <div 
@@ -172,13 +169,10 @@ const SidebarCliente: React.FC<Props> = ({ activeView, onViewChange, isOpen, set
         </nav>
 
         <div className="mx-3 mb-3 pt-3 px-2 border-t border-white/10 shrink-0">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 shrink-0 rounded-lg bg-white/10 flex items-center justify-center overflow-hidden">
-              <img src={`https://ui-avatars.com/api/?name=${avatarName}&background=D98005&color=fff`} alt="User" className="w-full h-full object-cover" />
-            </div>
+          <div>
             <div className="min-w-0 overflow-hidden">
               <p className="text-sm font-semibold text-white truncate" title={razonSocial}>{razonSocial}</p>
-              <p className="text-xs text-slate-400 truncate">{miembro ? 'Membresía de consultoría' : 'Empresa Activa'}</p>
+              <p className="text-xs text-slate-400 truncate">{miembro ? 'Membresía de consulta tributaria' : 'Empresa Activa'}</p>
             </div>
           </div>
         </div>

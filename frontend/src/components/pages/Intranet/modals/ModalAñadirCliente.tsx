@@ -1,6 +1,9 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import React, { useState, useEffect } from 'react';
+import { Loader2, Plus, Trash2, TriangleAlert, X } from 'lucide-react';
 import api from '../../../../api/axios';
+import { ListaDesplegable } from '../../../ListaDesplegable';
+import { Bloque, Campo, Ficha, Interruptor } from '../PiezasFormulario';
 
 const validarModulo10 = (cedula: string): boolean => {
     const coeficientes = [2, 1, 2, 1, 2, 1, 2, 1, 2];
@@ -159,6 +162,14 @@ export const ModalAñadirCliente: React.FC<ModalAñadirClienteProps> = ({ isOpen
         }
     }, [isOpen]);
 
+    // Esc cierra el formulario (como la X)
+    useEffect(() => {
+        if (!isOpen) return;
+        const alTeclear = (e: KeyboardEvent) => e.key === 'Escape' && !loading && onClose();
+        document.addEventListener('keydown', alTeclear);
+        return () => document.removeEventListener('keydown', alTeclear);
+    }, [isOpen, loading, onClose]);
+
     const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault();
         setErrorMsg('');
@@ -222,208 +233,175 @@ export const ModalAñadirCliente: React.FC<ModalAñadirClienteProps> = ({ isOpen
     if (!isOpen) return null;
 
     return (
-        <div id="add-client-modal" className="fixed inset-0 bg-slate-900/50 z-[150] flex justify-center items-center p-4 transition-opacity duration-300">
-            <div className="bg-white rounded-xl shadow-2xl w-full max-w-lg p-8 relative transform scale-100 transition-transform duration-300 max-h-[90vh] overflow-y-auto no-scrollbar">
+        <div id="add-client-modal" className="font-intranet fixed inset-0 z-[150] flex items-end justify-center bg-slate-900/50 transition-opacity duration-300 sm:items-center sm:p-4">
+            <div
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="anadir-cliente-titulo"
+                className="flex max-h-[94vh] w-full max-w-3xl flex-col overflow-hidden rounded-t-2xl bg-white shadow-2xl sm:rounded-2xl"
+            >
+                <header className="relative border-b border-slate-100 px-6 pb-4 pt-5 sm:px-7">
+                    <p className="text-xs font-medium text-slate-500">Directorio de clientes</p>
+                    <h2 id="anadir-cliente-titulo" className="mt-0.5 text-lg font-semibold tracking-tight text-slate-900">Añadir cliente</h2>
+                    <p className="mt-1 text-sm text-slate-500">Registra la empresa, quién la gestiona y su usuario del Portal Cliente.</p>
+                    <button
+                        type="button"
+                        onClick={onClose}
+                        aria-label="Cerrar"
+                        className="absolute right-4 top-4 grid h-9 w-9 cursor-pointer place-items-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-900"
+                    >
+                        <X size={18} />
+                    </button>
+                </header>
 
-                <button onClick={onClose} className="absolute top-5 right-5 text-slate-400 hover:text-brand-600 focus:outline-none cursor-pointer">
-                    <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12"></path>
-                    </svg>
-                </button>
+                <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+                    <div className="min-h-0 flex-1 space-y-7 overflow-y-auto px-6 py-6 sm:px-7">
+                        {errorMsg && (
+                            <div role="alert" className="flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+                                <TriangleAlert size={17} className="mt-px shrink-0" />
+                                <span>{errorMsg}</span>
+                            </div>
+                        )}
 
-                <div className="mb-5 border-b border-slate-100 pb-4">
-                    <span className="text-brand-600 font-medium text-xs mb-1 block">Directorio</span>
-                    <h2 className="text-slate-900 font-semibold text-lg tracking-tight">Añadir Nuevo Cliente</h2>
-                </div>
+                        <Bloque titulo="Empresa">
+                            <div className="grid gap-4 sm:grid-cols-2">
+                                <Campo etiqueta="Razón social" htmlFor="ac-razon">
+                                    <input id="ac-razon" type="text" value={razonSocial} onChange={(e) => setRazonSocial(e.target.value)} placeholder="Empresa S.A." className={CAMPO} required />
+                                </Campo>
+                                <Campo etiqueta="RUC o cédula" htmlFor="ac-ruc">
+                                    <input id="ac-ruc" type="text" inputMode="numeric" maxLength={13} value={identificacion} onChange={(e) => setIdentificacion(e.target.value)} placeholder="1790000000001" className={`${CAMPO} tabular-nums`} required />
+                                </Campo>
+                                <div className="sm:col-span-2">
+                                    <Campo etiqueta="Actividad económica" htmlFor="ac-actividad" opcional>
+                                        <textarea id="ac-actividad" value={actividadEconomica} onChange={(e) => setActividadEconomica(e.target.value)} placeholder="Actividad principal de la empresa" rows={2} className={`${CAMPO} resize-none`} />
+                                    </Campo>
+                                </div>
+                            </div>
+                        </Bloque>
 
-                <form onSubmit={handleSubmit} className="space-y-4">
+                        <Bloque titulo="Datos tributarios">
+                            <div className="grid gap-4 sm:grid-cols-3">
+                                <Campo etiqueta="Tipo de contribuyente" id="ac-tipo-etiqueta">
+                                    <ListaDesplegable labelledBy="ac-tipo-etiqueta" opciones={opciones(['Persona Natural', 'Sociedad'])} value={tipoContribuyente} onChange={setTipoContribuyente} className={CAMPO} />
+                                </Campo>
+                                <Campo etiqueta="Régimen tributario" id="ac-regimen-etiqueta">
+                                    <ListaDesplegable labelledBy="ac-regimen-etiqueta" opciones={opciones(['General', 'RIMPE', 'Grande Contribuyente', 'Contribuyente Especial', 'Exportador habitual'])} value={regimenTributario} onChange={setRegimenTributario} className={CAMPO} />
+                                </Campo>
+                                <Campo etiqueta="Sector" id="ac-sector-etiqueta">
+                                    <ListaDesplegable labelledBy="ac-sector-etiqueta" opciones={opciones(['Servicios', 'Comercial', 'Industrial', 'Turismo', 'Financiero', 'Otros'])} value={sector} onChange={setSector} className={CAMPO} />
+                                </Campo>
+                                <Campo etiqueta="Score tributario" htmlFor="ac-score" ayuda="De 0 a 100">
+                                    <input id="ac-score" type="number" value={score} onChange={(e) => setScore(Number(e.target.value))} max="100" min="0" className={`${CAMPO} tabular-nums`} required />
+                                </Campo>
+                                <label className="flex cursor-pointer items-center justify-between gap-4 self-start rounded-lg border border-slate-200 px-4 py-2.5 sm:col-span-2 sm:mt-[1.375rem]">
+                                    <span>
+                                        <span className="block text-sm font-medium text-slate-800">Agente de retención</span>
+                                        <span className="block text-xs text-slate-500">Designado por el SRI</span>
+                                    </span>
+                                    <Interruptor checked={agenteRetencion} onChange={(e) => setAgenteRetencion(e.target.checked)} />
+                                </label>
+                            </div>
+                        </Bloque>
 
-                    {errorMsg && (
-                        <div className="bg-red-50 text-red-600 p-3 rounded-lg text-sm font-medium border border-red-100 flex items-start gap-2">
-                            <svg className="w-5 h-5 mt-0.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
-                            <span>{errorMsg}</span>
-                        </div>
-                    )}
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div>
-                            <label className="block text-[13px] font-semibold text-slate-700 mb-1.5">Razón Social</label>
-                            <input type="text" value={razonSocial} onChange={(e) => setRazonSocial(e.target.value)} placeholder="Ej. Empresa S.A." className="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-lg text-slate-800 text-sm outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20" required />
-                        </div>
-                        <div>
-                            <label className="block text-[13px] font-semibold text-slate-700 mb-1.5">RUC / Cédula</label>
-                            <input type="text" maxLength={13} value={identificacion} onChange={(e) => setIdentificacion(e.target.value)} placeholder="Ej. 1790000000001" className="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-lg text-slate-800 text-sm outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20" required />
-                        </div>
-
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-4">
-
-                        <div>
-                            <label className="block text-[13px] font-semibold text-slate-700 mb-1.5">Score Tributario</label>
-                            <input type="number" value={score} onChange={(e) => setScore(Number(e.target.value))} max="100" min="0" className="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-lg text-slate-800 text-sm outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20" required />
-                        </div>
-                        <div>
-                            <label className="block text-[13px] font-semibold text-slate-700 mb-2">Tipos de Servicio Contratados</label>
-                            <div className="flex flex-wrap gap-3 bg-slate-50 p-3 rounded-lg border border-slate-200">
-                                {['Impuestos', 'Outsourcing contable', 'Auditoria', 'Trabajos especiales', 'Outsourcing de Nomina'].map(servicio => (
-                                    <label key={servicio} className="flex items-center gap-2 cursor-pointer text-slate-700 text-sm">
-                                        <input
-                                            type="checkbox"
-                                            value={servicio}
-                                            checked={tiposServicioSeleccionados.includes(servicio)}
-                                            onChange={handleServicioChange}
-                                            className="w-4 h-4 text-brand-600 border-slate-300 rounded focus:ring-brand-600/20"
-                                        />
-                                        {servicio}
-                                    </label>
+                        <Bloque titulo="Servicios contratados">
+                            <div className="flex flex-wrap gap-2">
+                                {['Impuestos', 'Outsourcing contable', 'Auditoria', 'Trabajos especiales', 'Outsourcing de Nomina'].map((servicio) => (
+                                    <Ficha key={servicio} texto={servicio} value={servicio} checked={tiposServicioSeleccionados.includes(servicio)} onChange={handleServicioChange} />
                                 ))}
                             </div>
-                        </div>
-                    </div>
+                        </Bloque>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-
-                        <div>
-                            <label className="block text-[13px] font-semibold text-slate-700 mb-1.5">Sector</label>
-                            <select value={sector} onChange={(e) => setSector(e.target.value)} className="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-lg text-slate-800 text-sm outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20">
-                                <option value="Servicios">Servicios</option>
-                                <option value="Comercial">Comercial</option>
-                                <option value="Industrial">Industrial</option>
-                                <option value="Turismo">Turismo</option>
-                                <option value="Financiero">Financiero</option>
-                                <option value="Otros">Otros</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label className="block text-[13px] font-semibold text-slate-700 mb-1.5">Tipo Contribuyente</label>
-                            <select value={tipoContribuyente} onChange={(e) => setTipoContribuyente(e.target.value)} className="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-lg text-slate-800 text-sm outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20">
-                                <option value="Persona Natural">Persona Natural</option>
-                                <option value="Sociedad">Sociedad</option>
-                            </select>
-                        </div>
-                    </div>
-
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div>
-                            <label className="block text-[13px] font-semibold text-slate-700 mb-1.5">Régimen Tributario</label>
-                            <select value={regimenTributario} onChange={(e) => setRegimenTributario(e.target.value)} className="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-lg text-slate-800 text-sm outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20">
-                                <option value="General">General</option>
-                                <option value="RIMPE">RIMPE</option>
-                                <option value="Grande Contribuyente">Grande Contribuyente</option>
-                                <option value="Contribuyente Especial">Contribuyente Especial</option>
-                                <option value="Exportador habitual">Exportador habitual</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label className="block text-[13px] font-semibold text-slate-700 mb-1.5">Agente de Retención</label>
-                            <select value={agenteRetencion ? "true" : "false"} onChange={(e) => setAgenteRetencion(e.target.value === "true")} className="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-lg text-slate-800 text-sm outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20">
-                                <option value="false">NO</option>
-                                <option value="true">SI</option>
-                            </select>
-                        </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-
-                        <div>
-                            <label className="block text-[13px] font-semibold text-slate-700 mb-1.5">Correo <span className="text-slate-400 font-normal normal-case tracking-normal">(Usuario 1)</span></label>
-                            <input type="email" value={correo} onChange={(e) => setCorreo(e.target.value)} placeholder="correo@empresa.com" className="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-lg text-slate-800 text-sm outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20" required />
-                        </div>
-                        <div>
-                            <label className="block text-[13px] font-semibold text-slate-700 mb-1.5">Contraseña (Acceso)</label>
-                            <input type="text" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Clave de acceso" className="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-lg text-slate-800 text-sm outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20" required minLength={8} />
-                        </div>
-                    </div>
-
-
-
-                    <div>
-                        <label className="block text-[13px] font-semibold text-slate-700 mb-1.5">Actividad Económica</label>
-                        <textarea value={actividadEconomica} onChange={(e) => setActividadEconomica(e.target.value)} placeholder="Describa brevemente la actividad económica principal..." rows={2} className="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-lg text-slate-800 text-sm outline-none focus:border-brand-600 resize-none focus:ring-2 focus:ring-brand-600/20" />
-                    </div>
-
-                    <div>
-                        <label className="block text-[13px] font-semibold text-slate-700 mb-1.5">Gestionado Por (Selecciona uno o más)</label>
-                        <div className="w-full border border-slate-200 rounded-lg max-h-36 overflow-y-auto bg-slate-50 p-2 space-y-1">
-                            {usuariosGestores.map((u) => (
-                                <label key={u.id} className="flex items-center gap-3 p-2 hover:bg-slate-100 rounded-md cursor-pointer transition-colors">
-                                    <input
-                                        type="checkbox"
-                                        checked={gestoresSeleccionados.includes(u.id)}
-                                        onChange={(e) => {
-                                            if (e.target.checked) {
-                                                setGestoresSeleccionados([...gestoresSeleccionados, u.id]);
-                                            } else {
-                                                setGestoresSeleccionados(gestoresSeleccionados.filter(id => id !== u.id));
-                                            }
-                                        }}
-                                        className="w-4 h-4 text-brand-600 border-slate-300 rounded focus:ring-brand-600/20"
-                                    />
-                                    <span className="text-sm font-medium text-slate-900">{u.nombre} {u.apellido}</span>
-                                </label>
-                            ))}
-                            {usuariosGestores.length === 0 && (
-                                <p className="text-xs text-slate-400 p-2">No hay gestores disponibles.</p>
+                        <Bloque titulo="Gestionado por" ayuda="Elija al menos una persona del equipo.">
+                            {usuariosGestores.length > 0 ? (
+                                <div className="flex flex-wrap gap-2">
+                                    {usuariosGestores.map((u) => (
+                                        <Ficha
+                                            key={u.id}
+                                            texto={`${u.nombre} ${u.apellido}`}
+                                            checked={gestoresSeleccionados.includes(u.id)}
+                                            onChange={(e) => {
+                                                if (e.target.checked) {
+                                                    setGestoresSeleccionados([...gestoresSeleccionados, u.id]);
+                                                } else {
+                                                    setGestoresSeleccionados(gestoresSeleccionados.filter(id => id !== u.id));
+                                                }
+                                            }}
+                                        />
+                                    ))}
+                                </div>
+                            ) : (
+                                <p className="text-sm text-slate-400">No hay gestores disponibles.</p>
                             )}
-                        </div>
-                    </div>
+                        </Bloque>
 
-                    <div className="bg-slate-50 border border-slate-200 p-4 rounded-xl space-y-4">
-                        <div className="flex justify-between items-center pb-2 border-b border-slate-200">
-                            <h3 className="text-[13px] font-semibold text-slate-900">2. Directorio de Contactos</h3>
-                            <button type="button" onClick={agregarRepresentante} className="text-xs text-white bg-brand-600 px-3 py-2.5 cursor-pointer rounded hover:bg-brand-700 transition-colors">
-                                + Añadir Contacto
-                            </button>
-                        </div>
-
-                        {representantes.map((rep, index) => (
-                            <div key={index} className="space-y-4 pb-4 border-b border-slate-200 border-dashed relative pt-2">
-                                {index > 0 && (
-                                    <button type="button" onClick={() => eliminarRepresentante(index)} className="cursor-pointer absolute top-2 right-0 text-red-500 hover:text-red-700 text-xs font-semibold">
-                                        Eliminar
-                                    </button>
-                                )}
-                                
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                    <div>
-                                        <label className="block text-[13px] font-semibold text-slate-700 mb-1.5">Nombre Completo</label>
-                                        <input type="text" value={rep.nombre} onChange={(e) => handleRepresentanteChange(index, 'nombre', e.target.value)} placeholder="Nombre del contacto..." className="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-lg text-slate-800 text-sm outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20" required />
+                        <Bloque
+                            titulo="Contactos"
+                            accion={
+                                <button type="button" onClick={agregarRepresentante} className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-brand-600 hover:text-brand-700">
+                                    <Plus size={14} /> Añadir contacto
+                                </button>
+                            }
+                        >
+                            <div className="space-y-3">
+                                {representantes.map((rep, index) => (
+                                    <div key={index} className="rounded-lg border border-slate-200 p-4">
+                                        <div className="mb-3 flex items-center justify-between gap-2">
+                                            <p className="text-xs font-semibold text-slate-500">{index === 0 ? 'Contacto principal' : `Contacto ${index + 1}`}</p>
+                                            {index > 0 && (
+                                                <button type="button" onClick={() => eliminarRepresentante(index)} className="inline-flex cursor-pointer items-center gap-1 rounded-md px-1.5 py-1 text-xs font-medium text-slate-400 transition hover:bg-rose-50 hover:text-rose-600">
+                                                    <Trash2 size={13} /> Quitar
+                                                </button>
+                                            )}
+                                        </div>
+                                        <div className="grid gap-3 sm:grid-cols-2">
+                                            <Campo etiqueta="Nombre completo" htmlFor={`ac-rep-${index}-nombre`}>
+                                                <input id={`ac-rep-${index}-nombre`} type="text" value={rep.nombre} onChange={(e) => handleRepresentanteChange(index, 'nombre', e.target.value)} className={CAMPO} required />
+                                            </Campo>
+                                            <Campo etiqueta="Cargo" htmlFor={`ac-rep-${index}-cargo`} opcional>
+                                                <input id={`ac-rep-${index}-cargo`} type="text" value={rep.cargo} onChange={(e) => handleRepresentanteChange(index, 'cargo', e.target.value)} placeholder="Gerente general" className={CAMPO} />
+                                            </Campo>
+                                            <Campo etiqueta="Correo" htmlFor={`ac-rep-${index}-correo`} opcional>
+                                                <input id={`ac-rep-${index}-correo`} type="email" value={rep.correo} onChange={(e) => handleRepresentanteChange(index, 'correo', e.target.value)} placeholder="contacto@empresa.com" className={CAMPO} />
+                                            </Campo>
+                                            <Campo etiqueta="Celular" htmlFor={`ac-rep-${index}-telefono`} opcional>
+                                                <input id={`ac-rep-${index}-telefono`} type="tel" value={rep.telefono} onChange={(e) => handleRepresentanteChange(index, 'telefono', e.target.value)} placeholder="099 999 9999" className={`${CAMPO} tabular-nums`} />
+                                            </Campo>
+                                        </div>
                                     </div>
-                                    <div>
-                                        <label className="block text-[13px] font-semibold text-slate-700 mb-1.5">Cargo</label>
-                                        <input type="text" value={rep.cargo} onChange={(e) => handleRepresentanteChange(index, 'cargo', e.target.value)} placeholder="Ej. Gerente General" className="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-lg text-slate-800 text-sm outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20" />
-                                    </div>
-                                </div>
-
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                    <div>
-                                        <label className="block text-[13px] font-semibold text-slate-700 mb-1.5">Correo de Contacto</label>
-                                        <input type="email" value={rep.correo} onChange={(e) => handleRepresentanteChange(index, 'correo', e.target.value)} placeholder="contacto@empresa.com" className="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-lg text-slate-800 text-sm outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20" />
-                                    </div>
-                                    <div>
-                                        <label className="block text-[13px] font-semibold text-slate-700 mb-1.5">Teléfono Personal/Móvil</label>
-                                        <input type="text" value={rep.telefono} onChange={(e) => handleRepresentanteChange(index, 'telefono', e.target.value)} placeholder="Ej. 0999999999" className="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-lg text-slate-800 text-sm outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20" />
-                                    </div>
-                                </div>
+                                ))}
                             </div>
-                        ))}
+                        </Bloque>
+
+                        <Bloque titulo="Acceso al Portal Cliente" ayuda="Con este correo y contraseña el cliente entra a ver sus documentos.">
+                            <div className="grid gap-4 sm:grid-cols-2">
+                                <Campo etiqueta="Correo del usuario" htmlFor="ac-correo">
+                                    <input id="ac-correo" type="email" value={correo} onChange={(e) => setCorreo(e.target.value)} placeholder="correo@empresa.com" autoComplete="off" className={CAMPO} required />
+                                </Campo>
+                                <Campo etiqueta="Contraseña" htmlFor="ac-clave" ayuda="8 caracteres o más">
+                                    <input id="ac-clave" type="text" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="off" className={CAMPO} required minLength={8} />
+                                </Campo>
+                            </div>
+                        </Bloque>
                     </div>
 
-
-                    <div className="flex gap-3 pt-4 border-t border-slate-100">
-                        <button type="button" onClick={onClose} disabled={loading} className="flex-1 py-2.5 border border-slate-200 rounded-md text-slate-600 font-semibold text-sm hover:bg-slate-50 transition-colors cursor-pointer">
+                    <footer className="flex flex-col-reverse gap-2 border-t border-slate-100 bg-white px-6 py-4 sm:flex-row sm:justify-end sm:px-7">
+                        <button type="button" onClick={onClose} disabled={loading} className="cursor-pointer rounded-lg border border-slate-200 px-5 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 disabled:opacity-50">
                             Cancelar
                         </button>
-
-                        <button type="submit" disabled={loading} className={`flex-1 py-2.5 text-white rounded-md font-semibold text-sm transition-colors cursor-pointer ${loading ? 'bg-slate-400' : 'bg-brand-600 hover:bg-brand-700'}`}>
-                            {loading ? 'Creando...' : 'Añadir Cliente'}
+                        <button type="submit" disabled={loading} className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700 disabled:cursor-wait disabled:opacity-60">
+                            {loading ? <Loader2 size={16} className="animate-spin" /> : <Plus size={16} />}
+                            {loading ? 'Creando…' : 'Añadir cliente'}
                         </button>
-                    </div>
+                    </footer>
                 </form>
             </div>
         </div>
     );
 };
 
+// ------------------------------------------------------------------ Piezas del formulario
+
+const CAMPO =
+    'w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20';
+
+const opciones = (lista: string[]) => lista.map((v) => ({ valor: v, texto: v }));

@@ -1,5 +1,10 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import React, { useEffect, useState } from 'react';
+import {
+    ArrowLeft, Briefcase, Building2, Check, ChevronRight, CircleCheck, Eye, Folder, Hash, Loader2, Pencil, Plus, Trash2, TriangleAlert, Upload, UserRound,
+} from 'lucide-react';
+import { ListaDesplegable } from '../../../ListaDesplegable';
+import { Campo, Ficha, Interruptor } from '../PiezasFormulario';
 import { ScrollReveal } from '../../../ScrollReveal';
 import { type Cliente } from '../types';
 import api from '../../../../api/axios';
@@ -156,6 +161,7 @@ const PerfilCliente: React.FC<PerfilClienteProps> = ({
     );
     const [isSaving, setIsSaving] = useState(false);
     const [errorMsg, setErrorMsg] = useState('');
+    const [guardado, setGuardado] = useState(false);
     const [currentUser, setCurrentUser] = useState<any>(null);
 
     // INICIALIZAR ARREGLOS CUANDO CAMBIE EL CLIENTE
@@ -239,6 +245,13 @@ const PerfilCliente: React.FC<PerfilClienteProps> = ({
             ...prev,
             [name]: targetValue
         }));
+        setGuardado(false);
+    };
+
+    // Para las listas desplegables (devuelven el valor, no un evento)
+    const setCampo = (name: string, value: string | boolean) => {
+        setFormData(prev => ({ ...prev, [name]: value }));
+        setGuardado(false);
     };
 
     // HANDLERS PARA ARREGLOS
@@ -267,6 +280,7 @@ const PerfilCliente: React.FC<PerfilClienteProps> = ({
 
     const handleGuardarPerfil = async () => {
         setErrorMsg('');
+        setGuardado(false);
         const identificacionClean = formData.identificacion.trim();
 
         // Validación estricta únicamente matemática del RUC
@@ -304,7 +318,7 @@ const PerfilCliente: React.FC<PerfilClienteProps> = ({
             }
 
             const { data } = await api.put(`/cliente/${cliente.id}`, payload);
-            alert('Perfil Actualizado Exitosamente.');
+            setGuardado(true);
             onUpdateSuccess(data.cliente);
         } catch (error: any) {
             console.error("Error al actualizar el perfil:", error);
@@ -316,471 +330,474 @@ const PerfilCliente: React.FC<PerfilClienteProps> = ({
     };
 
 
+    const nombresGestores = usuariosGestores
+        .filter((u) => gestoresSeleccionados.includes(u.id))
+        .map((u) => `${u.nombre} ${u.apellido}`);
+    const score = Number(formData.score_tributario ?? 0);
+    const scoreSeguro = Number.isFinite(score) ? Math.max(0, Math.min(100, score)) : 0;
+    const colorScore = scoreSeguro >= 80 ? '#10b981' : scoreSeguro >= 60 ? '#d4681c' : '#e11d48';
+
     return (
         <ScrollReveal>
-            <style>{`
-                .react-custom-checkbox {
-                    appearance: none; width: 1.25rem; height: 1.25rem; border: 2px solid #D1D5DB; border-radius: 0.25rem;
-                    background-color: white; cursor: pointer; position: relative; transition: all 0.2s;
-                }
-                .react-custom-checkbox:checked { background-color: #D98005; border-color: #D98005; }
-                .react-custom-checkbox:checked::after {
-                    content: ''; position: absolute; left: 6px; top: 2px; width: 5px; height: 10px;
-                    border: solid white; border-width: 0 2px 2px 0; transform: rotate(45deg);
-                }
-            `}</style>
-
-            <div className="max-w-350 mx-auto space-y-6 reveal-element active">
-                <div className="flex items-center gap-4 mb-2">
-                    <button onClick={onBack} className="p-2 bg-white border border-slate-200 rounded-lg text-slate-500 hover:text-brand-600 transition-colors cursor-pointer">
-                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
+            <div className="max-w-350 mx-auto space-y-5 reveal-element active">
+                {/* Ruta */}
+                <div className="flex flex-wrap items-center gap-3">
+                    <button
+                        type="button"
+                        onClick={onBack}
+                        aria-label="Volver al directorio"
+                        className="grid h-9 w-9 cursor-pointer place-items-center rounded-lg border border-slate-200 bg-white text-slate-500 transition hover:border-slate-300 hover:text-slate-900"
+                    >
+                        <ArrowLeft size={18} />
                     </button>
-                    <div className="flex items-center text-sm font-medium text-slate-500 truncate">
-                        <span className="cursor-pointer hover:text-brand-600 transition-colors" onClick={onBack}>Directorio de Clientes</span>
-                        <svg className="w-4 h-4 mx-2 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7"></path></svg>
-                        <span className="text-slate-900 font-semibold">{canEdit ? 'Perfil Editable' : 'Perfil (Modo Lectura)'}</span>
-                    </div>
+                    <nav aria-label="Ruta" className="flex min-w-0 items-center text-sm text-slate-500">
+                        <button type="button" onClick={onBack} className="cursor-pointer whitespace-nowrap transition hover:text-brand-700">
+                            Directorio de clientes
+                        </button>
+                        <ChevronRight size={15} className="mx-1.5 shrink-0 text-slate-300" />
+                        <span className="truncate font-semibold text-slate-900">{formData.razon_social_nombres || 'Cliente'}</span>
+                    </nav>
+                    <span className={`ml-auto inline-flex items-center gap-1.5 text-xs font-medium ${canEdit ? 'text-slate-500' : 'text-amber-700'}`}>
+                        {canEdit ? <Pencil size={13} /> : <Eye size={13} />}
+                        {canEdit ? 'Puede editar este perfil' : 'Solo lectura: no es gestor de este cliente'}
+                    </span>
                 </div>
 
-                <div className="bg-white border border-slate-200 rounded-xl p-6 lg:p-8 relative overflow-hidden mt-5">
-                    <div className="absolute top-0 right-0 p-8 opacity-[0.04] pointer-events-none">
-                        <svg className="w-32 h-32 text-slate-900" fill="currentColor" viewBox="0 0 24 24"><path d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16l7-3 7 3z"></path></svg>
-                    </div>
-                    <div className="relative z-10">
-                        <span className="text-brand-600 font-medium text-xs mb-2 block">Datos del Perfil</span>
-
+                {/* Perfil editable: cabecera, datos y la barra de guardar (fija mientras se recorre el perfil) */}
+                <div className="space-y-5">
+                    <section className="rounded-xl border border-slate-200 bg-white">
+                        <div className="flex flex-col gap-5 p-5 sm:p-6 lg:flex-row lg:items-center">
+                            <div className="min-w-0 flex-1">
+                                <label htmlFor="pc-razon" className="text-xs font-medium text-slate-500">Razón social</label>
+                                <input
+                                    id="pc-razon"
+                                    type="text"
+                                    name="razon_social_nombres"
+                                    value={formData.razon_social_nombres}
+                                    onChange={handleInputChange}
+                                    disabled={!canEdit}
+                                    className="-mx-2 mt-0.5 w-[calc(100%+1rem)] rounded-lg border border-transparent bg-transparent px-2 py-1 text-2xl font-bold tracking-tight text-slate-900 outline-none transition hover:border-slate-200 focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20 disabled:hover:border-transparent sm:text-[1.85rem]"
+                                />
+                                <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1.5 text-[13px] text-slate-500">
+                                    <span className="inline-flex items-center gap-1.5"><Hash size={14} className="text-slate-400" /><span className="tabular-nums text-slate-700">{formData.identificacion || 'Sin RUC'}</span></span>
+                                    {formData.tipo_contribuyente && <span className="inline-flex items-center gap-1.5"><Building2 size={14} className="text-slate-400" />{formData.tipo_contribuyente}</span>}
+                                    {formData.sector && <span className="inline-flex items-center gap-1.5"><Briefcase size={14} className="text-slate-400" />Sector {formData.sector}</span>}
+                                    <span className="inline-flex items-center gap-1.5"><UserRound size={14} className="text-slate-400" />{nombresGestores.length ? nombresGestores.join(', ') : <span className="text-amber-700">Sin gestor</span>}</span>
+                                </div>
+                            </div>
+                            <div className="flex shrink-0 items-center gap-5 rounded-xl bg-slate-50 px-5 py-4">
+                                <div className="flex items-center gap-3">
+                                    <svg viewBox="0 0 44 44" className="h-14 w-14 -rotate-90" aria-hidden>
+                                        <circle cx="22" cy="22" r="18" fill="none" stroke="#e2e8f0" strokeWidth="4" />
+                                        <circle cx="22" cy="22" r="18" fill="none" stroke={colorScore} strokeWidth="4" strokeLinecap="round" strokeDasharray={`${(scoreSeguro / 100) * 113.1} 113.1`} />
+                                    </svg>
+                                    <div>
+                                        <p className="text-2xl font-bold leading-none tabular-nums text-slate-900">{scoreSeguro}</p>
+                                        <p className="mt-1 text-xs text-slate-500">Score tributario</p>
+                                    </div>
+                                </div>
+                                <div className="h-10 w-px bg-slate-200" aria-hidden />
+                                <div>
+                                    <p className={`text-sm font-semibold ${!usuarioAsociado ? 'text-slate-400' : formData.activo ? 'text-emerald-700' : 'text-slate-500'}`}>
+                                        {!usuarioAsociado ? 'Sin usuario' : formData.activo ? 'Acceso activo' : 'Acceso inactivo'}
+                                    </p>
+                                    <p className="mt-1 text-xs text-slate-500">Portal Cliente</p>
+                                </div>
+                            </div>
+                        </div>
                         {errorMsg && (
-                            <div className="bg-red-50 text-red-700 p-3 rounded-lg text-sm font-semibold border border-red-200 flex items-start gap-2 mb-4">
-                                <svg className="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77(1.333.192 3 1.732 3z"></path></svg>
+                            <div role="alert" className="mx-5 mb-5 flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 sm:mx-6">
+                                <TriangleAlert size={17} className="mt-px shrink-0" />
                                 <span>{errorMsg}</span>
                             </div>
                         )}
+                    </section>
 
-                        <input
-                            type="text"
-                            name="razon_social_nombres"
-                            value={formData.razon_social_nombres}
-                            onChange={handleInputChange}
-                            disabled={!canEdit}
-                            className="w-full bg-transparent border-b-2 border-slate-200 text-2xl sm:text-[2.5rem] font-bold text-slate-900 tracking-tight leading-none mb-6 outline-none focus:border-brand-600 transition-colors pb-1 disabled:opacity-60 focus:ring-2 focus:ring-brand-600/20"
-                        />
-                        <h3 className="text-slate-500 font-semibold text-xs mb-3 mt-2">1. Configuración Fiscal y Tributaria</h3>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4 mb-6">
-                            <div className="bg-slate-50 rounded-xl p-4 border border-slate-200">
-                                <p className="text-slate-400 text-xs font-medium mb-1">RUC/Cédula</p>
-                                <input type="text" maxLength={13} name="identificacion" value={formData.identificacion} onChange={handleInputChange} disabled={!canEdit} className="w-full bg-transparent text-slate-900 font-mono text-base outline-none border-b border-transparent focus:border-brand-600 pb-1 disabled:opacity-60 focus:ring-2 focus:ring-brand-600/20" />
-                            </div>
-
-                            <div className="bg-slate-50 rounded-xl p-4 border border-slate-200">
-                                <p className="text-slate-400 text-xs font-medium mb-1">Tipo de Contribuyente</p>
-                                <select name="tipo_contribuyente" value={formData.tipo_contribuyente} onChange={handleInputChange} disabled={!canEdit} className="w-full bg-white text-slate-900 font-semibold text-sm outline-none border-b border-transparent focus:border-brand-600 pb-1 appearance-none cursor-pointer disabled:opacity-60 focus:ring-2 focus:ring-brand-600/20">
-                                    <option value="Persona Natural">Persona Natural</option>
-                                    <option value="Sociedad">Sociedad</option>
-                                </select>
-                            </div>
-
-                            <div className="bg-slate-50 rounded-xl p-4 border border-slate-200">
-                                <p className="text-slate-400 text-xs font-medium mb-1">Regimen Tributario</p>
-                                <select name="regimen_tributario" value={formData.regimen_tributario} onChange={handleInputChange} disabled={!canEdit} className="w-full bg-white text-slate-900 font-semibold text-sm outline-none border-b border-transparent focus:border-brand-600 pb-1 appearance-none cursor-pointer disabled:opacity-60 focus:ring-2 focus:ring-brand-600/20">
-                                    <option value="General">General</option>
-                                    <option value="RIMPE">RIMPE</option>
-                                    <option value="Grande Contribuyente">Grande Contribuyente</option>
-                                    <option value="Contribuyente Especial">Contribuyente Especial</option>
-                                    <option value="Exportador habitual">Exportador habitual</option>
-                                </select>
-                            </div>
-
-                            <div className="bg-slate-50 rounded-xl p-4 border border-slate-200">
-                                <p className="text-slate-400 text-xs font-medium mb-1">Score Tirbutario</p>
-                                <input type="text" maxLength={3} name="score_tributario" value={formData.score_tributario} onChange={handleInputChange} disabled={!canEdit} className="font-semibold w-full bg-transparent text-slate-900 font-mono text-base outline-none border-b border-transparent focus:border-brand-600 pb-1 disabled:opacity-60 focus:ring-2 focus:ring-brand-600/20" />
-                            </div>
-
-                            <div className="bg-slate-50 rounded-xl p-4 border border-slate-200 flex items-center justify-between col-span-1 sm:col-span-2 lg:col-span-1">
-                                <div>
-                                    <p className="text-slate-400 text-xs font-medium mb-0.5">Agente de Retención</p>
-                                    <span className="text-xs text-slate-500">¿Designación por el SRI?</span>
+                    <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
+                        <div className="space-y-5">
+                            <Seccion titulo="Datos tributarios" descripcion="Identificación y régimen con el que declara.">
+                                <div className="grid gap-4 sm:grid-cols-2">
+                                    <Campo etiqueta="RUC o cédula" htmlFor="pc-ruc">
+                                        <input id="pc-ruc" type="text" inputMode="numeric" maxLength={13} name="identificacion" value={formData.identificacion} onChange={handleInputChange} disabled={!canEdit} className={`${CAMPO} tabular-nums`} />
+                                    </Campo>
+                                    <Campo etiqueta="Score tributario" htmlFor="pc-score" ayuda="De 0 a 100">
+                                        <input id="pc-score" type="text" inputMode="numeric" maxLength={3} name="score_tributario" value={formData.score_tributario} onChange={handleInputChange} disabled={!canEdit} className={`${CAMPO} tabular-nums`} />
+                                    </Campo>
+                                    <Campo etiqueta="Tipo de contribuyente" id="pc-tipo-etiqueta">
+                                        <ListaDesplegable
+                                            labelledBy="pc-tipo-etiqueta"
+                                            opciones={[{ valor: 'Persona Natural', texto: 'Persona Natural' }, { valor: 'Sociedad', texto: 'Sociedad' }]}
+                                            value={formData.tipo_contribuyente}
+                                            onChange={(v) => setCampo('tipo_contribuyente', v)}
+                                            disabled={!canEdit}
+                                            className={CAMPO}
+                                        />
+                                    </Campo>
+                                    <Campo etiqueta="Régimen tributario" id="pc-regimen-etiqueta">
+                                        <ListaDesplegable
+                                            labelledBy="pc-regimen-etiqueta"
+                                            opciones={['General', 'RIMPE', 'Grande Contribuyente', 'Contribuyente Especial', 'Exportador habitual'].map((r) => ({ valor: r, texto: r }))}
+                                            value={formData.regimen_tributario}
+                                            onChange={(v) => setCampo('regimen_tributario', v)}
+                                            disabled={!canEdit}
+                                            className={CAMPO}
+                                        />
+                                    </Campo>
+                                    <div className="sm:col-span-2">
+                                        <Campo etiqueta="Actividad económica principal" htmlFor="pc-actividad">
+                                            <input id="pc-actividad" type="text" name="actividad_economica" value={formData.actividad_economica} onChange={handleInputChange} placeholder="Actividades comerciales de la empresa" disabled={!canEdit} className={CAMPO} />
+                                        </Campo>
+                                    </div>
+                                    <label className={`flex items-center justify-between gap-4 rounded-lg border border-slate-200 px-4 py-3 sm:col-span-2 ${canEdit ? 'cursor-pointer' : 'cursor-not-allowed opacity-70'}`}>
+                                        <span>
+                                            <span className="block text-sm font-medium text-slate-800">Agente de retención</span>
+                                            <span className="block text-xs text-slate-500">Designado por el SRI</span>
+                                        </span>
+                                        <Interruptor name="agente_retencion" checked={!!formData.agente_retencion} onChange={handleInputChange} disabled={!canEdit} />
+                                    </label>
                                 </div>
-                                <input
-                                    type="checkbox"
-                                    name="agente_retencion"
-                                    checked={formData.agente_retencion}
-                                    onChange={handleInputChange}
-                                    disabled={!canEdit}
-                                    className="react-custom-checkbox scale-125 mr-2 disabled:opacity-50"
-                                />
-                            </div>
+                            </Seccion>
 
-                            
+                            <Seccion titulo="Servicios y sector" descripcion="Lo que tiene contratado con MHORIZON.">
+                                <fieldset>
+                                    <legend className="mb-2 text-xs font-medium text-slate-600">Tipos de servicio contratados</legend>
+                                    <div className="flex flex-wrap gap-2">
+                                        {SERVICIOS.map((servicio) => (
+                                            <Ficha key={servicio} texto={servicio} value={servicio} checked={tiposServicioSeleccionados.includes(servicio)} onChange={handleServicioChange} disabled={!canEdit} />
+                                        ))}
+                                    </div>
+                                </fieldset>
+                                <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                                    <Campo etiqueta="Sector" id="pc-sector-etiqueta">
+                                        <ListaDesplegable
+                                            labelledBy="pc-sector-etiqueta"
+                                            opciones={['Servicios', 'Comercial', 'Industrial', 'Turismo', 'Financiero', 'Otros'].map((r) => ({ valor: r, texto: r }))}
+                                            value={formData.sector}
+                                            onChange={(v) => setCampo('sector', v)}
+                                            disabled={!canEdit}
+                                            className={CAMPO}
+                                        />
+                                    </Campo>
+                                    <Campo etiqueta="Teléfono de la empresa" htmlFor="pc-telefono">
+                                        <input id="pc-telefono" type="tel" name="telefono_contacto" value={formData.telefono_contacto} onChange={handleInputChange} placeholder="022 999 999" disabled={!canEdit} className={`${CAMPO} tabular-nums`} />
+                                    </Campo>
+                                </div>
+                            </Seccion>
 
-                            <div className="bg-slate-50 rounded-xl p-4 border border-slate-200 sm:col-span-2 xl:col-span-5">
-                                <p className="text-slate-400 text-xs font-medium mb-1">Actividad Económica Principal</p>
-                                <input type="text" name="actividad_economica" value={formData.actividad_economica} onChange={handleInputChange} placeholder="Detalle de actividades comerciales..." disabled={!canEdit} className="w-full bg-transparent text-slate-900 font-medium text-sm outline-none border-b border-transparent focus:border-brand-600 pb-1 disabled:opacity-60 focus:ring-2 focus:ring-brand-600/20" />
-                            </div>
-                        </div>
-
-                        <h3 className="text-slate-500 font-semibold text-xs mb-3">2. Información Operativa y Comercial</h3>
-                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-6">
-                            
-                            {/* SERVICIOS DINÁMICOS */}
-                            <div className="bg-slate-50 rounded-xl p-4 border border-slate-200">
-                                <p className="text-slate-400 text-xs font-medium mb-3">Tipos de Servicio Contratados</p>
-                                <div className="flex flex-wrap gap-3">
-                                    {['Impuestos', 'Outsourcing contable', 'Auditoria', 'Trabajos especiales', 'Outsourcing de Nomina'].map(servicio => (
-                                        <label key={servicio} className={`flex items-center gap-2 text-slate-900 text-sm ${canEdit ? 'cursor-pointer' : 'opacity-60 cursor-not-allowed'}`}>
-                                            <input
-                                                type="checkbox"
-                                                value={servicio}
-                                                checked={tiposServicioSeleccionados.includes(servicio)}
-                                                onChange={handleServicioChange}
-                                                disabled={!canEdit}
-                                                className="react-custom-checkbox w-4 h-4 disabled:opacity-50"
-                                            />
-                                            {servicio}
-                                        </label>
+                            <Seccion
+                                titulo="Contactos"
+                                descripcion="Personas con las que coordinamos el servicio."
+                                accion={canEdit && (
+                                    <button type="button" onClick={agregarRepresentante} className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 transition hover:border-brand-600 hover:text-brand-700">
+                                        <Plus size={14} /> Añadir contacto
+                                    </button>
+                                )}
+                            >
+                                <div className="space-y-3">
+                                    {representantes.map((rep, index) => (
+                                        <div key={index} className="rounded-lg border border-slate-200 p-4">
+                                            <div className="mb-3 flex items-center justify-between gap-2">
+                                                <p className="text-xs font-semibold text-slate-500">{index === 0 ? 'Contacto principal' : `Contacto ${index + 1}`}</p>
+                                                {canEdit && index > 0 && (
+                                                    <button type="button" onClick={() => eliminarRepresentante(index)} className="inline-flex cursor-pointer items-center gap-1 rounded-md px-1.5 py-1 text-xs font-medium text-slate-400 transition hover:bg-rose-50 hover:text-rose-600">
+                                                        <Trash2 size={13} /> Quitar
+                                                    </button>
+                                                )}
+                                            </div>
+                                            <div className="grid gap-3 sm:grid-cols-2 2xl:grid-cols-4">
+                                                <Campo etiqueta="Nombre completo" htmlFor={`pc-rep-${index}-nombre`}>
+                                                    <input id={`pc-rep-${index}-nombre`} type="text" value={rep.nombre} onChange={(e) => handleRepresentanteChange(index, 'nombre', e.target.value)} disabled={!canEdit} className={CAMPO} />
+                                                </Campo>
+                                                <Campo etiqueta="Cargo" htmlFor={`pc-rep-${index}-cargo`}>
+                                                    <input id={`pc-rep-${index}-cargo`} type="text" value={rep.cargo || ''} onChange={(e) => handleRepresentanteChange(index, 'cargo', e.target.value)} placeholder="Gerente general" disabled={!canEdit} className={CAMPO} />
+                                                </Campo>
+                                                <Campo etiqueta="Correo" htmlFor={`pc-rep-${index}-correo`}>
+                                                    <input id={`pc-rep-${index}-correo`} type="email" value={rep.correo || ''} onChange={(e) => handleRepresentanteChange(index, 'correo', e.target.value)} placeholder="contacto@empresa.com" disabled={!canEdit} className={CAMPO} />
+                                                </Campo>
+                                                <Campo etiqueta="Celular" htmlFor={`pc-rep-${index}-telefono`}>
+                                                    <input id={`pc-rep-${index}-telefono`} type="tel" value={rep.telefono || ''} onChange={(e) => handleRepresentanteChange(index, 'telefono', e.target.value)} placeholder="099 876 5432" disabled={!canEdit} className={`${CAMPO} tabular-nums`} />
+                                                </Campo>
+                                            </div>
+                                        </div>
                                     ))}
                                 </div>
-                            </div>
+                            </Seccion>
+                        </div>
 
-                            <div className="bg-slate-50 rounded-xl p-4 border border-slate-200">
-                                <p className="text-slate-400 text-xs font-medium mb-1">Sector y Teléfono Empresarial</p>
-                                <div className="space-y-4 mt-2">
-                                    <select name="sector" value={formData.sector} onChange={handleInputChange} disabled={!canEdit} className="w-full bg-white text-slate-900 font-semibold text-sm outline-none border-b border-transparent focus:border-brand-600 pb-1 appearance-none cursor-pointer disabled:opacity-60 focus:ring-2 focus:ring-brand-600/20">
-                                        <option value="Servicios">Servicios</option>
-                                        <option value="Comercial">Comercial</option>
-                                        <option value="Industrial">Industrial</option>
-                                        <option value="Turismo">Turismo</option>
-                                        <option value="Financiero">Financiero</option>
-                                        <option value="Otros">Otros</option>
-                                    </select>
-                                    <input type="text" name="telefono_contacto" value={formData.telefono_contacto} onChange={handleInputChange} placeholder="Teléfono general (Ej. 022999999)" disabled={!canEdit} className="w-full bg-transparent text-slate-900 font-mono text-base outline-none border-b border-transparent focus:border-brand-600 pb-1 disabled:opacity-60 focus:ring-2 focus:ring-brand-600/20" />
+                        <div className="space-y-5">
+                            <Seccion titulo="Acceso al Portal Cliente" descripcion="Con este usuario el cliente ve sus documentos y consultas.">
+                                <div className="space-y-4">
+                                    <Campo etiqueta="Correo del usuario" htmlFor="pc-correo">
+                                        <input id="pc-correo" type="email" name="correo" value={formData.correo} onChange={handleInputChange} placeholder="correo@empresa.com" disabled={!canEdit} className={CAMPO} />
+                                    </Campo>
+                                    <Campo etiqueta="Contraseña" htmlFor="pc-clave" ayuda="Déjela en blanco para no cambiarla.">
+                                        <input id="pc-clave" type="password" name="password" value={formData.password} onChange={handleInputChange} autoComplete="new-password" disabled={!canEdit} className={CAMPO} />
+                                    </Campo>
+                                    <Campo etiqueta="Estado del acceso" id="pc-activo-etiqueta">
+                                        <ListaDesplegable
+                                            labelledBy="pc-activo-etiqueta"
+                                            opciones={[{ valor: 'true', texto: 'Usuario activo' }, { valor: 'false', texto: 'Usuario inactivo' }]}
+                                            value={formData.activo ? 'true' : 'false'}
+                                            onChange={(v) => setCampo('activo', v === 'true')}
+                                            disabled={!canEdit}
+                                            className={CAMPO}
+                                        />
+                                    </Campo>
                                 </div>
-                            </div>
-                        </div>
+                            </Seccion>
 
-                        {/* REPRESENTANTES DINÁMICOS */}
-                        <div className="flex justify-between items-center mb-3 mt-6">
-                            <h3 className="text-slate-500 font-semibold text-xs">3. Directorio de Contactos</h3>
-                            {canEdit && (
-                                <button type="button" onClick={agregarRepresentante} className="text-xs font-semibold text-brand-700 hover:text-white bg-brand-50 hover:bg-brand-600 px-3 py-1 rounded border border-brand-200 transition-colors cursor-pointer">
-                                    + Añadir Contacto
-                                </button>
-                            )}
-                        </div>
-
-                        <div className="space-y-4 mb-6">
-                            {representantes.map((rep, index) => (
-                                <div key={index} className="bg-slate-50 rounded-xl p-4 border border-slate-200 relative">
-                                    {canEdit && index > 0 && (
-                                        <button type="button" onClick={() => eliminarRepresentante(index)} className="absolute top-2 right-4 text-red-600 hover:text-red-500 text-xs font-semibold">
-                                            Eliminar
-                                        </button>
-                                    )}
-                                    
-                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                                        <div>
-                                            <p className="text-slate-400 text-xs font-medium mb-1">Nombre Completo</p>
-                                            <input type="text" value={rep.nombre} onChange={(e) => handleRepresentanteChange(index, 'nombre', e.target.value)} placeholder="Nombre del contacto..." disabled={!canEdit} className="w-full bg-transparent text-slate-900 font-medium text-sm outline-none border-b border-transparent focus:border-brand-600 pb-1 disabled:opacity-60 focus:ring-2 focus:ring-brand-600/20" />
-                                        </div>
-                                        <div>
-                                            <p className="text-slate-400 text-xs font-medium mb-1">Cargo</p>
-                                            <input type="text" value={rep.cargo || ''} onChange={(e) => handleRepresentanteChange(index, 'cargo', e.target.value)} placeholder="Ej. Gerente General" disabled={!canEdit} className="w-full bg-transparent text-slate-900 font-medium text-sm outline-none border-b border-transparent focus:border-brand-600 pb-1 disabled:opacity-60 focus:ring-2 focus:ring-brand-600/20" />
-                                        </div>
-                                        <div>
-                                            <p className="text-slate-400 text-xs font-medium mb-1">Correo de Contacto</p>
-                                            <input type="email" value={rep.correo || ''} onChange={(e) => handleRepresentanteChange(index, 'correo', e.target.value)} placeholder="contacto@empresa.com" disabled={!canEdit} className="w-full bg-transparent text-slate-900 font-medium text-sm outline-none border-b border-transparent focus:border-brand-600 pb-1 disabled:opacity-60 focus:ring-2 focus:ring-brand-600/20" />
-                                        </div>
-                                        <div>
-                                            <p className="text-slate-400 text-xs font-medium mb-1">Teléfono Personal/Móvil</p>
-                                            <input type="text" value={rep.telefono || ''} onChange={(e) => handleRepresentanteChange(index, 'telefono', e.target.value)} placeholder="Ej: 0998765432" disabled={!canEdit} className="w-full bg-transparent text-slate-900 font-mono text-base outline-none border-b border-transparent focus:border-brand-600 pb-1 disabled:opacity-60 focus:ring-2 focus:ring-brand-600/20" />
-                                        </div>
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-
-                        <h3 className="text-slate-500 font-semibold text-xs mb-3">4. Cuenta de Acceso del Cliente</h3>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 mb-4">
-                            <div className="bg-slate-50 col-span-1 rounded-xl p-4 border border-slate-200">
-                                <p className="text-slate-400 text-xs font-medium mb-1">Correo (Usuario 1)</p>
-                                <input type="email" name="correo" value={formData.correo} onChange={handleInputChange} placeholder="Asignar correo corporativo..." disabled={!canEdit} className="w-full bg-transparent text-slate-900 font-semibold text-sm outline-none border-b border-transparent focus:border-brand-600 pb-1 disabled:opacity-60 focus:ring-2 focus:ring-brand-600/20" />
-                            </div>
-
-                            <div className="bg-slate-50 rounded-xl p-4 border border-slate-200">
-                                <p className="text-slate-400 text-xs font-medium mb-1">Contraseña de Acceso</p>
-                                <input type="password" name="password" value={formData.password} onChange={handleInputChange} placeholder="Dejar en blanco para no cambiar..." disabled={!canEdit} className="w-full bg-transparent text-slate-900 font-mono text-base outline-none border-b border-transparent focus:border-brand-600 pb-1 disabled:opacity-60 focus:ring-2 focus:ring-brand-600/20" />
-                            </div>
-
-
-                            <div className="bg-slate-50 rounded-xl p-4 border border-slate-200">
-                                <p className="text-slate-400 text-xs font-medium mb-1">Estado del Acceso</p>
-                                <select name="activo" value={formData.activo ? 'true' : 'false'} onChange={handleInputChange} disabled={!canEdit} className="w-full bg-white text-slate-900 font-semibold text-sm outline-none border-b border-transparent focus:border-brand-600 pb-1 appearance-none cursor-pointer disabled:opacity-60 focus:ring-2 focus:ring-brand-600/20">
-                                    <option value="true">Usuario Activo</option>
-                                    <option value="false">Usuario Inactivo</option>
-                                </select>
-                            </div>
-
-                            <div className="bg-slate-50 rounded-xl p-4 border border-slate-200 sm:col-span-2 lg:col-span-3 xl:col-span-1">
-                                <p className="text-slate-400 text-xs font-medium mb-2">Gestionado por</p>
-                                <div className="max-h-16 overflow-y-auto flex flex-col gap-2 pr-2 custom-scrollbar">
-                                    {usuariosGestores.map((u) => (
-                                        <label key={u.id} className="flex items-center gap-2 cursor-pointer group">
-                                            <input
-                                                type="checkbox"
+                            <Seccion titulo="Gestionado por" descripcion="Quienes pueden editar este cliente.">
+                                {usuariosGestores.length > 0 ? (
+                                    <div className="flex flex-wrap gap-2">
+                                        {usuariosGestores.map((u) => (
+                                            <Ficha
+                                                key={u.id}
+                                                texto={`${u.nombre} ${u.apellido}`}
                                                 checked={gestoresSeleccionados.includes(u.id)}
                                                 onChange={(e) => {
                                                     if (e.target.checked) setGestoresSeleccionados([...gestoresSeleccionados, u.id]);
-                                                    else setGestoresSeleccionados(gestoresSeleccionados.filter(id => id !== u.id));
+                                                    else setGestoresSeleccionados(gestoresSeleccionados.filter((id) => id !== u.id));
                                                 }}
                                                 disabled={!canEdit}
-                                                className="react-custom-checkbox min-w-4 disabled:opacity-50"
                                             />
-                                            <span className="text-slate-900 font-semibold text-sm leading-tight group-hover:text-brand-500 transition-colors truncate">
-                                                {u.nombre} {u.apellido}
-                                            </span>
-                                        </label>
-                                    ))}
-                                    {usuariosGestores.length === 0 && (
-                                        <p className="text-xs text-slate-400">No hay gestores disponibles.</p>
-                                    )}
-                                </div>
-                            </div>
-
-                            {canEdit && (
-                                <div className="sm:col-span-2 lg:col-span-3 xl:col-span-4 flex flex-col sm:flex-row gap-4 mt-4 w-full">
-                                    <button
-                                        type="button"
-                                        onClick={() => onOpenEliminar(`/cliente/${cliente.id}`, `Cliente ${cliente.razon_social_nombres} y su usuario`)}
-                                        className="flex-1 bg-red-50 border border-red-200 rounded-xl p-4 flex items-center justify-center gap-2 hover:bg-red-500 hover:text-white text-red-600 transition-all cursor-pointer group"
-                                    >
-                                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
-                                        <span className="font-semibold text-sm">Eliminar Cliente</span>
-                                    </button>
-
-                                    <button
-                                        onClick={handleGuardarPerfil}
-                                        disabled={isSaving}
-                                        className={`flex-2 bg-brand-50 rounded-xl p-4 border border-brand-200 flex flex-col justify-center transition-colors group ${isSaving ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer hover:bg-brand-600'}`}
-                                    >
-                                        <div className="flex items-center justify-center gap-3 w-full">
-                                            <span className="text-brand-700 group-hover:text-white font-semibold text-sm">{isSaving ? 'Guardando...' : 'Guardar Perfil'}</span>
-                                            {!isSaving && <svg className="w-5 h-5 text-brand-600 group-hover:text-white transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7"></path></svg>}
-                                        </div>
-                                    </button>
-                                </div>
-                            )}
-                        </div>
-                    </div>
-                </div>
-
-
-
-                <div className="bg-white rounded-xl border border-slate-200 p-6 lg:p-8">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-                        <div>
-                            <h2 className="text-lg font-semibold text-slate-900 tracking-tight">Obligaciones Tributarias</h2>
-                            <p className="text-slate-500 text-sm mt-1">Se guardan automáticamente al marcar la casilla.</p>
-                        </div>
-                        <div className="flex items-center gap-3">
-                            {canEdit && (
-                                <button onClick={onOpenDeclaracion} className="cursor-pointer bg-brand-50 text-brand-700 border border-brand-200 text-xs font-semibold px-4 py-2.5 rounded-lg hover:bg-brand-600 hover:text-white transition-all flex items-center gap-2 shrink-0">
-                                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path></svg>
-                                    Añadir Obligación
-                                </button>
-                            )}
-                        </div>
-                    </div>
-
-                    <div className="overflow-x-auto border border-slate-100 rounded-xl">
-                        <table className="w-full text-left border-collapse min-w-175">
-                            <thead>
-                                <tr className="bg-slate-50/60 border-b border-slate-100 text-xs font-semibold text-slate-500">
-                                    <th className="px-5 py-2.5 whitespace-nowrap">Tipo de Impuesto</th>
-                                    <th className="px-5 py-2.5 whitespace-nowrap">Periodo / Fecha Límite</th>
-                                    <th className="px-5 py-2.5 whitespace-nowrap">Estado Actual</th>
-                                    {canEdit && <th className="px-5 py-2.5 text-center whitespace-nowrap">Acciones</th>}
-                                </tr>
-                            </thead>
-                            <tbody className="text-sm divide-y divide-slate-100">
-                                {isLoadingObligaciones ? (
-                                    <tr>
-                                        <td colSpan={canEdit ? 4 : 3} className="text-center py-8 text-slate-400 font-medium text-xs">Cargando obligaciones...</td>
-                                    </tr>
-                                ) : obligaciones.length === 0 ? (
-                                    <tr>
-                                        <td colSpan={canEdit ? 4 : 3} className="text-center py-8 text-slate-400 italic">No hay obligaciones registradas para este cliente.</td>
-                                    </tr>
+                                        ))}
+                                    </div>
                                 ) : (
-                                    obligaciones.map((ob) => (
-                                        <tr key={ob.id} className="hover:bg-slate-50 transition-colors group">
-                                            <td className="px-5 py-3 font-semibold text-slate-900">{ob.tipo_impuesto}</td>
-
-                                            <td className="px-5 py-3 text-slate-600">
-                                                <div className='flex flex-col'>
-                                                    <span className='font-semibold text-slate-700'>
-                                                        {new Date(ob.fecha_vencimiento_exacta + 'T00:00:00').toLocaleDateString('es-ES', {
-                                                            day: '2-digit',
-                                                            month: 'long',
-                                                            year: 'numeric'
-                                                        })}
-                                                    </span>
-                                                </div>
-                                            </td>
-
-                                            <td className="px-5 py-3">
-                                                {ob.estado === 'Presentado' ? (
-                                                    <span className="bg-green-50 text-green-600 border border-green-200 px-2.5 py-1 rounded-md text-xs font-medium flex items-center w-max gap-1">
-                                                        <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M5 13l4 4L19 7"></path></svg>
-                                                        Presentado
-                                                    </span>
-                                                ) : (
-                                                    <span className="bg-yellow-50 text-yellow-600 border border-yellow-200 px-2.5 py-1 rounded-md text-xs font-medium flex items-center w-max gap-1">
-                                                        <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-                                                        Pendiente
-                                                    </span>
-                                                )}
-                                            </td>
-
-                                            {canEdit && (
-                                                <td className="px-5 py-3 text-center flex justify-center items-center gap-2">
-                                                    {ob.estado === 'Pendiente' && (
-                                                        <button
-                                                            onClick={() => onOpenSubir(ob.id, ob.tipo_impuesto)}
-                                                            className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-200 text-slate-500 hover:bg-green-500 hover:text-white hover:border-green-500 transition-all cursor-pointer"
-                                                            title="Subir Anexos y Presentar"
-                                                        >
-                                                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path>
-                                                            </svg>
-                                                        </button>
-                                                    )}
-
-                                                    <button
-                                                        onClick={() => onOpenEditarObligacion(ob)}
-                                                        className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-200 text-slate-500 hover:bg-brand-600 hover:text-white hover:border-brand-600 transition-all cursor-pointer"
-                                                        title="Cambiar Encargado"
-                                                    >
-                                                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"></path></svg>
-                                                    </button>
-
-                                                    <button
-                                                        onClick={() => onOpenEliminar(`/obligacion/${ob.id}`, `Obligacion ${ob.tipo_impuesto}`)}
-                                                        className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-200 text-slate-500 hover:bg-red-500 hover:text-white hover:border-red-500 transition-all cursor-pointer"
-                                                        title="Eliminar Obligación"
-                                                    >
-                                                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
-                                                    </button>
-                                                </td>
-                                            )}
-                                        </tr>
-                                    ))
+                                    <p className="text-sm text-slate-400">No hay gestores disponibles.</p>
                                 )}
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-
-                <div className="bg-white rounded-xl border border-slate-200 p-6 lg:p-8 mt-6">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
-                        <div>
-                            <h2 className="text-lg font-semibold text-slate-900 tracking-tight">Biblioteca Operativa</h2>
-                            <p className="text-slate-500 text-sm mt-1">Seleccione la Carpeta Principal para saltar al gestor documental.</p>
+                            </Seccion>
                         </div>
+                    </div>
 
-                        {canEdit && (
-                            <button onClick={onOpenCrearPeriodo} className="cursor-pointer bg-brand-600 text-white text-xs font-semibold px-4 py-2.5 rounded-lg hover:bg-brand-700 transition-all flex items-center gap-2 shrink-0">
-                                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4"></path></svg>
-                                Añadir Carpeta Raíz
+                    {canEdit && (
+                        <div className="sticky bottom-3 z-20 flex flex-col-reverse gap-3 rounded-xl border border-slate-200 bg-white/95 px-4 py-3 shadow-[0_10px_30px_-12px_rgba(15,23,42,0.35)] backdrop-blur sm:flex-row sm:items-center sm:justify-between">
+                            <button
+                                type="button"
+                                onClick={() => onOpenEliminar(`/cliente/${cliente.id}`, `Cliente ${cliente.razon_social_nombres} y su usuario`)}
+                                className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-sm font-medium text-rose-600 transition hover:bg-rose-50"
+                            >
+                                <Trash2 size={16} /> Eliminar cliente
                             </button>
-                        )}
-                    </div>
-
-                    {carpetasRaiz.length > 0 ? (
-                        <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-4">
-                            {carpetasRaiz.map(carpeta => (
-                                <div key={carpeta.id} onClick={() => onJumpToBiblioteca(cliente.id, carpeta.id)} className="border border-brand-200 bg-brand-50 rounded-xl p-5 hover:bg-brand-100 transition-all cursor-pointer group flex flex-col items-center text-center">
-                                    <svg className="w-10 h-10 text-brand-600 mb-2 group-hover:scale-110 transition-transform" fill="currentColor" viewBox="0 0 24 24"><path d="M10 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z"></path></svg>
-                                    <h3 className="font-semibold text-brand-700 text-base leading-tight">{carpeta.nombre}</h3>
-                                </div>
-                            ))}
-                        </div>
-                    ) : (
-                        <div className="py-8 text-center border-2 border-dashed border-slate-200 rounded-xl">
-                            <p className="text-slate-400 italic text-sm">Este cliente aún no tiene directorios en la biblioteca.</p>
+                            <div className="flex flex-col items-stretch gap-2 sm:flex-row sm:items-center">
+                                {guardado && (
+                                    <span role="status" className="inline-flex items-center justify-center gap-1.5 text-sm font-medium text-emerald-700">
+                                        <CircleCheck size={16} /> Cambios guardados
+                                    </span>
+                                )}
+                                <button
+                                    type="button"
+                                    onClick={handleGuardarPerfil}
+                                    disabled={isSaving}
+                                    className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-700 disabled:cursor-wait disabled:opacity-60"
+                                >
+                                    {isSaving ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />}
+                                    {isSaving ? 'Guardando…' : 'Guardar cambios'}
+                                </button>
+                            </div>
                         </div>
                     )}
                 </div>
 
-                <div className="bg-white rounded-xl border border-slate-200 p-6 lg:p-8 mt-6">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+                {/* Obligaciones tributarias */}
+                <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+                    <div className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
                         <div>
-                            <h2 className="text-lg font-semibold text-slate-900 tracking-tight">Score Tributario</h2>
-                            <p className="text-slate-500 text-sm mt-1">Calificación de las preguntas respondidas por el cliente</p>
+                            <h2 className="text-base font-semibold text-slate-900">Obligaciones tributarias</h2>
+                            <p className="mt-0.5 text-sm text-slate-500">Se presentan subiendo los anexos de cada obligación.</p>
+                        </div>
+                        {canEdit && (
+                            <button onClick={onOpenDeclaracion} className="inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 transition hover:border-brand-600 hover:text-brand-700">
+                                <Plus size={15} /> Añadir obligación
+                            </button>
+                        )}
+                    </div>
+                    <div className="overflow-x-auto">
+                        <table className="w-full min-w-175 border-collapse text-left">
+                            <thead>
+                                <tr className="border-y border-slate-100 text-xs font-medium text-slate-400">
+                                    <th className="whitespace-nowrap px-6 py-3 font-medium">Obligación</th>
+                                    <th className="whitespace-nowrap px-6 py-3 font-medium">Fecha límite</th>
+                                    <th className="whitespace-nowrap px-6 py-3 font-medium">Estado</th>
+                                    {canEdit && <th className="px-6 py-3"><span className="sr-only">Acciones</span></th>}
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y divide-slate-100 text-sm">
+                                {isLoadingObligaciones ? (
+                                    <tr>
+                                        <td colSpan={canEdit ? 4 : 3} className="py-10 text-center text-xs font-medium text-slate-400">
+                                            <Loader2 size={18} className="mx-auto mb-2 animate-spin" /> Cargando obligaciones…
+                                        </td>
+                                    </tr>
+                                ) : obligaciones.length === 0 ? (
+                                    <tr>
+                                        <td colSpan={canEdit ? 4 : 3} className="py-12 text-center">
+                                            <p className="text-sm font-medium text-slate-700">Sin obligaciones registradas</p>
+                                            <p className="mt-1 text-xs text-slate-500">{canEdit ? 'Añada la primera con "Añadir obligación".' : 'El gestor del cliente las registra aquí.'}</p>
+                                        </td>
+                                    </tr>
+                                ) : (
+                                    obligaciones.map((ob) => {
+                                        const presentado = ob.estado === 'Presentado';
+                                        return (
+                                            <tr key={ob.id} className="transition-colors hover:bg-slate-50/70">
+                                                <td className="px-6 py-3.5 font-medium text-slate-900">{ob.tipo_impuesto}</td>
+                                                <td className="px-6 py-3.5 text-slate-600">
+                                                    {new Date(ob.fecha_vencimiento_exacta + 'T00:00:00').toLocaleDateString('es-ES', { day: '2-digit', month: 'long', year: 'numeric' })}
+                                                </td>
+                                                <td className="px-6 py-3.5">
+                                                    <span className={`text-[13px] font-semibold ${presentado ? 'text-emerald-700' : 'text-amber-700'}`}>{presentado ? 'Presentado' : 'Pendiente'}</span>
+                                                </td>
+                                                {canEdit && (
+                                                    <td className="px-6 py-3.5">
+                                                        <div className="flex items-center justify-end gap-1.5">
+                                                            {ob.estado === 'Pendiente' && (
+                                                                <BotonIcono titulo="Subir anexos y presentar" onClick={() => onOpenSubir(ob.id, ob.tipo_impuesto)} tono="ok">
+                                                                    <Upload size={15} />
+                                                                </BotonIcono>
+                                                            )}
+                                                            <BotonIcono titulo="Cambiar encargado" onClick={() => onOpenEditarObligacion(ob)}>
+                                                                <Pencil size={15} />
+                                                            </BotonIcono>
+                                                            <BotonIcono titulo="Eliminar obligación" onClick={() => onOpenEliminar(`/obligacion/${ob.id}`, `Obligacion ${ob.tipo_impuesto}`)} tono="peligro">
+                                                                <Trash2 size={15} />
+                                                            </BotonIcono>
+                                                        </div>
+                                                    </td>
+                                                )}
+                                            </tr>
+                                        );
+                                    })
+                                )}
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                {/* Biblioteca */}
+                <section id="perfil-biblioteca" className="scroll-mt-6 rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
+                    <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                        <div>
+                            <h2 className="text-base font-semibold text-slate-900">Biblioteca</h2>
+                            <p className="mt-0.5 text-sm text-slate-500">Abra una carpeta para ir al gestor de documentos del cliente.</p>
+                        </div>
+                        {canEdit && (
+                            <button onClick={onOpenCrearPeriodo} className="inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-xs font-semibold text-slate-700 transition hover:border-brand-600 hover:text-brand-700">
+                                <Plus size={15} /> Añadir carpeta principal
+                            </button>
+                        )}
+                    </div>
+                    {carpetasRaiz.length > 0 ? (
+                        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+                            {carpetasRaiz.map((carpeta) => (
+                                <button
+                                    type="button"
+                                    key={carpeta.id}
+                                    onClick={() => onJumpToBiblioteca(cliente.id, carpeta.id)}
+                                    className="group flex cursor-pointer items-center gap-3 rounded-lg border border-slate-200 px-4 py-3.5 text-left transition hover:border-brand-600 hover:bg-brand-50/40"
+                                >
+                                    <Folder size={22} className="shrink-0 text-brand-600" fill="currentColor" fillOpacity={0.15} />
+                                    <span className="min-w-0 flex-1 truncate font-semibold text-slate-800">{carpeta.nombre}</span>
+                                    <ChevronRight size={15} className="shrink-0 text-slate-300 transition group-hover:text-brand-600" />
+                                </button>
+                            ))}
+                        </div>
+                    ) : (
+                        <div className="rounded-lg border border-dashed border-slate-200 py-10 text-center">
+                            <p className="text-sm font-medium text-slate-700">Este cliente todavía no tiene carpetas</p>
+                            <p className="mt-1 text-xs text-slate-500">Cree la carpeta del año para empezar a subir documentos.</p>
+                        </div>
+                    )}
+                </section>
+
+                {/* Score tributario */}
+                <section className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
+                    <div className="mb-5 flex items-start justify-between gap-4">
+                        <div>
+                            <h2 className="text-base font-semibold text-slate-900">Score tributario</h2>
+                            <p className="mt-0.5 text-sm text-slate-500">Calificación de las preguntas que respondió el cliente.</p>
                         </div>
                         <div className="text-right">
-                            <span className="block text-3xl font-bold text-brand-600 leading-none">
-                                {cliente.score_tributario ?? 0}
-                            </span>
-                            <span className="text-slate-400 text-xs font-medium">
-                                Puntaje Total
-                            </span>
+                            <span className="block text-3xl font-bold leading-none tabular-nums text-slate-900">{cliente.score_tributario ?? 0}</span>
+                            <span className="text-xs text-slate-500">de 100</span>
                         </div>
                     </div>
 
                     {cliente.detalle_score && cliente.detalle_score.length > 0 ? (
                         <div className="space-y-4">
-                            <div className="overflow-hidden border border-slate-100 rounded-xl">
-                                <table className="w-full text-left border-collapse">
+                            <div className="overflow-hidden rounded-lg border border-slate-100">
+                                <table className="w-full border-collapse text-left">
                                     <thead>
-                                        <tr className="bg-slate-50/60 border-b border-slate-100 text-xs font-semibold text-slate-500">
-                                            <th className="px-5 py-2.5 whitespace-nowrap">Pregunta Evaluada</th>
-                                            <th className="px-5 py-2.5 text-center whitespace-nowrap">Escala (1-5)</th>
-                                            <th className="px-5 py-2.5 text-right whitespace-nowrap">Puntos Calculados</th>
+                                        <tr className="border-b border-slate-100 text-xs font-medium text-slate-400">
+                                            <th className="whitespace-nowrap px-5 py-3 font-medium">Pregunta evaluada</th>
+                                            <th className="whitespace-nowrap px-5 py-3 text-center font-medium">Escala (1-5)</th>
+                                            <th className="whitespace-nowrap px-5 py-3 text-right font-medium">Puntos</th>
                                         </tr>
                                     </thead>
-                                    <tbody className="text-sm divide-y divide-slate-100">
+                                    <tbody className="divide-y divide-slate-100 text-sm">
                                         {cliente.detalle_score.map((detalle: any, index: number) => (
-                                            <tr key={index} className="hover:bg-slate-50 transition-colors">
-                                                <td className="px-5 py-3 text-slate-700 font-medium">
-                                                    {detalle.enunciado}
-                                                </td>
-                                                <td className="px-5 py-3 text-center">
-                                                    <span className="bg-blue-50 text-blue-600 font-semibold px-2 py-1 rounded text-xs">
-                                                        {detalle.valor_seleccionado} / 5
-                                                    </span>
-                                                </td>
-                                                <td className="px-5 py-3 text-right font-semibold text-brand-600">
-                                                    {detalle.puntos_obtenidos.toFixed(2)} pts
-                                                    <span className="text-slate-400 text-xs font-normal block sm:inline sm:ml-1">
-                                                        (de {detalle.peso_maximo})
-                                                    </span>
+                                            <tr key={index}>
+                                                <td className="px-5 py-3 text-slate-700">{detalle.enunciado}</td>
+                                                <td className="px-5 py-3 text-center font-semibold tabular-nums text-slate-800">{detalle.valor_seleccionado} / 5</td>
+                                                <td className="px-5 py-3 text-right font-semibold tabular-nums text-slate-900">
+                                                    {detalle.puntos_obtenidos.toFixed(2)}
+                                                    <span className="ml-1 text-xs font-normal text-slate-400">de {detalle.peso_maximo}</span>
                                                 </td>
                                             </tr>
                                         ))}
                                     </tbody>
                                 </table>
                             </div>
-
                             {cliente.comentario_score && (
-                                <div className="bg-brand-50/50 rounded-xl p-4 border border-brand-100 mt-4">
-                                    <span className="block text-xs font-medium text-brand-600 mb-1">
-                                        Comentario de la Evaluación
-                                    </span>
-                                    <p className="text-slate-700 text-sm italic">
-                                        "{cliente.comentario_score}"
-                                    </p>
+                                <div className="rounded-lg bg-slate-50 px-4 py-3">
+                                    <span className="mb-1 block text-xs font-medium text-slate-500">Comentario de la evaluación</span>
+                                    <p className="text-sm text-slate-700">{cliente.comentario_score}</p>
                                 </div>
                             )}
                         </div>
                     ) : (
-                        <div className="py-8 text-center border-2 border-dashed border-slate-200 rounded-xl">
-                            <p className="text-slate-400 italic text-sm">Este cliente aún no tiene un detalle de evaluación de Score Tributario registrado.</p>
+                        <div className="rounded-lg border border-dashed border-slate-200 py-10 text-center">
+                            <p className="text-sm font-medium text-slate-700">Sin evaluación registrada</p>
+                            <p className="mt-1 text-xs text-slate-500">Aparece aquí cuando el cliente responde las preguntas del score.</p>
                         </div>
                     )}
-                </div>
-
+                </section>
             </div>
         </ScrollReveal>
     );
 };
+
+// ------------------------------------------------------------------ Piezas del perfil
+
+const CAMPO =
+    'w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20 disabled:cursor-not-allowed disabled:bg-slate-50 disabled:text-slate-600';
+
+const SERVICIOS = ['Impuestos', 'Outsourcing contable', 'Auditoria', 'Trabajos especiales', 'Outsourcing de Nomina'];
+
+const Seccion = ({ titulo, descripcion, accion, children }: { titulo: string; descripcion?: string; accion?: React.ReactNode; children: React.ReactNode }) => (
+    <section className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6">
+        <div className="mb-4 flex items-start justify-between gap-3">
+            <div>
+                <h2 className="text-base font-semibold text-slate-900">{titulo}</h2>
+                {descripcion && <p className="mt-0.5 text-[13px] text-slate-500">{descripcion}</p>}
+            </div>
+            {accion}
+        </div>
+        {children}
+    </section>
+);
+
+const BotonIcono = ({ titulo, tono, onClick, children }: { titulo: string; tono?: 'ok' | 'peligro'; onClick: () => void; children: React.ReactNode }) => (
+    <button
+        type="button"
+        onClick={onClick}
+        title={titulo}
+        aria-label={titulo}
+        className={`grid h-8 w-8 cursor-pointer place-items-center rounded-lg border border-slate-200 text-slate-500 transition ${
+            tono === 'ok' ? 'hover:border-emerald-500 hover:bg-emerald-50 hover:text-emerald-700' : tono === 'peligro' ? 'hover:border-rose-400 hover:bg-rose-50 hover:text-rose-600' : 'hover:border-brand-600 hover:text-brand-700'
+        }`}
+    >
+        {children}
+    </button>
+);
 
 export default PerfilCliente;

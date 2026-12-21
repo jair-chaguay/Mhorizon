@@ -29,7 +29,7 @@ const HeaderCliente: React.FC<Props> = ({ title, onOpenSidebar, onGoHome }) => {
 
             <div className="flex items-center gap-5 ml-auto">
                 <div className="text-right hidden sm:block leading-tight">
-                    <p className="text-sm font-semibold text-slate-900">MHorizon Portal</p>
+                    <p className="text-sm font-semibold text-slate-900">MHORIZON Portal</p>
                     <p className="text-xs text-slate-500">Acceso Cliente</p>
                 </div>
             </div>

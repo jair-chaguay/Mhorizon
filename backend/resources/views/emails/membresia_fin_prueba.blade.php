@@ -2,7 +2,7 @@
     <p>Estimado(a) {{ $m->nombre }}:</p>
 
     <p>
-        Su <strong>prueba gratis</strong> de la Membresía de Consultoría Tributaria MHORIZON para {{ $m->empresa }} (RUC {{ $m->ruc }}) ha terminado:
+        Su <strong>prueba gratis</strong> de la Membresía de Consulta Tributaria MHORIZON para {{ $m->empresa }} (RUC {{ $m->ruc }}) ha terminado:
         @if ($porConsultas)
             ya utilizó sus {{ $m->limite() }} consultas.
         @else

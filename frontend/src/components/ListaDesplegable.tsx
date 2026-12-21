@@ -9,6 +9,8 @@ import { Check, ChevronDown } from 'lucide-react';
 export interface Opcion {
     valor: string;
     texto: string;
+    /** Opcional: las opciones seguidas con el mismo grupo se muestran bajo ese título (como <optgroup>) */
+    grupo?: string;
 }
 
 interface Props {
@@ -112,8 +114,8 @@ export const ListaDesplegable = ({
     }, [defaultValue, value]);
 
     useEffect(() => {
-        if (abierta && activa >= 0) lista.current?.children[activa]?.scrollIntoView({ block: 'nearest' });
-    }, [abierta, activa]);
+        if (abierta && activa >= 0) document.getElementById(`${idLista}-${activa}`)?.scrollIntoView({ block: 'nearest' });
+    }, [abierta, activa, idLista]);
 
     const alTeclear = (e: React.KeyboardEvent) => {
         const ultimo = opciones.length - 1;
@@ -198,7 +200,13 @@ export const ListaDesplegable = ({
                 >
                     {opciones.map((o, i) => {
                         const sel = o.valor === valor;
-                        return (
+                        const titulo = o.grupo && o.grupo !== opciones[i - 1]?.grupo ? o.grupo : null;
+                        return [
+                            titulo && (
+                                <li key={`g-${titulo}`} role="presentation" aria-hidden className={`px-3 pb-1 text-[11px] font-semibold text-slate-400 ${i === 0 ? 'pt-1.5' : 'mt-1.5 border-t border-slate-100 pt-3'}`}>
+                                    {titulo}
+                                </li>
+                            ),
                             <li
                                 key={o.valor}
                                 id={`${idLista}-${i}`}
@@ -213,8 +221,8 @@ export const ListaDesplegable = ({
                             >
                                 <span>{o.texto}</span>
                                 {sel && <Check size={16} aria-hidden className="shrink-0 text-brand-600" />}
-                            </li>
-                        );
+                            </li>,
+                        ];
                     })}
                 </ul>,
                 document.body,

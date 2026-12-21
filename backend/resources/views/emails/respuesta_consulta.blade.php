@@ -19,6 +19,6 @@
     <p>
         Saludos cordiales,<br>
         <strong style="color: #0A2C5E;">MHORIZON</strong><br>
-        <span style="color: #6b7280; font-size: 12px;">Consultoría tributaria y contable · www.mhorizon.com.ec</span>
+        <span style="color: #6b7280; font-size: 12px;">Consulta tributaria y contable · www.mhorizon.com.ec</span>
     </p>
 </div>

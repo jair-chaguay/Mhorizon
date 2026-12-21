@@ -5,7 +5,7 @@
 <p>Puede enviarnos esta información, y los documentos que la respalden, en este enlace:<br>
 <a href="{{ $url }}">{{ $url }}</a></p>
 
-<p>Con esa información reestructuraremos su consultoría. Tenga en cuenta que este proceso se contabiliza como una de sus consultas: luego de enviarla le quedarán {{ $quedarian }} de {{ $limite }}.</p>
+<p>Con esa información reestructuraremos su consulta. Tenga en cuenta que este proceso se contabiliza como una de sus consultas: luego de enviarla le quedarán {{ $quedarian }} de {{ $limite }}.</p>
 
 <p>Quedamos atentos.</p>
 

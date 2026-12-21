@@ -33,7 +33,8 @@ class SesionController extends Controller
             'tipo'      => $tipo,
             'empresa'   => $empresa,
             'portal'    => $tipo === 'equipo' ? '/intranet' : '/intranetClientes',
-            'membresia' => $m ? ['ruc' => $m->ruc] + MembresiaRegistroController::estadoPublico($m) : null,
+            // El perfil tributario solo se entrega con la sesión iniciada (el chat lo muestra para actualizarlo)
+            'membresia' => $m ? ['ruc' => $m->ruc] + MembresiaRegistroController::estadoPublico($m) + ['perfil' => $m->perfil()] : null,
         ]);
     }
 }

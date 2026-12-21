@@ -1,8 +1,20 @@
-/* eslint-disable @typescript-eslint/no-unused-vars */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import React, { useState, useEffect } from 'react';
-import { ScrollReveal } from '../../../ScrollReveal';
+import { Check, Loader2, Paperclip, Plus, Trash2, Upload } from 'lucide-react';
 import api from '../../../../api/axios';
+import { ListaDesplegable } from '../../../ListaDesplegable';
+import { Campo } from '../PiezasFormulario';
+import { Aviso, Dialogo } from '../Dialogo';
+import { BOTON_PRIMARIO, BOTON_SECUNDARIO, CAMPO } from '../estilos';
+
+const PLANTILLAS = [
+  { valor: '', texto: 'Sin plantilla: subir archivos libres' },
+  { valor: 'IVA', texto: 'Declaración de IVA' },
+  { valor: 'RENTA', texto: 'Impuesto a la Renta' },
+  { valor: 'RETENCION', texto: 'Retenciones en la Fuente' },
+  { valor: 'ATS', texto: 'Anexo Transaccional (ATS)' },
+  { valor: 'ESTADOS FINANCIEROS', texto: 'Estados Financieros' },
+];
 
 interface Props {
   isOpen: boolean;
@@ -83,6 +95,7 @@ const getSlotsForImpuesto = (tipo: string = ''): SlotDef[] => {
 const ModalSubirArchivo: React.FC<Props> = ({ isOpen, onClose, uploadType, targetId, tipoImpuesto, onSuccess }) => {
   const [observacion, setObservacion] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   // NUEVO: Estado para saber si el usuario eligió una plantilla manual en la biblioteca
   const [plantillaSeleccionada, setPlantillaSeleccionada] = useState<string>('');
@@ -95,6 +108,7 @@ const ModalSubirArchivo: React.FC<Props> = ({ isOpen, onClose, uploadType, targe
       setSlotFiles({});
       setObservacion('');
       setPlantillaSeleccionada('');
+      setError(null);
       
       // Si es repositorio libre, iniciamos con un recuadro vacío por defecto
       if (uploadType === 'archivo') {
@@ -129,9 +143,10 @@ const ModalSubirArchivo: React.FC<Props> = ({ isOpen, onClose, uploadType, targe
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setError(null);
 
     if (!targetId) {
-      alert("Error interno: No se ha detectado la carpeta destino.");
+      setError('No se encontró la carpeta de destino. Cierre esta ventana y vuelva a intentarlo.');
       return;
     }
 
@@ -142,7 +157,7 @@ const ModalSubirArchivo: React.FC<Props> = ({ isOpen, onClose, uploadType, targe
         // VERIFICACIÓN DE OBLIGACIÓN FORMAL (Con ID)
         const missing = slots.filter(s => s.required && !slotFiles[s.name]);
         if (missing.length > 0) {
-          alert(`Faltan documentos obligatorios:\n\n${missing.map(m => `- ${m.name}`).join('\n')}`);
+          setError(`Faltan documentos obligatorios: ${missing.map(m => m.name).join('; ')}.`);
           setIsSubmitting(false);
           return;
         }
@@ -175,7 +190,7 @@ const ModalSubirArchivo: React.FC<Props> = ({ isOpen, onClose, uploadType, targe
         if (plantillaSeleccionada) {
           const missing = slots.filter(s => s.required && !slotFiles[s.name]);
           if (missing.length > 0) {
-            alert(`Faltan documentos obligatorios de la plantilla:\n\n${missing.map(m => `- ${m.name}`).join('\n')}`);
+            setError(`Faltan documentos obligatorios de la plantilla: ${missing.map(m => m.name).join('; ')}.`);
             setIsSubmitting(false);
             return;
           }
@@ -192,7 +207,7 @@ const ModalSubirArchivo: React.FC<Props> = ({ isOpen, onClose, uploadType, targe
         });
 
         if (filesToUpload.length === 0) {
-          alert("Por favor, adjunta al menos un archivo.");
+          setError('Adjunte al menos un archivo.');
           setIsSubmitting(false);
           return;
         }
@@ -222,146 +237,114 @@ const ModalSubirArchivo: React.FC<Props> = ({ isOpen, onClose, uploadType, targe
       onClose();
     } catch (error: any) {
       console.error(error.response?.data);
-      alert(error.response?.data?.message || "Ocurrió un error al subir los archivos.");
+      setError(error.response?.data?.message || 'No se pudieron subir los archivos. Intente de nuevo.');
     } finally {
       setIsSubmitting(false);
     }
   };
 
+  const elegirPlantilla = (valor: string) => {
+    setPlantillaSeleccionada(valor);
+    setSlotFiles({});
+    // Con plantilla se vacían los archivos libres; sin plantilla queda un espacio libre
+    setExtraFiles(valor !== '' ? [] : [{ id: Date.now().toString(), name: '', file: null }]);
+  };
+
+  const botonAdjuntar = (listo: boolean) =>
+    `inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border px-3 py-2 text-xs font-semibold transition has-focus-visible:ring-2 has-focus-visible:ring-brand-600/30 ${
+      listo ? 'border-emerald-200 bg-white text-emerald-700 hover:bg-emerald-50' : 'border-slate-200 bg-white text-slate-700 hover:border-brand-600 hover:text-brand-700'
+    }`;
+
   return (
-    <ScrollReveal className="fixed inset-0 bg-slate-900/50 z-130 flex justify-center items-center p-4">
-      <div className="bg-white rounded-xl shadow-2xl w-full max-w-2xl p-8 relative scale-100 transition-all reveal-element delay-100 max-h-[90vh] overflow-y-auto no-scrollbar">
-        
-        <button onClick={onClose} className="cursor-pointer absolute top-5 right-5 text-slate-400 hover:text-brand-600 transition-colors focus:outline-none">
-          <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12"></path>
-          </svg>
-        </button>
+    <Dialogo
+      id="modal-subir-archivo"
+      etiqueta={uploadType === 'obligacion' ? 'Obligación tributaria' : 'Biblioteca operativa'}
+      titulo={uploadType === 'obligacion' ? `Subir anexos: ${tipoImpuesto ?? ''}` : 'Subir archivos'}
+      descripcion={uploadType === 'obligacion' ? 'Adjunte los documentos de la obligación. Los marcados como obligatorios son necesarios para guardarla.' : 'Adjunte uno o varios documentos a esta carpeta.'}
+      onClose={onClose}
+      onSubmit={handleSubmit}
+      ocupado={isSubmitting}
+      ancho="xl"
+      pie={
+        <>
+          <button type="button" onClick={onClose} disabled={isSubmitting} className={BOTON_SECUNDARIO}>Cancelar</button>
+          <button type="submit" disabled={isSubmitting} className={BOTON_PRIMARIO}>
+            {isSubmitting ? <Loader2 size={16} className="animate-spin" /> : <Upload size={16} />}
+            {isSubmitting ? 'Subiendo…' : 'Subir archivos'}
+          </button>
+        </>
+      }
+    >
+      {error && <Aviso>{error}</Aviso>}
 
-        <div className="mb-5 border-b border-slate-100 pb-4">
-          <span className="text-brand-600 font-medium text-xs mb-1 block">
-            {uploadType === 'obligacion' ? 'Gestión de Obligación' : 'Repositorio Histórico'}
-          </span>
-          <h2 className="text-slate-900 font-semibold text-lg tracking-tight">
-            {uploadType === 'obligacion' ? `Subir Anexos: ${tipoImpuesto}` : 'Cargar Documentos'}
-          </h2>
-        </div>
+      {uploadType === 'archivo' && (
+        <Campo etiqueta="Plantilla de obligación" id="subir-plantilla-etiqueta" opcional ayuda="Con una plantilla se piden los documentos de esa obligación.">
+          <ListaDesplegable labelledBy="subir-plantilla-etiqueta" opciones={PLANTILLAS} value={plantillaSeleccionada} onChange={elegirPlantilla} className={CAMPO} />
+        </Campo>
+      )}
 
-        <form className="space-y-5" onSubmit={handleSubmit}>
-          
-          {/* NUEVO: Dropdown de Plantillas solo visible si estás en el Repositorio Libre */}
-          {uploadType === 'archivo' && (
-            <div className="p-4 bg-brand-50/50 border border-brand-100 rounded-xl">
-              <label className="block text-[13px] font-semibold text-brand-600 mb-2">
-                ¿Desea usar una plantilla de obligación? (Opcional)
+      <div>
+        <p className="mb-2 text-xs font-medium text-slate-600">{slots.length > 0 ? 'Documentos de la plantilla' : 'Documentos'}</p>
+        <ul className="divide-y divide-slate-100 rounded-lg border border-slate-200">
+          {slots.map((slot) => {
+            const archivo = slotFiles[slot.name];
+            return (
+              <li key={slot.name} className="flex items-center gap-3 px-4 py-3">
+                <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg ${archivo ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-400'}`}>
+                  {archivo ? <Check size={15} /> : <Paperclip size={15} />}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[13px] font-medium leading-snug text-slate-900">
+                    {slot.name}
+                    {slot.required ? <span className="font-normal text-slate-400"> · obligatorio</span> : <span className="font-normal text-slate-400"> · opcional</span>}
+                  </span>
+                  {archivo && <span className="block truncate text-xs text-slate-500">{archivo.name}</span>}
+                </span>
+                <label className={botonAdjuntar(!!archivo)}>
+                  {archivo ? 'Cambiar' : 'Adjuntar'}
+                  <input type="file" className="sr-only" accept=".pdf,.xls,.xlsx,.doc,.docx" onChange={(e) => handleSlotFileChange(slot.name, e.target.files?.[0])} />
+                </label>
+              </li>
+            );
+          })}
+
+          {extraFiles.map((ef) => (
+            <li key={ef.id} className="flex items-center gap-3 px-4 py-3">
+              <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg ${ef.file ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-400'}`}>
+                {ef.file ? <Check size={15} /> : <Paperclip size={15} />}
+              </span>
+              <span className="min-w-0 flex-1">
+                <input
+                  type="text"
+                  aria-label="Nombre del documento"
+                  placeholder={slots.length > 0 ? 'Nombre del anexo adicional' : 'Nombre del documento'}
+                  value={ef.name}
+                  onChange={(e) => updateExtraFile(ef.id, 'name', e.target.value)}
+                  className="w-full rounded-md border border-transparent px-1.5 py-1 text-[13px] font-medium text-slate-900 outline-none transition placeholder:font-normal placeholder:text-slate-400 hover:border-slate-200 focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20"
+                />
+                {ef.file && <span className="block truncate px-1.5 text-xs text-slate-500">{ef.file.name}</span>}
+              </span>
+              <label className={botonAdjuntar(!!ef.file)}>
+                {ef.file ? 'Cambiar' : 'Adjuntar'}
+                <input type="file" className="sr-only" accept=".pdf,.xls,.xlsx,.doc,.docx" onChange={(e) => updateExtraFile(ef.id, 'file', e.target.files?.[0])} />
               </label>
-              <select 
-                value={plantillaSeleccionada}
-                onChange={(e) => {
-                  setPlantillaSeleccionada(e.target.value);
-                  setSlotFiles({});
-                  // Si elige plantilla, vaciamos los extras. Si quita la plantilla, le damos un cuadro libre.
-                  if (e.target.value !== '') {
-                    setExtraFiles([]);
-                  } else {
-                    setExtraFiles([{ id: Date.now().toString(), name: '', file: null }]);
-                  }
-                }}
-                className="w-full px-3 py-2 bg-white border border-brand-200 rounded-lg text-slate-800 text-sm outline-none focus:border-brand-600 font-medium cursor-pointer focus:ring-2 focus:ring-brand-600/20"
-              >
-                <option value="">No, subir archivos libres</option>
-                <option value="IVA">Declaración de IVA</option>
-                <option value="RENTA">Impuesto a la Renta</option>
-                <option value="RETENCION">Retenciones en la Fuente</option>
-                <option value="ATS">Anexo Transaccional (ATS)</option>
-                <option value="ESTADOS FINANCIEROS">Estados Financieros</option>
-              </select>
-            </div>
-          )}
-
-          <div className="space-y-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
-            <p className="text-xs font-medium text-slate-500 mb-3">
-              {slots.length > 0 ? 'Documentos Requeridos de la Plantilla' : 'Documentos a Subir'}
-            </p>
-            
-            {slots.map((slot) => {
-              const isUploaded = !!slotFiles[slot.name];
-              return (
-                <div key={slot.name} className={`p-3 border rounded-xl flex items-center justify-between transition-colors ${isUploaded ? 'border-green-500 bg-green-50/30' : 'border-slate-200 bg-white'}`}>
-                  <div className="flex-1 pr-4">
-                    <p className="text-[13px] font-semibold text-slate-900 leading-tight">
-                      {slot.name}
-                      {slot.required && <span className="text-red-500 ml-1" title="Obligatorio">*</span>}
-                    </p>
-                    {isUploaded && <p className="text-xs text-slate-500 mt-1 truncate max-w-50 sm:max-w-75">{slotFiles[slot.name].name}</p>}
-                  </div>
-                  <div>
-                    <label className={`cursor-pointer border px-3 py-2 rounded-lg text-[13px] font-semibold transition-colors whitespace-nowrap ${isUploaded ? 'bg-white border-green-200 text-green-600 hover:bg-green-50' : 'bg-white border-slate-200 text-slate-600 hover:text-brand-600 hover:border-brand-600'}`}>
-                      {isUploaded ? 'Cambiar' : 'Adjuntar'}
-                      <input type="file" className="hidden" accept=".pdf,.xls,.xlsx,.doc,.docx" onChange={(e) => handleSlotFileChange(slot.name, e.target.files?.[0])} />
-                    </label>
-                  </div>
-                </div>
-              );
-            })}
-
-            {extraFiles.map((ef, _index) => (
-              <div key={ef.id} className="p-3 border border-dashed border-brand-200 rounded-xl flex items-center justify-between bg-white relative">
-                <div className="flex-1 pr-4">
-                  <input 
-                    type="text" 
-                    placeholder={slots.length > 0 ? "Nombre del anexo (Ej. Sustento extra)" : "Nombre descriptivo del documento..."}
-                    value={ef.name}
-                    onChange={(e) => updateExtraFile(ef.id, 'name', e.target.value)}
-                    className="w-full text-[13px] font-semibold text-slate-800 border-b border-slate-200 focus:border-brand-600 outline-none pb-1 mb-1 focus:ring-2 focus:ring-brand-600/20"
-                  />
-                  {ef.file && <p className="text-xs text-slate-500 truncate max-w-50 sm:max-w-75">{ef.file.name}</p>}
-                </div>
-                <div className="flex items-center gap-2">
-                  <label className={`cursor-pointer border px-3 py-2 rounded-lg text-[13px] font-semibold transition-colors whitespace-nowrap ${ef.file ? 'bg-white border-green-200 text-green-600' : 'hover:border-brand-600 border-slate-300 text-slate-600 hover:text-brand-600'}`}>
-                    {ef.file ? 'Cambiar' : 'Adjuntar'}
-                    <input type="file" className="hidden" accept=".pdf,.xls,.xlsx,.doc,.docx" onChange={(e) => updateExtraFile(ef.id, 'file', e.target.files?.[0])} />
-                  </label>
-                  
-                  {/* Solo permitimos borrar si hay otros slots o si ya hay una plantilla cargada */}
-                  {(slots.length > 0 || extraFiles.length > 1) && (
-                    <button type="button" onClick={() => removeExtraFileSlot(ef.id)} className="cursor-pointer text-red-400 hover:text-red-600 p-1">
-                      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
-                    </button>
-                  )}
-                </div>
-              </div>
-            ))}
-
-            <button type="button" onClick={addExtraFileSlot} className="cursor-pointer w-full mt-2 py-3 border-2 border-dashed border-slate-300 rounded-xl text-slate-500 font-semibold text-xs hover:border-brand-500 hover:text-brand-600 transition-colors flex justify-center items-center gap-2">
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4"></path></svg>
-              {slots.length > 0 ? 'Agregar otro archivo opcional' : 'Agregar otro documento'}
-            </button>
-          </div>
-
-          <div>
-            <label className="block text-[13px] font-semibold text-slate-700 mb-1.5">Observación para el cliente</label>
-            <textarea 
-              rows={2} 
-              value={observacion}
-              onChange={(e) => setObservacion(e.target.value)}
-              className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-800 text-sm outline-none focus:bg-white focus:border-brand-600 resize-none transition-colors focus:ring-2 focus:ring-brand-600/20" 
-              placeholder="El cliente verá este mensaje en su portal..." 
-            ></textarea>
-          </div>
-
-          <div className="flex gap-3 pt-2 border-t border-slate-100 mt-4">
-            <button type="button" onClick={onClose} disabled={isSubmitting} className="cursor-pointer flex-1 py-2.5 border border-slate-200 rounded-md text-slate-600 font-semibold text-sm hover:bg-slate-50 transition-colors disabled:opacity-50">
-              Cancelar
-            </button>
-            <button type="submit" disabled={isSubmitting} className="cursor-pointer flex-1 py-2.5 bg-brand-600 text-white rounded-md font-semibold text-sm hover:bg-brand-700 transition-all disabled:opacity-50 flex justify-center items-center gap-2">
-              {isSubmitting ? 'Procesando...' : 'Subir Archivos'}
-            </button>
-          </div>
-
-        </form>
+              {(slots.length > 0 || extraFiles.length > 1) && (
+                <button type="button" onClick={() => removeExtraFileSlot(ef.id)} aria-label="Quitar este documento" title="Quitar" className="grid h-8 w-8 shrink-0 cursor-pointer place-items-center rounded-lg text-slate-400 transition hover:bg-rose-50 hover:text-rose-600">
+                  <Trash2 size={15} />
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+        <button type="button" onClick={addExtraFileSlot} className="mt-2 inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-2 py-1.5 text-[13px] font-semibold text-brand-700 transition hover:bg-brand-50">
+          <Plus size={15} /> {slots.length > 0 ? 'Agregar un documento opcional' : 'Agregar otro documento'}
+        </button>
       </div>
-    </ScrollReveal>
+
+      <Campo etiqueta="Observación para el cliente" htmlFor="subir-observacion" opcional ayuda="El cliente la ve en su Portal Cliente junto al archivo.">
+        <textarea id="subir-observacion" rows={2} value={observacion} onChange={(e) => setObservacion(e.target.value)} className={`${CAMPO} resize-y`} />
+      </Campo>
+    </Dialogo>
   );
 };
 

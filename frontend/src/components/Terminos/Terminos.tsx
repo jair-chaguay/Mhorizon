@@ -51,7 +51,7 @@ export const Terminos = () => {
                     {/* Borrador para revisión de MHORIZON: condiciones de la membresía de consultoría y del Portal Cliente */}
                     <div id="membresia">
                         <h2 className="text-lg md:text-xl font-semibold text-gray-900 mb-3">
-                            5. Membresía de Consultoría Tributaria y Contable y Portal Cliente
+                            5. Membresía de Consulta Tributaria y Contable y Portal Cliente
                         </h2>
                         <ul className="list-disc space-y-2 pl-5">
                             <li>Cada empresa puede tener una sola membresía, asociada a su RUC, a un correo y a un número de celular. El usuario declara que los datos que registra son verdaderos y que está autorizado para consultar en nombre de la empresa.</li>

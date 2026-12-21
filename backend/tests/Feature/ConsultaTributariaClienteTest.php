@@ -145,4 +145,55 @@ class ConsultaTributariaClienteTest extends TestCase
         Sanctum::actingAs($this->usuario(1, null, 'colaborador@mhorizon.com'));
         $this->getJson('/api/mis-consultas')->assertForbidden();
     }
+
+    public function test_solo_un_administrador_puede_borrar_una_consulta(): void
+    {
+        Storage::fake('local');
+        $consulta = $this->consulta('portal@andina.com');
+        Storage::disk('local')->put("consultas-tributarias/{$consulta->id}/caso.pdf", '%PDF-1.4');
+        $reestructurada = $this->consulta('portal@andina.com', ['consulta_origen_id' => $consulta->id]);
+
+        // Colaborador (rol 1) y cliente (rol 2): no pueden
+        Sanctum::actingAs($this->usuario(1, null, 'colaborador@mhorizon.com'));
+        $this->deleteJson("/api/consultas-tributarias/{$consulta->id}")->assertForbidden();
+        Sanctum::actingAs($this->usuario(2, 1, 'portal@andina.com'));
+        $this->deleteJson("/api/consultas-tributarias/{$consulta->id}")->assertForbidden();
+        $this->assertDatabaseHas('consultas_tributarias', ['id' => $consulta->id]);
+
+        // Administrador (rol 3): sí, con sus archivos
+        Sanctum::actingAs($this->usuario(3, null, 'admin@mhorizon.com'));
+        $this->deleteJson("/api/consultas-tributarias/{$consulta->id}")->assertOk();
+        $this->assertDatabaseMissing('consultas_tributarias', ['id' => $consulta->id]);
+        Storage::disk('local')->assertMissing("consultas-tributarias/{$consulta->id}/caso.pdf");
+        $this->assertNull($reestructurada->fresh()->consulta_origen_id);
+        $this->deleteJson('/api/consultas-tributarias/999')->assertNotFound();
+    }
+
+    public function test_solo_un_administrador_ve_las_consultorias_de_todo_el_equipo(): void
+    {
+        Storage::fake('local');
+        $ana = $this->usuario(1, null, 'ana@mhorizon.com', ['nombre' => 'Ana', 'apellido' => 'Valarezo', 'cargo' => 'Consultora']);
+        $daniel = $this->usuario(1, null, 'daniel@mhorizon.com', ['nombre' => 'Daniel', 'apellido' => 'Pazmiño']);
+        $admin = $this->usuario(3, null, 'admin@mhorizon.com', ['nombre' => 'Milton', 'apellido' => 'Montecé']);
+        Storage::disk('local')->put('consultas-tributarias/informe.pdf', '%PDF-1.4');
+        $deAna = $this->consulta('ana@mhorizon.com', ['usuario_id' => $ana->id, 'estado' => 'enviada', 'enviada_por' => $admin->id, 'respondida_at' => now(), 'documento' => 'consultas-tributarias/informe.pdf']);
+        $this->consulta('daniel@mhorizon.com', ['usuario_id' => $daniel->id]);
+        $this->consulta('cliente@andina.com'); // de un cliente: no aparece
+
+        // Colaborador y cliente: no pueden
+        Sanctum::actingAs($ana);
+        $this->getJson('/api/consultorias-equipo')->assertForbidden();
+        Sanctum::actingAs($this->usuario(2, 1, 'portal@andina.com'));
+        $this->getJson('/api/consultorias-equipo')->assertForbidden();
+
+        Sanctum::actingAs($admin);
+        $r = $this->getJson('/api/consultorias-equipo')->assertOk();
+        $this->assertCount(2, $r->json('consultas'));
+        $c = collect($r->json('consultas'))->firstWhere('id', $deAna->id);
+        $this->assertSame('Ana Valarezo', $c['colaborador']['nombre']);
+        $this->assertArrayNotHasKey('resuelta_por', $c);
+        $this->assertSame('respondida', $c['estado']);
+        $this->assertTrue($c['tiene_informe']);
+        $this->get("/api/consultorias-equipo/{$deAna->id}/documento")->assertOk();
+    }
 }
