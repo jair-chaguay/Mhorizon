@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Building2, ChevronDown, ChevronLeft, ChevronRight, Download, FileSpreadsheet, FileText, Plus, Search } from 'lucide-react';
 import { ScrollReveal } from '../../../ScrollReveal';
 import api from '../../../../api/axios';
 import jsPDF from 'jspdf';
@@ -59,10 +60,24 @@ const Directorio: React.FC<DirectorioProps> = ({ onOpenGestion, onOpenAñadir, r
   const [clientes, setClientes] = useState<Cliente[]>([]);
   const [loading, setLoading] = useState(true);
   const [showDownloadMenu, setShowDownloadMenu] = useState(false);
+  const menuDescarga = useRef<HTMLDivElement>(null);
+
+  // El menú de descarga se cierra al hacer clic fuera o con Esc
+  useEffect(() => {
+    if (!showDownloadMenu) return;
+    const fuera = (e: MouseEvent) => !menuDescarga.current?.contains(e.target as Node) && setShowDownloadMenu(false);
+    const tecla = (e: KeyboardEvent) => e.key === 'Escape' && setShowDownloadMenu(false);
+    document.addEventListener('mousedown', fuera);
+    document.addEventListener('keydown', tecla);
+    return () => {
+      document.removeEventListener('mousedown', fuera);
+      document.removeEventListener('keydown', tecla);
+    };
+  }, [showDownloadMenu]);
 
   const [busqueda, setBusqueda] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 5;
+  const itemsPerPage = 10;
 
   const userSession = JSON.parse(localStorage.getItem('user') || '{}');
   const userRolId = userSession?.rol_id;
@@ -297,209 +312,259 @@ const Directorio: React.FC<DirectorioProps> = ({ onOpenGestion, onOpenAñadir, r
     if (currentPage > 1) setCurrentPage(currentPage - 1);
   };
 
+  const conAcceso = clientes.filter((c) => c.usuarios && c.usuarios.length > 0 && c.usuarios[0].activo !== false).length;
+  const sinGestor = clientes.filter((c) => !c.gestores || c.gestores.length === 0).length;
+  const conScore = clientes.filter((c) => typeof c.score_tributario === 'number');
+  const scorePromedio = conScore.length ? Math.round(conScore.reduce((s, c) => s + Number(c.score_tributario), 0) / conScore.length) : null;
+
+  const RESUMEN = [
+    { valor: clientes.length, texto: clientes.length === 1 ? 'Cliente registrado' : 'Clientes registrados' },
+    { valor: conAcceso, texto: 'Con acceso activo al portal' },
+    { valor: sinGestor, texto: 'Sin gestor asignado', alerta: sinGestor > 0 },
+    { valor: scorePromedio ?? '—', texto: 'Score tributario promedio' },
+  ];
+
   if (loading) {
     return (
-      <div className="flex flex-col justify-center items-center h-64 gap-4">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-brand-600"></div>
-        <p className="text-slate-400 text-sm animate-pulse">Cargando Directorio...</p>
+      <div className="mx-auto max-w-350 space-y-5" aria-busy="true" aria-label="Cargando el directorio">
+        <div className="h-8 w-64 animate-pulse rounded-lg bg-slate-200/70" />
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {[0, 1, 2, 3].map((i) => <div key={i} className="h-20 animate-pulse rounded-xl bg-white" />)}
+        </div>
+        <div className="space-y-px overflow-hidden rounded-xl border border-slate-200 bg-white">
+          {[0, 1, 2, 3, 4].map((i) => <div key={i} className="h-16 animate-pulse bg-slate-50/80" />)}
+        </div>
       </div>
     );
   }
 
   return (
     <ScrollReveal>
-      <div className="max-w-350 mx-auto space-y-6 reveal-element delay-300">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+      <div className="max-w-350 mx-auto space-y-5 reveal-element delay-300">
+        {/* Encabezado */}
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h1 className="text-[22px] font-medium text-slate-900 tracking-tight">
-              Directorio de Clientes
-            </h1>
-            <p className="text-sm text-slate-500 mt-1 max-w-2xl">
-              Gestión de {clientes.length} entidades registradas en el sistema.
-            </p>
+            <h1 className="text-[22px] font-semibold tracking-tight text-slate-900">Directorio de clientes</h1>
+            <p className="mt-1 text-sm text-slate-500">Empresas con servicios contratados, su acceso al Portal Cliente y quién las gestiona.</p>
           </div>
-          <div className="flex flex-col sm:flex-row items-center gap-3 shrink-0">
-
+          <div className="flex shrink-0 flex-col gap-2 sm:flex-row sm:items-center">
             {userRolId === 3 && (
-              <div className="relative w-full sm:w-auto">
+              <div className="relative" ref={menuDescarga}>
                 <button
+                  type="button"
                   onClick={() => setShowDownloadMenu(!showDownloadMenu)}
-                  className="bg-brand-600 cursor-pointer text-white text-[13px] font-semibold px-5 py-2.5 rounded-lg hover:bg-brand-700 transition-all flex items-center justify-center gap-2 w-full sm:w-auto"
+                  aria-expanded={showDownloadMenu}
+                  aria-haspopup="menu"
+                  className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-[13px] font-semibold text-slate-700 transition hover:border-slate-300 hover:text-slate-900 sm:w-auto"
                 >
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
-                  </svg>
+                  <Download size={16} />
                   Descargar
-                  <svg className={`w-4 h-4 transition-transform duration-200 ${showDownloadMenu ? 'rotate-180' : ''}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7"></path>
-                  </svg>
+                  <ChevronDown size={15} className={`transition-transform duration-200 ${showDownloadMenu ? 'rotate-180' : ''}`} />
                 </button>
-
                 {showDownloadMenu && (
-                  <div className="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-xl border border-slate-100 overflow-hidden z-50">
+                  <div role="menu" className="absolute right-0 z-50 mt-2 w-56 overflow-hidden rounded-xl border border-slate-200 bg-white p-1 shadow-xl">
                     <button
-                      onClick={() => {
-                        exportarPDF();
-                        setShowDownloadMenu(false);
-                      }}
-                      className="cursor-pointer w-full text-left px-4 py-3 text-[13px] font-semibold text-slate-600 hover:bg-red-50 hover:text-red-500 transition-colors flex items-center gap-2"
+                      type="button"
+                      role="menuitem"
+                      onClick={() => { exportarPDF(); setShowDownloadMenu(false); }}
+                      className="flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-left text-[13px] text-slate-700 transition hover:bg-slate-50"
                     >
-                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path></svg>
-                      Formato PDF
+                      <FileText size={17} className="text-rose-500" />
+                      <span>
+                        <span className="block font-semibold">PDF</span>
+                        <span className="block text-xs text-slate-500">Para imprimir o compartir</span>
+                      </span>
                     </button>
                     <button
-                      onClick={() => {
-                        exportarExcel();
-                        setShowDownloadMenu(false);
-                      }}
-                      className="cursor-pointer w-full text-left px-4 py-3 text-[13px] font-semibold text-slate-600 hover:bg-green-50 hover:text-green-600 transition-colors border-t border-slate-50 flex items-center gap-2"
+                      type="button"
+                      role="menuitem"
+                      onClick={() => { exportarExcel(); setShowDownloadMenu(false); }}
+                      className="flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-left text-[13px] text-slate-700 transition hover:bg-slate-50"
                     >
-                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
-                      Formato Excel
+                      <FileSpreadsheet size={17} className="text-emerald-600" />
+                      <span>
+                        <span className="block font-semibold">Excel</span>
+                        <span className="block text-xs text-slate-500">Con todos los datos del cliente</span>
+                      </span>
                     </button>
                   </div>
                 )}
               </div>
             )}
-
-            <button onClick={onOpenAñadir} className="bg-brand-600 cursor-pointer text-white text-[13px] font-semibold px-6 py-2.5 rounded-lg hover:bg-brand-700 transition-all flex items-center justify-center gap-2 shrink-0 w-full sm:w-auto">
-              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 4v16m8-8H4"></path></svg>
-              Añadir Cliente
+            <button
+              type="button"
+              onClick={onOpenAñadir}
+              className="inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-brand-600 px-5 py-2.5 text-[13px] font-semibold text-white shadow-sm transition hover:bg-brand-700 sm:w-auto"
+            >
+              <Plus size={16} />
+              Añadir cliente
             </button>
           </div>
         </div>
 
-        <div className="bg-white rounded-xl border border-slate-200 overflow-hidden flex flex-col">
-          <div className="px-4 py-4 border-b border-slate-100 flex items-center justify-between bg-white">
-            <div className="relative w-full lg:w-96">
-              <svg className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-              </svg>
+        {/* Resumen */}
+        <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {RESUMEN.map((r) => (
+            <div key={r.texto} className="rounded-xl border border-slate-200 bg-white px-4 py-3.5">
+              <dt className="text-xs font-medium text-slate-500">{r.texto}</dt>
+              <dd className={`mt-1 text-2xl font-semibold tabular-nums tracking-tight ${r.alerta ? 'text-amber-700' : 'text-slate-900'}`}>{r.valor}</dd>
+            </div>
+          ))}
+        </dl>
+
+        <section className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+          <div className="flex flex-col gap-3 border-b border-slate-100 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
+            <div className="relative w-full sm:max-w-md">
+              <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
               <input
-                type="text"
+                type="search"
                 value={busqueda}
                 onChange={handleBusqueda}
-                placeholder="Buscar por Razón Social, Nombres o RUC/Cédula..."
-                className="pl-9 pr-4 py-2.5 bg-white border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-brand-600/20 outline-none w-full transition-all text-slate-800"
+                placeholder="Buscar por razón social o RUC"
+                aria-label="Buscar clientes"
+                className="w-full rounded-lg border border-slate-200 bg-white py-2.5 pl-9 pr-3 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20"
               />
             </div>
+            {busqueda.trim() && (
+              <p className="text-xs text-slate-500" aria-live="polite">
+                {clientesFiltrados.length} {clientesFiltrados.length === 1 ? 'resultado' : 'resultados'}
+              </p>
+            )}
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse min-w-225">
+            <table className="w-full min-w-225 border-collapse text-left">
               <thead>
-                <tr className="bg-slate-50/60 border-b border-slate-100 text-xs font-semibold text-slate-500">
-                  <th className="px-5 py-2.5 whitespace-nowrap">Empresa / Cliente</th>
-                  <th className="px-5 py-2.5 text-center whitespace-nowrap">Tipo</th>
-                  <th className="px-5 py-2.5 whitespace-nowrap">Score Tributario</th>
-                  <th className="px-5 py-2.5 whitespace-nowrap">Gestionado por</th>
-                  <th className="px-5 py-2.5 whitespace-nowrap">Estado</th>
-                  <th className="px-5 py-2.5 text-center whitespace-nowrap">Acciones</th>
+                <tr className="border-b border-slate-100 text-xs font-medium text-slate-400">
+                  <th className="whitespace-nowrap px-5 py-3 font-medium">Empresa</th>
+                  <th className="whitespace-nowrap px-5 py-3 font-medium">Servicios</th>
+                  <th className="whitespace-nowrap px-5 py-3 font-medium">Score tributario</th>
+                  <th className="whitespace-nowrap px-5 py-3 font-medium">Gestionado por</th>
+                  <th className="whitespace-nowrap px-5 py-3 font-medium">Acceso al portal</th>
+                  <th className="px-5 py-3"><span className="sr-only">Acciones</span></th>
                 </tr>
               </thead>
-              <tbody className="text-sm divide-y divide-slate-100">
-                {clientesActuales.map((cliente) => (
-                  <tr key={cliente.id} className="hover:bg-slate-50 transition-colors group">
-                    <td className="px-5 py-3">
-                      <div className="flex items-center gap-4">
-                        <div>
-                          <p className="font-medium text-slate-900 text-[15px] ml-2 leading-none mb-1">
-                            {cliente.razon_social_nombres}
-                          </p>
-                          <span className="text-xs text-slate-400 font-medium ml-2">ID: {cliente.identificacion}</span>
-                        </div>
-                      </div>
-                    </td>
-
-
-                    <td className="px-5 py-3 text-center">
-                      <span className={`py-1 rounded text-xs font-medium ${cliente.tipo_persona !== 'Persona Natural' ? 'bg-blue-50 text-slate-900' : 'bg-brand-50 text-brand-700'}`}>
-                        {cliente.tipo_persona}
-                      </span>
-                    </td>
-                    <td className="px-5 py-3">
-                      <div className="flex items-center gap-3">
-                        <div className="flex-1 h-2 bg-slate-100 rounded-full max-w-15 overflow-hidden">
-                          <div
-                            className={`h-full font-medium rounded-full ${cliente.score_tributario > 80 ? 'bg-green-500' : 'bg-brand-600'}`}
-                            style={{ width: `${cliente.score_tributario}%` }}
-                          ></div>
-                        </div>
-                        <span className="text-slate-900 font-semibold">{cliente.score_tributario}</span>
-                      </div>
-                    </td>
-                    <td className="px-5 py-3">
-                      <div className="flex flex-wrap gap-1">
-                        {cliente.gestores && cliente.gestores.length > 0 ? (
-                          cliente.gestores.map(gestor => (
-                            <span key={gestor.id} className="text-slate-600 font-medium text-xs bg-slate-100 px-2 py-1 rounded w-max">
-                              {gestor.nombre} {gestor.apellido}
-                            </span>
-                          ))
+              <tbody className="divide-y divide-slate-100 text-sm">
+                {clientesActuales.map((cliente) => {
+                  const usuario = cliente.usuarios && cliente.usuarios.length > 0 ? cliente.usuarios[0] : null;
+                  const activo = usuario ? usuario.activo !== false : false;
+                  const servicios = Array.isArray(cliente.tipo_servicio) ? cliente.tipo_servicio : [];
+                  const score = Number(cliente.score_tributario ?? 0);
+                  return (
+                    <tr key={cliente.id} className="group align-middle transition-colors hover:bg-slate-50/70">
+                      <td className="px-5 py-3.5">
+                        <button type="button" onClick={() => onOpenGestion(cliente)} className="block min-w-52 cursor-pointer text-left">
+                          <span className="block text-[15px] font-semibold leading-snug text-slate-900 group-hover:text-brand-700">{cliente.razon_social_nombres}</span>
+                          <span className="mt-0.5 block text-xs text-slate-500">
+                            <span className="tabular-nums">{cliente.identificacion}</span>
+                            {cliente.tipo_persona && <> · {cliente.tipo_persona}</>}
+                          </span>
+                        </button>
+                      </td>
+                      <td className="px-5 py-3.5">
+                        {servicios.length > 0 ? (
+                          <div className="flex max-w-64 flex-wrap gap-1">
+                            {servicios.slice(0, 2).map((s) => (
+                              <span key={s} className="whitespace-nowrap rounded-md bg-slate-100 px-2 py-0.5 text-xs text-slate-700">{s}</span>
+                            ))}
+                            {servicios.length > 2 && (
+                              <span className="rounded-md px-1.5 py-0.5 text-xs text-slate-500" title={servicios.slice(2).join(', ')}>+{servicios.length - 2}</span>
+                            )}
+                          </div>
                         ) : (
-                          <span className="text-slate-400 italic text-xs">Sin Asignar</span>
+                          <span className="text-xs text-slate-400">Sin servicios</span>
                         )}
-                      </div>
-                    </td>
-
-                    <td className="px-5 py-3">
-                      {cliente.usuarios && cliente.usuarios.length > 0 ? (
-                        <div className="flex flex-col items-start gap-1.5">
-                          <button
-                            onClick={() => handleToggleEstadoUsuario(cliente.id, cliente.usuarios![0])}
-                            title={cliente.usuarios[0].activo !== false ? 'Click para Desactivar' : 'Click para Activar'}
-                            className={`cursor-pointer px-3 py-1 rounded-full text-xs transition-all duration-300 border focus:outline-none ${cliente.usuarios[0].activo !== false
-                              ? 'border-green-200 rounded-md px-1.5 py-0.5 text-xs  bg-emerald-50 text-emerald-700 hover:bg-red-100 hover:text-red-600 hover:border-red-200'
-                              : 'bg-red-100 text-red-600 border-red-200 hover:bg-green-100 hover:text-green-600 hover:border-green-200'
-                              }`}
-                          >
-                            {cliente.usuarios[0].activo !== false ? 'Activo' : 'Inactivo'}
-                          </button>
+                      </td>
+                      <td className="px-5 py-3.5">
+                        <div className="flex items-center gap-2.5">
+                          <span className="w-7 text-right font-semibold tabular-nums text-slate-900">{score}</span>
+                          <div className="h-1.5 w-16 overflow-hidden rounded-full bg-slate-100" aria-hidden>
+                            <div
+                              className={`h-full rounded-full ${score >= 80 ? 'bg-emerald-500' : score >= 60 ? 'bg-brand-600' : 'bg-rose-500'}`}
+                              style={{ width: `${Math.max(0, Math.min(100, score))}%` }}
+                            />
+                          </div>
                         </div>
-                      ) : (
-                        <span className="text-slate-400 italic text-xs">Sin asignar</span>
-                      )} 
-                    </td>
-
-                    <td className="px-5 py-3 text-center">
-                      <button
-                        onClick={() => onOpenGestion(cliente)}
-                        className="cursor-pointer inline-flex items-center gap-2 bg-brand-50 text-brand-600 border border-brand-200 px-4 py-2 rounded-lg text-xs hover:bg-brand-600 hover:text-white transition-all active:scale-95"
-                      >
-                        Gestionar
-                      </button>
-                    </td>
-                  </tr>
-                ))}
+                      </td>
+                      <td className="px-5 py-3.5">
+                        {cliente.gestores && cliente.gestores.length > 0 ? (
+                          <p className="max-w-48 text-[13px] leading-snug text-slate-700">
+                            {cliente.gestores.map((g) => `${g.nombre} ${g.apellido}`).join(', ')}
+                          </p>
+                        ) : (
+                          <span className="text-xs font-medium text-amber-700">Sin gestor</span>
+                        )}
+                      </td>
+                      <td className="px-5 py-3.5">
+                        {usuario ? (
+                          <button
+                            type="button"
+                            role="switch"
+                            aria-checked={activo}
+                            onClick={() => handleToggleEstadoUsuario(cliente.id, usuario)}
+                            title={activo ? 'Desactivar el acceso al Portal Cliente' : 'Activar el acceso al Portal Cliente'}
+                            className="group/sw inline-flex cursor-pointer items-center gap-2.5 rounded-lg py-1 pr-1 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+                          >
+                            <span className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${activo ? 'bg-emerald-500' : 'bg-slate-300'}`}>
+                              <span className={`inline-block h-4 w-4 rounded-full bg-white shadow transition-transform ${activo ? 'translate-x-4.5' : 'translate-x-0.5'}`} />
+                            </span>
+                            <span className="min-w-0">
+                              <span className={`block text-[13px] font-medium ${activo ? 'text-emerald-700' : 'text-slate-500'}`}>{activo ? 'Activo' : 'Inactivo'}</span>
+                              <span className="block max-w-44 truncate text-xs text-slate-400">{usuario.correo}</span>
+                            </span>
+                          </button>
+                        ) : (
+                          <span className="text-xs text-slate-400">Sin usuario</span>
+                        )}
+                      </td>
+                      <td className="px-5 py-3.5 text-right">
+                        <button
+                          type="button"
+                          onClick={() => onOpenGestion(cliente)}
+                          className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:border-brand-600 hover:text-brand-700"
+                        >
+                          Gestionar <ChevronRight size={14} />
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
 
           {clientesFiltrados.length === 0 && (
-            <div className="py-20 text-center">
-              <p className="text-slate-400 italic">No se encontraron clientes que coincidan con la búsqueda.</p>
+            <div className="flex flex-col items-center gap-2 px-4 py-16 text-center">
+              <Building2 size={30} className="text-slate-300" />
+              <p className="text-sm font-medium text-slate-700">{busqueda.trim() ? 'Ningún cliente coincide con la búsqueda' : 'Todavía no hay clientes en el directorio'}</p>
+              <p className="text-xs text-slate-500">{busqueda.trim() ? 'Revise el nombre o el RUC.' : 'Añada el primero para darle acceso al Portal Cliente.'}</p>
+              {!busqueda.trim() && (
+                <button type="button" onClick={onOpenAñadir} className="mt-2 inline-flex cursor-pointer items-center gap-2 rounded-lg bg-brand-600 px-4 py-2 text-[13px] font-semibold text-white hover:bg-brand-700">
+                  <Plus size={15} /> Añadir cliente
+                </button>
+              )}
             </div>
           )}
 
           {clientesFiltrados.length > 0 && (
-            <div className="px-5 py-3 border-t border-slate-100 bg-slate-50 flex items-center justify-between">
-              <span className="text-xs text-slate-500 font-medium">
-                Mostrando {startIndex + 1} a {Math.min(startIndex + itemsPerPage, clientesFiltrados.length)} de {clientesFiltrados.length} resultados
+            <div className="flex items-center justify-between border-t border-slate-100 px-5 py-3">
+              <span className="text-xs text-slate-500">
+                {startIndex + 1}–{Math.min(startIndex + itemsPerPage, clientesFiltrados.length)} de {clientesFiltrados.length}
               </span>
-              <div className="flex items-center gap-2">
-                <button onClick={goToPreviousPage} disabled={currentPage === 1} className="h-8 w-8 grid place-items-center bg-white cursor-pointer rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-100 disabled:opacity-50 disabled:cursor-not-allowed transition-all">
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 19l-7-7 7-7" /></svg>
+              <div className="flex items-center gap-1.5">
+                <button type="button" onClick={goToPreviousPage} disabled={currentPage === 1} aria-label="Página anterior" className="grid h-8 w-8 cursor-pointer place-items-center rounded-lg border border-slate-200 bg-white text-slate-500 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40">
+                  <ChevronLeft size={16} />
                 </button>
-                <span className="text-xs font-semibold text-slate-600 px-2">
+                <span className="px-2 text-xs font-medium text-slate-600">
                   Página {currentPage} de {totalPages || 1}
                 </span>
-                <button onClick={goToNextPage} disabled={currentPage >= totalPages} className="h-8 w-8 grid place-items-center bg-white cursor-pointer rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-100 disabled:opacity-50 disabled:cursor-not-allowed transition-all">
-                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7" /></svg>
+                <button type="button" onClick={goToNextPage} disabled={currentPage >= totalPages} aria-label="Página siguiente" className="grid h-8 w-8 cursor-pointer place-items-center rounded-lg border border-slate-200 bg-white text-slate-500 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40">
+                  <ChevronRight size={16} />
                 </button>
               </div>
             </div>
           )}
-        </div>
+        </section>
       </div>
     </ScrollReveal>
   );

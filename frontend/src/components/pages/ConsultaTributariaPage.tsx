@@ -1,7 +1,7 @@
 import { Helmet } from "react-helmet-async";
 import { FileText, ShieldCheck, Sparkles, UserRoundCheck } from "lucide-react";
 import { Header, Footer } from "..";
-import { ChatConsulta } from "../ConsultaTributaria/ChatConsulta";
+import { Consultoria } from "../ConsultaTributaria/AccesoConsulta";
 import { ComoFunciona, PreguntasConsulta, TarjetaMembresia, TarjetaContacto } from "../ConsultaTributaria/PanelConsulta";
 import { DIAS_PRUEBA, LIMITE, MAX_ARCHIVOS } from "../ConsultaTributaria/datos";
 import "../ConsultaTributaria/consulta.css";
@@ -67,7 +67,7 @@ export const ConsultaTributariaPage = () => (
       <section className="relative px-4 pb-16 sm:px-8">
         <div className="mx-auto -mt-20 grid max-w-6xl gap-5 md:-mt-32 lg:grid-cols-[minmax(0,1fr)_320px]">
           <div id="chat" className="scroll-mt-24">
-            <ChatConsulta />
+            <Consultoria />
           </div>
           <aside className="grid content-start gap-4 md:grid-cols-2 lg:grid-cols-1">
             <ComoFunciona />

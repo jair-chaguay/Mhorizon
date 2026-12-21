@@ -51,6 +51,50 @@ export const VACIO: Datos = {
 
 export const INGRESOS = ["Hasta USD 20.000", "USD 20.001 a 300.000", "USD 300.001 a 1.000.000", "Más de USD 1.000.000"];
 
+// Perfil tributario de la empresa (se pide una vez en el chat). Mismas listas que el servidor (Membresia.php).
+export const OTRO_TIPO = "Otros";
+export const OTRO_REGIMEN = "Otros regímenes especiales";
+
+export const TIPOS_CONTRIBUYENTE = [
+  "Persona natural obligada a llevar contabilidad",
+  "Persona natural no obligada a llevar contabilidad",
+  "Sociedad nacional",
+  "Sucursal de sociedad extranjera",
+  "Entidad del sector público",
+  "Institución privada sin fines de lucro",
+  "Fideicomiso mercantil",
+  "Consorcio o asociación de empresas",
+  OTRO_TIPO,
+];
+
+export const REGIMENES = [
+  "Régimen general",
+  "RIMPE – Emprendedor",
+  "RIMPE – Negocio Popular",
+  "Régimen de impuesto a la renta único",
+  OTRO_REGIMEN,
+];
+
+export const CONDICIONES = [
+  "Contribuyente especial",
+  "Gran contribuyente",
+  "Agente de retención designado por el SRI",
+  "Artesano calificado",
+  "Exportador habitual",
+  "Realiza importaciones",
+  "Realiza pagos al exterior",
+  "Acogido al régimen de zonas francas",
+  "Sujeto al ICE",
+  "Aplica NIIF completas",
+  "Aplica NIIF para PYMES",
+];
+
+// "Otros: cooperativa" se guarda así; para editarlo se separa en la opción y lo que escribió
+export const separarOtro = (valor: string | null | undefined, otro: string): { opcion: string; texto: string } => {
+  const v = valor ?? "";
+  return v.startsWith(`${otro}: `) ? { opcion: otro, texto: v.slice(otro.length + 2) } : { opcion: v, texto: "" };
+};
+
 export const TIPOS: { id: Tipo; texto: string }[] = [
   { id: "tributaria", texto: "Tributaria" },
   { id: "contable", texto: "Contable" },

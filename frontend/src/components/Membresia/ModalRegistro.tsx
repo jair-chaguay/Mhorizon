@@ -19,7 +19,7 @@ interface Props {
     onClose: () => void;
     // Se llama cuando termina el registro y la persona elige seguir con su primera consulta
     onRegistrado?: (r: RegistroOk) => void;
-    // Para quien ya tiene usuario: lleva al "Ingresar mi RUC" del chat
+    // Para quien ya tiene usuario: lleva a "Ingresar" (correo y contraseña)
     onYaTengoCuenta?: () => void;
 }
 
@@ -212,7 +212,7 @@ const Contenido = ({ onClose, onRegistrado, onYaTengoCuenta }: Omit<Props, 'isOp
             <MensajeError id={errorId(c)} texto={errores[c]}>
                 {c === 'ruc' && rucConUsuario && onYaTengoCuenta && (
                     <button type="button" onClick={() => { onClose(); onYaTengoCuenta(); }} className="cursor-pointer font-semibold text-navy-900 underline underline-offset-2">
-                        Ingresar con mi RUC
+                        Ingresar con mi usuario
                     </button>
                 )}
             </MensajeError>
@@ -270,16 +270,19 @@ const Contenido = ({ onClose, onRegistrado, onYaTengoCuenta }: Omit<Props, 'isOp
                                 ? 'Su sesión quedó iniciada en este navegador: sus consultas e informes están en el Portal Cliente. En otro equipo, entre con su correo y la contraseña que acaba de crear.'
                                 : 'Su correo ya tenía un usuario: entre al Portal Cliente con su contraseña de siempre. Ahí verá también estas consultas.'}
                         </p>
-                        <button
-                            type="button"
-                            onClick={continuarConsulta}
-                            className="mt-6 inline-flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-brand-600 px-5 py-3 text-[0.94rem] font-semibold text-white transition hover:bg-brand-700"
-                        >
-                            Hacer mi primera consulta <ArrowRight size={17} />
-                        </button>
-                        <button type="button" onClick={onClose} className="mt-2 w-full cursor-pointer py-2 text-sm text-slate-500 hover:text-navy-900">
-                            Cerrar
-                        </button>
+                        <div className="mt-6 flex flex-col-reverse items-center justify-center gap-2 sm:flex-row">
+                            <button type="button" onClick={onClose} className="cursor-pointer rounded-lg px-4 py-2.5 text-sm font-medium text-slate-500 transition hover:text-navy-900">
+                                Cerrar
+                            </button>
+                            <button
+                                type="button"
+                                onClick={continuarConsulta}
+                                autoFocus
+                                className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
+                            >
+                                Realizar consulta <ArrowRight size={16} />
+                            </button>
+                        </div>
                     </div>
                 ) : (
                     <form
@@ -310,7 +313,7 @@ const Contenido = ({ onClose, onRegistrado, onYaTengoCuenta }: Omit<Props, 'isOp
                         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 pb-2 sm:px-7">
                             {paso === 0 && (
                                 <>
-                                    {texto('ruc', 'RUC de la empresa', { inputMode: 'numeric', autoComplete: 'off', maxLength: 16 }, 'Con este RUC ingresará al chat para consultar.')}
+                                    {texto('ruc', 'RUC de la empresa', { inputMode: 'numeric', autoComplete: 'off', maxLength: 16 }, 'Una membresía por empresa.')}
                                     {texto('empresa', 'Razón social', { autoComplete: 'organization' })}
                                     {lista('ciudad', 'Ciudad', CIUDADES.map((c) => ({ valor: c === 'Otra ciudad' ? 'Otra' : c, texto: c })))}
                                 </>

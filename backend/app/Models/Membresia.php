@@ -28,6 +28,43 @@ class Membresia extends Model
         'usuario_id', 'ruc', 'nombre', 'empresa', 'correo', 'telefono', 'telefono_normalizado', 'ciudad', 'perfil',
         'origen', 'activa', 'limite_consultas', 'consultas_extra', 'periodo_inicia_at', 'periodo_vence_at', 'gracia_hasta_at',
         'ultimo_pago_at', 'notas', 'solicitud_tipo', 'solicitud_at', 'aviso_fin_at', 'aviso_vence_at', 'actividad_economica', 'ingresos', 'info_adicional',
+        'tipo_contribuyente', 'regimen_tributario', 'condiciones',
+    ];
+
+    // Perfil tributario que se pide en el chat. "Otros" y "Otros regímenes especiales" se guardan con lo que
+    // escribió la persona (por ejemplo "Otros: cooperativa de ahorro").
+    public const TIPOS_CONTRIBUYENTE = [
+        'Persona natural obligada a llevar contabilidad',
+        'Persona natural no obligada a llevar contabilidad',
+        'Sociedad nacional',
+        'Sucursal de sociedad extranjera',
+        'Entidad del sector público',
+        'Institución privada sin fines de lucro',
+        'Fideicomiso mercantil',
+        'Consorcio o asociación de empresas',
+        'Otros',
+    ];
+
+    public const REGIMENES = [
+        'Régimen general',
+        'RIMPE – Emprendedor',
+        'RIMPE – Negocio Popular',
+        'Régimen de impuesto a la renta único',
+        'Otros regímenes especiales',
+    ];
+
+    public const CONDICIONES = [
+        'Contribuyente especial',
+        'Gran contribuyente',
+        'Agente de retención designado por el SRI',
+        'Artesano calificado',
+        'Exportador habitual',
+        'Realiza importaciones',
+        'Realiza pagos al exterior',
+        'Acogido al régimen de zonas francas',
+        'Sujeto al ICE',
+        'Aplica NIIF completas',
+        'Aplica NIIF para PYMES',
     ];
 
     // Lo que el cliente puede pedir desde el Portal Cliente o el chat (el pago es manual por ahora)
@@ -41,7 +78,8 @@ class Membresia extends Model
         'ultimo_pago_at'    => 'datetime',
         'solicitud_at'      => 'datetime',
         'aviso_fin_at'      => 'datetime',
-        'aviso_vence_at'    => 'datetime'
+        'aviso_vence_at'    => 'datetime',
+        'condiciones'       => 'array',
     ];
 
     public function eventos()
@@ -78,7 +116,35 @@ class Membresia extends Model
     }
 
     public function datosCompletos(): bool {
-        return filled($this->actividad_economica) && filled($this->ingresos);
+        return filled($this->actividad_economica) && filled($this->ingresos)
+            && filled($this->tipo_contribuyente) && filled($this->regimen_tributario);
+    }
+
+    // Perfil de la empresa tal como lo lee el especialista, al final de cada consulta
+    public function perfilTexto(): string
+    {
+        $lineas = array_filter([
+            $this->actividad_economica ? 'Actividad económica: ' . $this->actividad_economica : null,
+            $this->ingresos ? 'Ingresos anuales: ' . $this->ingresos : null,
+            $this->tipo_contribuyente ? 'Tipo de contribuyente: ' . $this->tipo_contribuyente : null,
+            $this->regimen_tributario ? 'Régimen tributario: ' . $this->regimen_tributario : null,
+            $this->condiciones ? 'Condiciones: ' . implode(', ', $this->condiciones) : null,
+            $this->info_adicional ? 'Información adicional: ' . $this->info_adicional : null,
+        ]);
+        return implode("\n", $lineas);
+    }
+
+    // Para que el chat muestre lo guardado cuando la persona quiere actualizarlo (solo con la sesión iniciada)
+    public function perfil(): array
+    {
+        return [
+            'actividad_economica' => $this->actividad_economica,
+            'ingresos'            => $this->ingresos,
+            'tipo_contribuyente'  => $this->tipo_contribuyente,
+            'regimen_tributario'  => $this->regimen_tributario,
+            'condiciones'         => $this->condiciones ?? [],
+            'info_adicional'      => $this->info_adicional,
+        ];
     }
     
     public function puedeConsultar(): bool

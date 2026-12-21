@@ -202,28 +202,63 @@ class MembresiaRegistroController extends Controller
         if (!$m){
             return response()->json(['message' => 'Este RUC no tiene una membresía registrada.'] + self::estadoPublico(null), 404);
         }
-        $primera = !$m->datosCompletos();
+        // La primera vez se piden los datos que todavía faltan; después, lo que deje en blanco no cambia
+        $falta = fn (string $campo) => blank($m->{$campo}) ? 'required' : 'nullable';
+        $otroTipo = 'Otros';
+        $otroRegimen = 'Otros regímenes especiales';
 
         $data = $request->validate([
-            'ruc'                 => 'required|string|size:13',
-            'actividad_economica' => [$primera ? 'required' : 'nullable', 'string', 'min:3', 'max:255'],
-            'ingresos'            => [$primera ? 'required' : 'nullable', 'string', Rule::in(ConsultaTributariaController::INGRESOS)],
-            'info_adicional'      => 'nullable|string|max:1000',
+            'ruc'                     => 'required|string|size:13',
+            'actividad_economica'     => [$falta('actividad_economica'), 'string', 'min:3', 'max:255'],
+            'ingresos'                => [$falta('ingresos'), 'string', Rule::in(ConsultaTributariaController::INGRESOS)],
+            'tipo_contribuyente'      => [$falta('tipo_contribuyente'), 'string', Rule::in(Membresia::TIPOS_CONTRIBUYENTE)],
+            'tipo_contribuyente_otro' => ['nullable', 'string', 'max:120', "required_if:tipo_contribuyente,{$otroTipo}"],
+            'regimen_tributario'      => [$falta('regimen_tributario'), 'string', Rule::in(Membresia::REGIMENES)],
+            'regimen_otro'            => ['nullable', 'string', 'max:120', "required_if:regimen_tributario,{$otroRegimen}"],
+            'condiciones'             => 'nullable|array|max:' . count(Membresia::CONDICIONES),
+            'condiciones.*'           => ['string', 'distinct', Rule::in(Membresia::CONDICIONES)],
+            'info_adicional'          => 'nullable|string|max:1000',
         ], [
-            'actividad_economica.required' => 'Escriba la actividad económica de su empresa.',
-            'actividad_economica.min'      => 'Describa la actividad económica con un poco más de detalle.',
-            'ingresos.required'            => 'Elija el rango de ingresos anuales de su empresa.',
-            'ingresos.in'                  => 'Elija un rango de ingresos de la lista.',
-            'info_adicional.max'           => 'La información adicional puede tener hasta 1000 caracteres.',
+            'actividad_economica.required'     => 'Escriba la actividad económica de su empresa.',
+            'actividad_economica.min'          => 'Describa la actividad económica con un poco más de detalle.',
+            'ingresos.required'                => 'Elija el rango de ingresos anuales de su empresa.',
+            'ingresos.in'                      => 'Elija un rango de ingresos de la lista.',
+            'tipo_contribuyente.required'      => 'Elija el tipo de contribuyente de su empresa.',
+            'tipo_contribuyente.in'            => 'Elija un tipo de contribuyente de la lista.',
+            'tipo_contribuyente_otro.required_if' => 'Especifique el tipo de contribuyente.',
+            'regimen_tributario.required'      => 'Elija el régimen tributario de su empresa.',
+            'regimen_tributario.in'            => 'Elija un régimen tributario de la lista.',
+            'regimen_otro.required_if'         => 'Especifique el régimen tributario.',
+            'condiciones.*.in'                 => 'Elija las condiciones de la lista.',
+            'info_adicional.max'               => 'La información adicional puede tener hasta 1000 caracteres.',
         ]);
+
+        $tipo = $data['tipo_contribuyente'] ?? '';
+        if ($tipo === $otroTipo) {
+            $tipo .= ': ' . trim($data['tipo_contribuyente_otro']);
+        }
+        $regimen = $data['regimen_tributario'] ?? '';
+        if ($regimen === $otroRegimen) {
+            $regimen .= ': ' . trim($data['regimen_otro']);
+        }
 
         $cambios = array_filter([
             'actividad_economica' => trim($data['actividad_economica'] ?? ''),
             'ingresos'            => $data['ingresos'] ?? '',
+            'tipo_contribuyente'  => $tipo,
+            'regimen_tributario'  => $regimen,
             'info_adicional'      => trim($data['info_adicional'] ?? ''),
         ], fn ($v) => $v !== '');
 
-        if(!$cambios){
+        // Las condiciones se envían completas (también vacías, si ninguna aplica); en el orden de la lista
+        if ($request->has('condiciones')) {
+            $elegidas = array_values(array_intersect(Membresia::CONDICIONES, $data['condiciones'] ?? []));
+            if ($elegidas !== ($m->condiciones ?? [])) {
+                $cambios['condiciones'] = $elegidas ?: null;
+            }
+        }
+
+        if (!$cambios && $m->datosCompletos()) {
             return response()->json(['message' => 'Escriba al menos un dato para actualizar.'], 422);
         }
 
@@ -291,7 +326,8 @@ class MembresiaRegistroController extends Controller
 
             $consulta = $consultante->consultas()->create([
                 'membresia_id' => $m->id,
-                'consulta'     => trim($data['consulta']) . ($m->info_adicional ? "\n\nInformación adicional de la empresa:\n" . $m->info_adicional : ''),
+                // El especialista lee el perfil de la empresa al final de la consulta
+            'consulta'     => trim($data['consulta']) . (($perfil = $m->perfilTexto()) ? "\n\nPerfil de la empresa:\n" . $perfil : ''),
                 'tipo'         => $data['tipo'],
                 'estado'       => 'pendiente',
             ]);
