@@ -22,7 +22,7 @@ class RespuestaAclaracionMail extends Mailable
         return new Envelope(
             from: new Address(config('mail.from.address'), 'Milton Montecé | MHORIZON'),
             replyTo: [new Address('consultores@mhorizon.com.ec', 'MHORIZON')],
-            subject: 'Re: Su consulta CT-' . $this->aclaracion->consulta_id,
+            subject: 'Re: Su consulta CTC-' . $this->aclaracion->consulta_id,
         );
     }
 

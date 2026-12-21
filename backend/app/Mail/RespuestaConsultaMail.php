@@ -24,7 +24,7 @@ class RespuestaConsultaMail extends Mailable
         return new Envelope(
             from: new Address(config('mail.from.address'), 'MHORIZON'),
             replyTo: [new Address('consultores@mhorizon.com.ec', 'MHORIZON')],
-            subject: 'Respuesta a su consulta ' . $this->consulta->tipoTexto() . ' N.º CT-' . $this->consulta->id,
+            subject: 'Respuesta a su consulta ' . $this->consulta->tipoTexto() . ' N.º CTC-' . $this->consulta->id,
         );
     }
 
@@ -43,7 +43,7 @@ class RespuestaConsultaMail extends Mailable
     public function attachments(): array
     {
         return [
-            Attachment::fromData(fn () => $this->pdf, 'Informe_Consulta_CT-' . $this->consulta->id . '.pdf')
+            Attachment::fromData(fn () => $this->pdf, 'Informe_Consulta_CTC-' . $this->consulta->id . '.pdf')
                 ->withMime('application/pdf'),
         ];
     }

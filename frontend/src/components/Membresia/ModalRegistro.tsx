@@ -261,7 +261,9 @@ const Contenido = ({ onClose, onRegistrado, onYaTengoCuenta }: Omit<Props, 'isOp
                         <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
                             <CircleCheck size={26} />
                         </span>
-                        <h2 id={`${idBase}-titulo`} className="mt-4 text-xl font-bold text-navy-900">Su prueba está activa</h2>
+                        <h2 id={`${idBase}-titulo`} className="mx-auto mt-4 max-w-[20rem] text-xl font-bold leading-snug text-navy-900">
+                            {hecho.cuenta === 'creada' ? 'Su usuario está creado y su prueba está activa' : 'Su prueba está activa'}
+                        </h2>
                         <p id={`${idBase}-desc`} className="mx-auto mt-2 max-w-[22rem] text-[0.92rem] leading-relaxed text-slate-600">
                             Tiene {hecho.limite} consultas hasta el {fechaLarga(hecho.vence)}. Le enviamos los detalles a <span className="font-semibold text-navy-900">{hecho.correo}</span>.
                         </p>

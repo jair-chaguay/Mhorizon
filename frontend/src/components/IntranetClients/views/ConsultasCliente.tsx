@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   CheckCircle2,
   ChevronRight,
@@ -393,7 +393,9 @@ const ConsultasCliente: React.FC = () => {
   const [error, setError] = useState(false);
   const [filtro, setFiltro] = useState<Filtro>('todas');
   const [busqueda, setBusqueda] = useState('');
-  const [abierta, setAbierta] = useState<number | null>(null);
+  // Con ?consulta=163 en la dirección se abre el detalle de esa consulta
+  const [parametros, setParametros] = useSearchParams();
+  const [abierta, setAbierta] = useState<number | null>(() => Number(parametros.get('consulta')) || null);
   const { bajando, error: errorDescarga, bajar, ver, limpiarError } = useDescarga();
   const [miembro] = useState(esMiembro);
   // undefined: cargando; null: sin membresía de consultoría
@@ -443,6 +445,8 @@ const ConsultasCliente: React.FC = () => {
   const cerrar = useCallback(() => {
     setAbierta(null);
     limpiarError();
+    // Ya se vio: al volver a Mis consultas no se abre sola otra vez
+    setParametros({}, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

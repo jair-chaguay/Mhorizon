@@ -109,7 +109,7 @@ class MiembroMembresiaController extends Controller
 
         return [
             'id'            => $c->id,
-            'numero'        => 'CT-' . $c->id,
+            'numero'        => 'CTC-' . $c->id,
             'tipo'          => $c->tipo,
             'asunto'        => $c->asunto,
             'consulta'      => $c->consulta,

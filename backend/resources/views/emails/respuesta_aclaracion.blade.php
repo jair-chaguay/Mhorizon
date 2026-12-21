@@ -13,6 +13,6 @@ Socio | MHORIZON<br>
 www.mhorizon.com.ec</p>
 
 <p style="color: #777777;">-----<br>
-Su pregunta sobre la consulta CT-{{ $consulta->id }}:<br>
+Su pregunta sobre la consulta CTC-{{ $consulta->id }}:<br>
 {!! nl2br(e($aclaracion->pregunta)) !!}</p>
 </div>

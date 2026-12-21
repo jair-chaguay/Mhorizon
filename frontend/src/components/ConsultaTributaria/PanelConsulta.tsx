@@ -21,15 +21,15 @@ const PASOS_PROCESO = [
   },
 ];
 
-// Pasos de "cómo funciona", en una tarjeta como las del dashboard
-export const ComoFunciona = () => (
+// Pasos de "cómo funciona", en una tarjeta como las del dashboard. enFila: uno al lado del otro (pantalla de acceso)
+export const ComoFunciona = ({ enFila = false }: { enFila?: boolean }) => (
   <div className="rounded-2xl border border-slate-200 bg-white p-5">
     <p className="text-xs font-semibold uppercase tracking-widest text-slate-400">Cómo funciona</p>
-    <ol className="mt-4 space-y-4">
+    <ol className={`mt-4 ${enFila ? "grid gap-5 md:grid-cols-3 md:gap-6" : "space-y-4"}`}>
       {PASOS_PROCESO.map(({ icono: Icono, titulo, texto }, i) => (
         <li key={titulo} className="relative flex gap-3.5">
           {i < PASOS_PROCESO.length - 1 && (
-            <span aria-hidden className="absolute left-[17px] top-10 h-[calc(100%-1.75rem)] w-px bg-slate-200" />
+            <span aria-hidden className={`absolute left-[17px] top-10 h-[calc(100%-1.75rem)] w-px bg-slate-200 ${enFila ? "md:hidden" : ""}`} />
           )}
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600">
             <Icono size={18} />

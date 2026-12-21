@@ -27,7 +27,7 @@ class SolicitudInformacionMail extends Mailable
         return new Envelope(
             from: new Address(config('mail.from.address'), 'Milton Montecé | MHORIZON'),
             replyTo: [new Address('consultores@mhorizon.com.ec', 'MHORIZON')],
-            subject: 'Su consulta CT-' . $this->consulta->id . ': necesitamos un dato adicional',
+            subject: 'Su consulta CTC-' . $this->consulta->id . ': necesitamos un dato adicional',
         );
     }
 

@@ -31,7 +31,7 @@ class ConsultaSeguimientoController extends Controller
         $m = $c->membresia;
 
         return [
-            'numero'                 => 'CT-' . $c->id,
+            'numero'                 => 'CTC-' . $c->id,
             'asunto'                 => $c->asunto,
             'tipo'                   => $c->tipo,
             'nombre'                 => $p ? explode(' ', trim($p->nombres))[0] : '',
@@ -56,7 +56,7 @@ class ConsultaSeguimientoController extends Controller
             'limite'                 => $m ? $m->limite() : ($p ? (int) $p->limite_consultas : 0),
             // Cuando ya completó la información: el número de la consulta nueva
             'nueva'                  => $c->reestructuracion ? [
-                'numero' => 'CT-' . $c->reestructuracion->id,
+                'numero' => 'CTC-' . $c->reestructuracion->id,
                 'token'  => $c->reestructuracion->token,
             ] : null,
         ];
@@ -153,7 +153,7 @@ class ConsultaSeguimientoController extends Controller
 
             return response()->json([
                 'success' => true,
-                'numero'  => 'CT-' . $nueva->id,
+                'numero'  => 'CTC-' . $nueva->id,
                 'token'   => $nueva->token,
                 'cupos'   => $membresia ? $membresia->fresh()->restantes() : $original->consultante->cuposSinVencimiento(),
             ], 201);

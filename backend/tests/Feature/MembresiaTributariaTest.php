@@ -8,6 +8,7 @@ use App\Models\Consultante;
 use App\Models\ConsultaTributaria;
 use App\Models\Membresia;
 use App\Models\Usuario;
+use App\Services\ValidadorRuc;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
@@ -411,7 +412,7 @@ class MembresiaTributariaTest extends TestCase
             ->assertJsonPath('resumen.total', 1)->assertJsonPath('resumen.prueba', 1)
             ->assertJsonPath('membresias.0.usadas', 1)->assertJsonPath('membresias.0.estado', 'prueba');
         $this->getJson("/api/membresias/{$m->id}")->assertOk()
-            ->assertJsonPath('eventos.0.tipo', 'registro')->assertJsonPath('consultas.0.numero', 'CT-' . ConsultaTributaria::first()->id);
+            ->assertJsonPath('eventos.0.tipo', 'registro')->assertJsonPath('consultas.0.numero', 'CTC-' . ConsultaTributaria::first()->id);
     }
 
     public function test_el_miembro_ve_su_membresia_y_solo_sus_consultas(): void
@@ -581,6 +582,28 @@ class MembresiaTributariaTest extends TestCase
         foreach (['', '123', '0992345678', '0992345678000', '9992345678001', '0972345678001', '099234567800a'] as $ruc) {
             $this->assertFalse(Membresia::rucValido($ruc), $ruc);
         }
+    }
+
+    // El registro público usa el validador del Directorio de clientes (el mismo de frontend/src/validarRuc.ts)
+    public function test_validador_de_ruc_del_directorio(): void
+    {
+        // Persona natural (Módulo 10), entidad pública (Módulo 11) y sociedades
+        foreach (['1710034065001', '1760013210001', '0992345678001', '1790012345001'] as $ruc) {
+            $this->assertTrue(ValidadorRuc::valido($ruc), $ruc);
+        }
+        // Cédula y entidad pública inventadas, establecimiento 002, provincias 00, 25 y 30, tercer dígito 7, letras y largo
+        foreach (['1712345678001', '1760013220001', '0992345678002', '0092345678001', '2592345678001', '3090012345001', '0972345678001', '099234567800a', '0992345678', ''] as $ruc) {
+            $this->assertFalse(ValidadorRuc::valido($ruc), $ruc);
+        }
+    }
+
+    public function test_no_registra_con_un_ruc_que_no_es_valido(): void
+    {
+        foreach (['1712345678001', '0992345678002'] as $ruc) {
+            $this->postJson('/api/membresia/registro', $this->registro(['ruc' => $ruc]))
+                ->assertStatus(422)->assertJsonValidationErrors('ruc');
+        }
+        $this->assertSame(0, Membresia::count());
     }
 
     // ------------------------------------------------------------------ Sesión iniciada en el sitio

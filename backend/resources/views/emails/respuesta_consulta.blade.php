@@ -5,7 +5,7 @@
 
     <p>
         En atención a la consulta {{ $tipoTexto }} que nos envió el {{ $consulta->created_at->format('d/m/Y') }}
-        (N.º CT-{{ $consulta->id }}), adjunto encontrará el informe con la respuesta de nuestra consultoría
+        (N.º CTC-{{ $consulta->id }}), adjunto encontrará el informe con la respuesta de nuestra consultoría
         y su fundamento normativo.
     </p>
 

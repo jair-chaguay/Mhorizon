@@ -10,5 +10,5 @@ Socio | MHORIZON
 www.mhorizon.com.ec
 
 -----
-Su pregunta sobre la consulta CT-{{ $consulta->id }}:
+Su pregunta sobre la consulta CTC-{{ $consulta->id }}:
 {!! $aclaracion->pregunta !!}

@@ -120,7 +120,7 @@ class ConsultaTributariaAdminController extends Controller
 
         return response($this->generarPdf($consulta, $this->limpiar($data['respuesta'])), 200, [
             'Content-Type'        => 'application/pdf',
-            'Content-Disposition' => 'inline; filename="vista-previa-CT-' . $id . '.pdf"',
+            'Content-Disposition' => 'inline; filename="vista-previa-CTC-' . $id . '.pdf"',
         ]);
     }
 
@@ -142,7 +142,7 @@ class ConsultaTributariaAdminController extends Controller
         }
 
         $pdf  = $this->generarPdf($consulta, $html);
-        $ruta = "consultas-tributarias/{$consulta->id}/Informe_Consulta_CT-{$consulta->id}.pdf";
+        $ruta = "consultas-tributarias/{$consulta->id}/Informe_Consulta_CTC-{$consulta->id}.pdf";
         Storage::disk('local')->put($ruta, $pdf);
 
         Mail::to($consulta->consultante->correo)->send(new RespuestaConsultaMail($consulta, $pdf));

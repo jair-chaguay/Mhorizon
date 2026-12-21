@@ -249,7 +249,7 @@ class MembresiaAdminController extends Controller
             ])->values(),
             'consultas' => $consultas->map(fn ($c) => [
                 'id'         => $c->id,
-                'numero'     => 'CT-' . $c->id,
+                'numero'     => 'CTC-' . $c->id,
                 'tipo'       => $c->tipo,
                 'asunto'     => $c->asunto,
                 'resumen'    => \Illuminate\Support\Str::limit($c->consulta, 140),

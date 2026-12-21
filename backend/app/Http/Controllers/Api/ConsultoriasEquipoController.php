@@ -23,7 +23,7 @@ class ConsultoriasEquipoController extends Controller
 
                 return [
                     'id'            => $c->id,
-                    'numero'        => 'CT-' . $c->id,
+                    'numero'        => 'CTC-' . $c->id,
                     'colaborador'   => [
                         'id'     => $c->usuario_id,
                         'nombre' => $c->usuario ? trim($c->usuario->nombre . ' ' . $c->usuario->apellido) : 'Usuario eliminado',

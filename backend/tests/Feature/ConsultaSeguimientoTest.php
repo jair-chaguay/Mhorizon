@@ -95,11 +95,11 @@ class ConsultaSeguimientoTest extends TestCase
         $this->assertStringContainsString('USD 12.000', $nueva->consulta);
         $this->assertSame('reestructurada', $c->fresh()->estado);
         $this->assertSame(2, $c->consultante->consultas()->count());   // descontó una
-        $r->assertJson(['numero' => 'CT-' . $nueva->id, 'cupos' => 3]);
+        $r->assertJson(['numero' => 'CTC-' . $nueva->id, 'cupos' => 3]);
 
         // No se puede completar dos veces
         $this->postJson("$url/completar", ['informacion' => 'Otra vez la misma información.'])->assertStatus(409);
-        $this->getJson($url)->assertJson(['estado' => 'reestructurada', 'nueva' => ['numero' => 'CT-' . $nueva->id]]);
+        $this->getJson($url)->assertJson(['estado' => 'reestructurada', 'nueva' => ['numero' => 'CTC-' . $nueva->id]]);
     }
 
     public function test_completar_sin_consultas_disponibles(): void
