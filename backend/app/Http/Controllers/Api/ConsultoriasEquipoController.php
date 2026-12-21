@@ -7,12 +7,12 @@ use App\Models\ConsultaTributaria;
 use Illuminate\Support\Facades\Storage;
 
 // Intranet → "Consultorías del equipo" (solo administradores, rol 3): todas las consultas que los
-// colaboradores hicieron desde "Mis Consultorías", con quién la hizo y quién la resolvió. Solo lectura.
+// colaboradores hicieron desde "Mis Consultorías" y quién la hizo. Solo lectura.
 class ConsultoriasEquipoController extends Controller
 {
     public function index()
     {
-        $consultas = ConsultaTributaria::with(['usuario:id,nombre,apellido,cargo,correo', 'enviadaPor:id,nombre,apellido'])
+        $consultas = ConsultaTributaria::with('usuario:id,nombre,apellido,cargo,correo')
             ->whereNotNull('usuario_id')
             ->latest('id')
             ->get();
@@ -36,7 +36,6 @@ class ConsultoriasEquipoController extends Controller
                     'estado'        => $enviada ? 'respondida' : 'en_revision',
                     'creada'        => $c->created_at?->toIso8601String(),
                     'respondida'    => $enviada ? $c->respondida_at?->toIso8601String() : null,
-                    'resuelta_por'  => $enviada && $c->enviadaPor ? trim($c->enviadaPor->nombre . ' ' . $c->enviadaPor->apellido) : null,
                     'tiene_informe' => $enviada && (bool) $c->documento,
                 ];
             })->values(),

@@ -8,7 +8,7 @@ import { CabeceraVista, EstadoVacio } from '../PiezasVista';
 import { BOTON_SECUNDARIO, CAMPO, TABLA_CABECERA, TH } from '../estilos';
 
 // Solo administradores (rol 3): todas las consultas que los colaboradores hicieron desde "Mis Consultorías",
-// para saber quién consulta, qué consulta y quién la resolvió. Solo lectura.
+// para saber quién consulta y qué consulta. Solo lectura.
 
 interface ConsultaEquipo {
   id: number;
@@ -20,7 +20,6 @@ interface ConsultaEquipo {
   estado: 'en_revision' | 'respondida';
   creada: string | null;
   respondida: string | null;
-  resuelta_por: string | null;
   tiene_informe: boolean;
 }
 
@@ -77,7 +76,7 @@ const ConsultoriasEquipo: React.FC = () => {
   const texto = busqueda.trim().toLowerCase();
   const lista = delColaborador
     .filter((c) => filtro === 'todas' || c.estado === filtro)
-    .filter((c) => !texto || `${c.numero} ${c.colaborador.nombre} ${c.consulta} ${c.resuelta_por ?? ''}`.toLowerCase().includes(texto));
+    .filter((c) => !texto || `${c.numero} ${c.colaborador.nombre} ${c.consulta}`.toLowerCase().includes(texto));
 
   const descargar = async (c: ConsultaEquipo) => {
     setBajando(c.id);
@@ -103,7 +102,7 @@ const ConsultoriasEquipo: React.FC = () => {
       <div className="max-w-350 mx-auto space-y-5 reveal-element">
         <CabeceraVista
           titulo="Consultorías del equipo"
-          descripcion="Lo que cada colaborador consultó desde Mis Consultorías y quién lo resolvió. Solo la ven los administradores del sistema."
+          descripcion="Lo que cada colaborador consultó desde Mis Consultorías. Solo la ven los administradores del sistema."
           acciones={
             <button type="button" onClick={cargar} disabled={cargando} className={BOTON_SECUNDARIO}>
               <RefreshCw size={15} className={cargando ? 'animate-spin' : ''} /> Actualizar
@@ -162,7 +161,6 @@ const ConsultoriasEquipo: React.FC = () => {
                     <th scope="col" className={TH}>Consulta</th>
                     <th scope="col" className={TH}>Enviada</th>
                     <th scope="col" className={TH}>Estado</th>
-                    <th scope="col" className={TH}>Resuelta por</th>
                     <th scope="col" className="px-5 py-3"><span className="sr-only">Informe</span></th>
                   </tr>
                 </thead>
@@ -178,7 +176,7 @@ const ConsultoriasEquipo: React.FC = () => {
                         </td>
                         <td className="px-5 py-4">
                           <p className={`max-w-xl whitespace-pre-line text-slate-800 ${ver ? '' : 'line-clamp-2'}`}>{c.consulta}</p>
-                          {c.consulta.length > 90 && (
+                          {c.consulta.length > 150 && (
                             <button type="button" onClick={() => setAbierta(ver ? null : c.id)} aria-expanded={ver} className="mt-1 cursor-pointer text-xs font-semibold text-brand-700 hover:text-brand-600">
                               {ver ? 'Ver menos' : 'Ver la consulta completa'}
                             </button>
@@ -192,7 +190,6 @@ const ConsultoriasEquipo: React.FC = () => {
                             ? <span className="text-[13px] font-semibold text-emerald-700" title={`Respondida el ${fechaHora(c.respondida)}`}>Respondida</span>
                             : <span className="text-[13px] font-semibold text-brand-700">En revisión</span>}
                         </td>
-                        <td className="whitespace-nowrap px-5 py-4 text-slate-700">{c.resuelta_por ?? <span className="text-slate-400">Pendiente</span>}</td>
                         <td className="whitespace-nowrap px-5 py-4 text-right">
                           {c.tiene_informe && (
                             <button type="button" onClick={() => descargar(c)} disabled={bajando === c.id} className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-[13px] font-semibold text-slate-700 transition hover:border-brand-600 hover:text-brand-700 disabled:opacity-60">

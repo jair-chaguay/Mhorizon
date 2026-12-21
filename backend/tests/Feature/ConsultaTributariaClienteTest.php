@@ -191,7 +191,7 @@ class ConsultaTributariaClienteTest extends TestCase
         $this->assertCount(2, $r->json('consultas'));
         $c = collect($r->json('consultas'))->firstWhere('id', $deAna->id);
         $this->assertSame('Ana Valarezo', $c['colaborador']['nombre']);
-        $this->assertSame('Milton Montecé', $c['resuelta_por']);
+        $this->assertArrayNotHasKey('resuelta_por', $c);
         $this->assertSame('respondida', $c['estado']);
         $this->assertTrue($c['tiene_informe']);
         $this->get("/api/consultorias-equipo/{$deAna->id}/documento")->assertOk();
