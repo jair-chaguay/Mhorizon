@@ -2,7 +2,6 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Models\Cliente;
 use App\Models\ConsultaTributaria;
 use App\Models\Membresia;
 use App\Models\Usuario;
@@ -47,39 +46,36 @@ class ConsultaTributariaClienteController extends Controller
         return Storage::disk('local')->download($archivo['ruta'], $archivo['nombre'] ?? null);
     }
 
-    // Consultas de su empresa (por los correos de sus usuarios y representantes) y las de su membresía, si tiene
+    // Cada persona ve solo sus propias consultas: las hechas con su correo o su correo personal,
+    // y las de su membresía. Las de otros usuarios o representantes de la misma empresa no se muestran.
+    // Por correo nunca entra una consulta de una membresía ajena.
     private function consultasDe(Usuario $usuario)
     {
         $correos = $this->correosDe($usuario);
         $membresias = Membresia::where('usuario_id', $usuario->id)->pluck('id')->all();
 
         return ConsultaTributaria::query()->where(function ($q) use ($correos, $membresias) {
-            $q->whereHas('consultante', fn ($c) => $c->whereIn('correo', $correos->all()));
+            $q->where(function ($w) use ($correos, $membresias) {
+                $w->whereHas('consultante', fn ($c) => $c->whereIn('correo', $correos->all()))
+                  ->where(function ($m) use ($membresias) {
+                      $m->whereNull('membresia_id');
+                      if ($membresias) {
+                          $m->orWhereIn('membresia_id', $membresias);
+                      }
+                  });
+            });
             if ($membresias) {
                 $q->orWhereIn('membresia_id', $membresias);
             }
         });
     }
 
+    // Solo los correos de la propia persona
     private function correosDe(Usuario $usuario): Collection
     {
-        $correos = collect([$usuario->correo, $usuario->correo_personal]);
-
-        if ($usuario->cliente_id) {
-            $cliente = Cliente::with(['usuarios:id,cliente_id,correo,correo_personal', 'representantes:id,cliente_id,correo'])
-                ->find($usuario->cliente_id);
-
-            if ($cliente) {
-                $correos = $correos
-                    ->merge($cliente->usuarios->pluck('correo'))
-                    ->merge($cliente->usuarios->pluck('correo_personal'))
-                    ->merge($cliente->representantes->pluck('correo'))
-                    ->push($cliente->representante_correo);
-            }
-        }
-
         // El chat guarda los correos en minúsculas
-        return $correos->filter()->map(fn ($c) => mb_strtolower(trim($c)))->unique()->values()
+        return collect([$usuario->correo, $usuario->correo_personal])
+            ->filter()->map(fn ($c) => mb_strtolower(trim($c)))->unique()->values()
             ->whenEmpty(fn ($c) => collect(['-sin-correo-']));
     }
 

@@ -3,7 +3,8 @@
 <p>{!! nl2br(e($aclaracion->respuesta)) !!}</p>
 
 @if ($restantes > 0)
-<p>Si tiene otra duda puntual sobre esta respuesta, puede escribirnos aquí: <a href="{{ $url }}">{{ $url }}</a></p>
+<p>Si tiene otra duda puntual sobre esta respuesta, puede escribirnos aquí:</p>
+@include('emails.partials.boton', ['url' => $url, 'texto' => 'Hacer otra pregunta', 'enlace' => true])
 @endif
 
 <p>Saludos,<br>

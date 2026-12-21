@@ -23,17 +23,6 @@
             font-size: 16px;
         }
 
-        .boton {
-            background-color: #f97316;
-            color: white;
-            padding: 12px 24px;
-            text-decoration: none;
-            border-radius: 5px;
-            display: inline-block;
-            margin-top: 20px;
-            font-weight: bold;
-        }
-
         .footer {
             margin-top: 30px;
             font-size: 12px;
@@ -62,7 +51,7 @@
 
         <p>Por favor, ingresa al gestor documental, sube el archivo correspondiente y marca la obligación como "Presentada" para detener estas notificaciones.</p>
 
-        <a href="{{ url('https://mhorizon.com.ec/loginPage') }}" class="boton">Ir al Gestor Documental</a>
+        @include('emails.partials.boton', ['url' => 'https://mhorizon.com.ec/loginPage', 'texto' => 'Ir al Gestor Documental', 'color' => '#f97316'])
 
         <div class="footer">
             Nota: Este correo se enviará diariamente hasta que la obligación sea marcada como Presentada.

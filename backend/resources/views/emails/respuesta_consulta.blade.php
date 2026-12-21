@@ -12,9 +12,9 @@
     <p>
         <strong>¿Tiene una duda puntual sobre esta respuesta?</strong> Puede hacernos hasta
         {{ \App\Models\ConsultaTributaria::MAX_ACLARACIONES }} preguntas de aclaración durante los próximos
-        {{ \App\Models\ConsultaTributaria::DIAS_ACLARACION }} días, sin que se descuenten de sus consultas:<br>
-        <a href="{{ $url }}" style="color: #D4681C;">{{ $url }}</a>
+        {{ \App\Models\ConsultaTributaria::DIAS_ACLARACION }} días, sin que se descuenten de sus consultas:
     </p>
+    @include('emails.partials.boton', ['url' => $url, 'texto' => 'Hacer una pregunta de aclaración', 'ancho' => 320, 'enlace' => true])
 
     <p>
         Saludos cordiales,<br>

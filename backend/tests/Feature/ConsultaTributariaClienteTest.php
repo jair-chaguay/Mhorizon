@@ -87,21 +87,24 @@ class ConsultaTributariaClienteTest extends TestCase
         ], $extra));
     }
 
-    public function test_el_cliente_ve_las_consultas_de_su_empresa_y_no_las_de_otras(): void
+    public function test_cada_usuario_ve_solo_sus_propias_consultas(): void
     {
-        $yo = $this->usuario(2, 1, 'portal@andina.com');
-        $this->usuario(2, 1, 'colega@andina.com');
+        $yo = $this->usuario(2, 1, 'portal@andina.com', ['correo_personal' => 'Yo@Gmail.com']);
+        $this->usuario(2, 1, 'colega@andina.com', ['correo_personal' => 'colega@gmail.com']);
         $this->consulta('portal@andina.com');
-        $this->consulta('colega@andina.com');
-        $this->consulta('gerente@andina.com');  // representante_correo, en otra capitalización
+        $this->consulta('yo@gmail.com');        // su correo personal, en otra capitalización
+        $this->consulta('colega@andina.com');   // otro usuario de la misma empresa
+        $this->consulta('colega@gmail.com');    // correo personal de otro usuario
+        $this->consulta('gerente@andina.com');  // representante de la empresa
         $this->consulta('rep@andina.com');      // representante adicional
         $this->consulta('otra@otra.com');       // otra empresa
-        $this->consulta('suelto@gmail.com');    // nadie del portal
 
         Sanctum::actingAs($yo);
         $r = $this->getJson('/api/mis-consultas')->assertOk();
-        $this->assertCount(4, $r->json());
-        $this->assertNotContains('otra@otra.com', collect($r->json())->pluck('solicitante.correo'));
+        $this->assertEqualsCanonicalizing(
+            ['portal@andina.com', 'yo@gmail.com'],
+            collect($r->json())->pluck('solicitante.correo')->all()
+        );
     }
 
     public function test_muestra_quien_la_resolvio_solo_si_se_envio_y_nunca_el_texto_de_la_respuesta(): void
