@@ -1,4 +1,4 @@
-@extends('emails.plantilla')
+@extends('emails.plantilla', ['firma' => 'membresia'])
 
 @section('contenido')
     @include('emails.partials.saludo', ['nombre' => $m->nombre])

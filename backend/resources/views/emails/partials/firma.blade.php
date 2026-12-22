@@ -1,10 +1,17 @@
 {{--
-  Firma. Los correos de Milton Montecé llevan solo su banner de socio, que viaja dentro del correo (no depende de
-  "descargar imágenes"). Los demás se firman con texto simple y los avisos internos, sin datos de contacto.
+  Firma. Los correos de Milton Montecé llevan solo su banner de socio y los de la membresía, el banner "Membresía
+  Tributaria" (mismo diseño). Las imágenes viajan dentro del correo, no dependen de "descargar imágenes". Los demás se
+  firman con texto simple y los avisos internos, sin datos de contacto.
 --}}
+@php
+    $banner = [
+        'milton' => ['firma-milton-montece.png', 'Milton Montecé, Partner Manager'],
+        'membresia' => ['firma-membresia-tributaria.png', 'MHORIZON, Membresía Tributaria'],
+    ][$firma] ?? null;
+@endphp
 <p style="margin: 24px 0 14px;">Saludos cordiales,</p>
-@if ($firma === 'milton')
-<img src="{{ $message->embed(resource_path('images/firma-milton-montece.png')) }}" width="588" height="125" alt="Milton Montecé, Partner Manager" style="display: block; border: 0; width: 100%; max-width: 588px; height: auto;">
+@if ($banner)
+<img src="{{ $message->embed(resource_path('images/' . $banner[0])) }}" width="610" height="125" alt="{{ $banner[1] }}" style="display: block; border: 0; width: 100%; max-width: 610px; height: auto;">
 @else
 <p style="margin: 0;">
     <strong>MHORIZON</strong><br>

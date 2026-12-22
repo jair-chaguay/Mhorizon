@@ -4,7 +4,7 @@
   Los estilos van en línea para que se vean igual en Outlook clásico (que usa Word), Outlook nuevo, Gmail, Apple Mail y celulares.
 
   Uso:
-    @extends('emails.plantilla', ['firma' => 'milton'])     firma: 'milton' | 'mhorizon' (por defecto) | 'aviso'
+    @extends('emails.plantilla', ['firma' => 'milton'])     firma: 'milton' | 'membresia' | 'mhorizon' (por defecto) | 'aviso'
     @section('contenido') ... @endsection
 --}}
 <!DOCTYPE html>

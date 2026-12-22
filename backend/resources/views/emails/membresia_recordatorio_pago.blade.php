@@ -2,7 +2,7 @@
 $dias = max(1, $m->diasDelPeriodo());
 $fecha = $m->periodo_vence_at->locale('es')->translatedFormat('j \d\e F \d\e Y');
 @endphp
-@extends('emails.plantilla')
+@extends('emails.plantilla', ['firma' => 'membresia'])
 
 @section('contenido')
     @include('emails.partials.saludo', ['nombre' => $m->nombre])

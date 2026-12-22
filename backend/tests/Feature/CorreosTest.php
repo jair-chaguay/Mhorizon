@@ -124,6 +124,7 @@ class CorreosTest extends TestCase
     public function test_todos_son_una_carta_simple_con_firma_y_trato_de_usted(): void
     {
         $avisos = ['registro_aviso', 'solicitud', 'pago_aviso', 'solicitud_web', 'obligacion_equipo', 'obligacion_alerta', 'encuesta', 'contacto', 'cupo', 'boletin'];
+        $membresia = ['registro', 'registro_equipo_crea', 'cliente', 'fin_prueba', 'recordatorio_prueba', 'recordatorio_pago', 'pago'];
         foreach ($this->correos() as $nombre => $correo) {
             $html = $correo->render();
             $texto = preg_replace('/\s+/u', ' ', strip_tags(preg_replace('/<(style|title)\b.*?<\/\1>|<!--.*?-->/s', '', $html)));
@@ -133,12 +134,15 @@ class CorreosTest extends TestCase
             $this->assertDoesNotMatchRegularExpression('/bgcolor|background/i', $sinBotones, "$nombre: fondo de color");
             $this->assertDoesNotMatchRegularExpression('/Si el botón no abre|MHORIZON ECUADOR S\.A\./u', $texto, "$nombre: pie de página");
 
-            // Firma: Milton, solo con su banner; los demás, con texto y sin imágenes
+            // Firma: Milton y la membresía, solo con su banner; los demás, con texto y sin imágenes
             $this->assertStringContainsString('Saludos cordiales,', $texto, "$nombre: firma");
             $despedida = trim(explode('Saludos cordiales,', $texto)[1]);
-            if (in_array($nombre, ['respuesta', 'info', 'aclaracion'], true)) {
+            $banner = in_array($nombre, ['respuesta', 'info', 'aclaracion'], true) ? 'Milton Montecé, Partner Manager'
+                : (in_array($nombre, $membresia, true) ? 'MHORIZON, Membresía Tributaria' : null);
+            if ($banner) {
                 $this->assertSame('', $despedida, "$nombre: solo el banner");
-                $this->assertSame(1, preg_match_all('/<img[^>]*alt="Milton Montecé, Partner Manager"/u', $html), "$nombre: banner");
+                $this->assertSame(1, substr_count($html, '<img'), "$nombre: una sola imagen");
+                $this->assertStringContainsString('alt="' . $banner . '"', $html, "$nombre: banner");
             } else {
                 $this->assertStringNotContainsString('<img', $html, "$nombre: sin imágenes");
                 $this->assertStringStartsWith('MHORIZON ' . (in_array($nombre, $avisos, true) ? 'Aviso automático' : 'Consulta tributaria'), $despedida, "$nombre: firma");
