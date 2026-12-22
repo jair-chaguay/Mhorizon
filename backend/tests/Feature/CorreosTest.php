@@ -135,7 +135,7 @@ class CorreosTest extends TestCase
             // Firma: solo el banner, el de Milton en sus tres correos y el del equipo en los demás
             $this->assertSame('', trim(explode('Saludos cordiales,', $texto)[1] ?? 'sin firma'), "$nombre: solo el banner");
             $banner = in_array($nombre, ['respuesta', 'info', 'aclaracion'], true) ? 'Milton Montecé, Partner Manager'
-                : 'Equipo MHORIZON, consultoría tributaria, financiera y empresarial';
+                : 'Equipo MHORIZON, respaldo tributario';
             $this->assertSame(1, substr_count($html, '<img'), "$nombre: una sola imagen");
             $this->assertStringContainsString('alt="' . $banner . '"', $html, "$nombre: banner");
             $this->assertMatchesRegularExpression('/Estimad[oa]/u', $texto, "$nombre: saludo");

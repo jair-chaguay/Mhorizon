@@ -5,7 +5,7 @@
 @php
     [$archivo, $descripcion] = [
         'milton' => ['firma-milton-montece.png', 'Milton Montecé, Partner Manager'],
-        'equipo' => ['firma-equipo-mhorizon.png', 'Equipo MHORIZON, consultoría tributaria, financiera y empresarial'],
+        'equipo' => ['firma-equipo-mhorizon.png', 'Equipo MHORIZON, respaldo tributario'],
     ][$firma];
 @endphp
 <p style="margin: 24px 0 14px;">Saludos cordiales,</p>
