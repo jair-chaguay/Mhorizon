@@ -20,6 +20,6 @@ foreach (preg_split('/\R/u', trim($texto)) as $linea) {
     @if ($bloque['tipo'] === 'lista')
         @include('emails.partials.lista', ['items' => preg_replace('/^[-•]\s+/u', '', $bloque['lineas'])])
     @else
-        <p style="margin: 0 0 16px;">{!! nl2br(e(implode("\n", $bloque['lineas']))) !!}</p>
+        <p style="margin: 0 0 16px;">{!! preg_replace('/N\.º CTC-\d+/u', '<span style="white-space: nowrap;">$0</span>', nl2br(e(implode("\n", $bloque['lineas'])))) !!}</p>
     @endif
 @endforeach
