@@ -27,6 +27,7 @@ type Seguimiento = {
   aclaraciones: Aclaracion[];
   solicitud: string | null;
   cupos: number;
+  puede_completar?: boolean;
   limite: number;
   nueva: { numero: string; token: string } | null;
 };
@@ -153,7 +154,7 @@ function FormCompletar({ token, datos, onListo }: { token: string; datos: Seguim
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState("");
   const input = useRef<HTMLInputElement>(null);
-  const sinCupos = datos.cupos <= 0;
+  const bloqueada = datos.puede_completar === false;
 
   const agregar = (lista: FileList | null) => {
     if (!lista) return;
@@ -199,9 +200,9 @@ function FormCompletar({ token, datos, onListo }: { token: string; datos: Seguim
         {datos.solicitud}
       </div>
 
-      {sinCupos ? (
+      {bloqueada ? (
         <div className="mt-5 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900">
-          Ya no le quedan consultas disponibles para reestructurar esta consulta. Puede{" "}
+          Su membresía está desactivada, por eso no puede enviar la información. Puede{" "}
           <Link to={MEMBRESIA} className="font-semibold underline underline-offset-2">
             conocer la membresía
           </Link>{" "}
@@ -274,8 +275,7 @@ function FormCompletar({ token, datos, onListo }: { token: string; datos: Seguim
           ) : (
             <div className="mt-5 rounded-xl border border-brand-200 bg-brand-50 p-4" role="alertdialog" aria-live="polite">
               <p className="text-sm leading-relaxed text-slate-800">
-                Con esta información reestructuraremos su consulta. Se contabiliza como una de sus consultas: luego de
-                enviarla le quedarán <b>{datos.cupos - 1}</b> de {datos.limite}. ¿Desea enviarla?
+                Con esta información reestructuraremos su consulta. No se descuenta de sus consultas. ¿Desea enviarla?
               </p>
               <div className="mt-3 flex flex-wrap gap-2">
                 <button

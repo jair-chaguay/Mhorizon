@@ -66,14 +66,14 @@ class Consultante extends Model
         if ($this->pruebaVencida()) {
             return 0;
         }
-        return max(0, (int) $this->limite_consultas - $this->consultas()->count());
+        return max(0, (int) $this->limite_consultas - $this->consultas()->whereNull('consulta_origen_id')->count());
     }
 
     // Consultas que le quedan sin mirar la fecha de la prueba. Se usa cuando MHORIZON le pidió información:
     // puede completarla aunque su prueba haya vencido, siempre que le quede al menos una consulta.
     public function cuposSinVencimiento(): int
     {
-        return max(0, (int) $this->limite_consultas - $this->consultas()->count());
+        return max(0, (int) $this->limite_consultas - $this->consultas()->whereNull('consulta_origen_id')->count());
     }
 
     // Arranca el mes de prueba con la primera consulta

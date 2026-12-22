@@ -18,8 +18,6 @@ class SolicitudInformacionMail extends Mailable
     public function __construct(
         public ConsultaTributaria $consulta,
         public string $mensaje,      // saludo y lista de lo que falta, redactado por el revisor
-        public int $quedarian,       // consultas que le quedarán después de completar
-        public int $limite,
     ) {}
 
     public function envelope(): Envelope

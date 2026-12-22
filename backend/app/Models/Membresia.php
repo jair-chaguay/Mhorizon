@@ -156,7 +156,7 @@ class Membresia extends Model
     // Consultas hechas en el período en curso (al renovar el período empieza de cero: no se acumulan)
     public function usadas(): int
     {
-        return $this->consultas()->where('created_at', '>=', $this->periodo_inicia_at)->count();
+        return $this->consultas()->whereNull('consulta_origen_id')->where('created_at', '>=', $this->periodo_inicia_at)->count();
     }
 
     // Consultas del período en curso: las 10 de la membresía más las que el equipo agregó

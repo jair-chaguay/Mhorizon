@@ -866,8 +866,8 @@ const ConsultasTributarias: React.FC = () => {
                         setSolicitud(borradorSolicitud(detalle));
                         setPregunta({ tipo: 'solicitar' });
                       }}
-                      disabled={enviando || detalle.cupos_cliente <= 0}
-                      title={detalle.cupos_cliente <= 0 ? 'El cliente ya no tiene consultas disponibles' : 'Pedir al cliente un dato que falta'}
+                      disabled={enviando}
+                      title="Pedir al cliente un dato que falta"
                     >
                       <HelpCircle size={15} /> Pedir información
                     </Boton>
@@ -979,8 +979,7 @@ const ConsultasTributarias: React.FC = () => {
               <div className="space-y-3">
                 <p>
                   Se enviará a <b>{c.correo}</b> a nombre de Milton Montecé, con un botón para responder y su firma. Al final se agrega solo que con esa
-                  información se actualiza la consulta y que usa una de las suyas (le quedarían <b>{Math.max(0, detalle.cupos_cliente - 1)}</b> de{' '}
-                  {detalle.limite_cliente}).
+                  información se actualiza la consulta y que no se descuenta de las suyas.
                 </p>
                 <textarea
                   value={solicitud}

@@ -51,6 +51,7 @@ class ConsultaSeguimientoController extends Controller
             'solicitud'              => $estado === 'esperando_info' ? $c->solicitud_informacion : null,
             'cupos'                  => $m ? ($m->activa ? $m->restantes() : 0) : ($p ? $p->cuposSinVencimiento() : 0),
             'limite'                 => $m ? $m->limite() : ($p ? (int) $p->limite_consultas : 0),
+            'puede_completar'        => !$m || $m->activa,
             // Cuando ya completó la información: el número de la consulta nueva
             'nueva'                  => $c->reestructuracion ? [
                 'numero' => 'CTC-' . $c->reestructuracion->id,
@@ -108,17 +109,11 @@ class ConsultaSeguimientoController extends Controller
                 return response()->json(['message' => 'Esta consulta no está esperando información.'], 409);
             }
 
-            // Como la información la pidió MHORIZON, se permite aunque la prueba haya vencido,
-            // pero solo si le queda al menos una consulta
-            // Si es de una membresía, cuenta su período; mientras la membresía no esté desactivada a mano.
             $membresia = $original->membresia;
-            $sinCupo = $membresia
-                ? (!$membresia->activa || $membresia->restantes() <= 0)
-                : $original->consultante->cuposSinVencimiento() <= 0;
-            if ($sinCupo) {
+            if ($membresia && !$membresia->activa) {
                 return response()->json([
-                    'codigo'  => 'SIN_CONSULTAS',
-                    'message' => 'Ya no le quedan consultas disponibles para reestructurar esta consulta.',
+                    'codigo'  => 'SUSCRIPCION_DESACTIVADA',
+                    'message' => 'Su membresía está desactivada. Escríbanos y la revisamos con usted.',
                 ], 403);
             }
 

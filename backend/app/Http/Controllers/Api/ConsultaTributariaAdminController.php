@@ -177,17 +177,16 @@ class ConsultaTributariaAdminController extends Controller
             ], 409);
         }
 
-        $cupos = $consulta->consultante->cuposSinVencimiento();
-        if ($cupos <= 0) {
+        if ($consulta->membresia && !$consulta->membresia->activa) {
             return response()->json([
-                'message' => 'El cliente ya no tiene consultas disponibles: no podría enviar la información. Responda con lo que hay o súbale el límite.',
+                'message' => 'La membresía del cliente está desactivada: no podría enviar la información. Reactívela o responda con lo que hay.',
             ], 409);
         }
 
         $mensaje = trim($data['mensaje']);
         CorreoMilton::enviar(
             $consulta->consultante->correo,
-            new SolicitudInformacionMail($consulta, $mensaje, $cupos - 1, (int) $consulta->consultante->limite_consultas)
+            new SolicitudInformacionMail($consulta, $mensaje)
         );
 
         $consulta->update([

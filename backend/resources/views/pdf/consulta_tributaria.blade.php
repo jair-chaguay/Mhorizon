@@ -24,7 +24,10 @@
     footer .pagina:after { content: counter(page); }
 
     p { margin: 0 0 10pt; text-align: justify; }
-    .fecha { margin: 0 0 30pt; }
+    .encabezado { width: 100%; border-collapse: collapse; margin: 0 0 30pt; }
+    .encabezado td { padding: 0; vertical-align: baseline; }
+    .encabezado .numero { text-align: right; font-weight: bold; }
+
     .destinatario { margin: 0 0 14pt; line-height: 1.15; }
 
     .cuerpo h2 { font-size: 11.5pt; font-weight: bold; text-transform: uppercase; margin: 14pt 0 10pt; }
@@ -64,7 +67,12 @@
         </table>
     </footer>
 
-    <p class="fecha">{{ $fecha }}</p>
+    <table class="encabezado">
+        <tr>
+            <td>{{ $fecha }}</td>
+            <td class="numero">CTC-{{ $consulta->id }}</td>
+        </tr>
+    </table>
 
     <div class="destinatario">
         <strong>{{ $destinatario }}</strong><br>
