@@ -383,7 +383,7 @@ class CampaignController extends Controller
         return response()->json(['message' => count($nombres) === 1 ? 'Campaña eliminada' : count($nombres) . ' campañas eliminadas']);
     }
 
-    private const DIAS_INICIO_FASE_1 = [1,3];
+    private const DIAS_INICIO_FASE_1 = [1, 2, 3]; // Lunes a miércoles, igual que DIAS_PERMITIDOS en worker_campanas.py
     private const MARCA_INICIO_FASE_1 = 'Inicio Fase 1';
     private const NOMBRES_DIA = [1 => 'lunes', 2 => 'martes', 3 => 'miércoles', 4 => 'jueves', 5 => 'viernes', 6 => 'sábado', 7 => 'domingo'];
 
@@ -424,7 +424,7 @@ class CampaignController extends Controller
 
     public function iniciarFase1() {
         if (!in_array(now()->dayOfWeekIso, self::DIAS_INICIO_FASE_1, true)) {
-            $dias = implode(' y ', array_map(fn ($d) => self::NOMBRES_DIA[$d], self::DIAS_INICIO_FASE_1));
+            $dias = implode(', ', array_map(fn ($d) => self::NOMBRES_DIA[$d], self::DIAS_INICIO_FASE_1));
             return response()->json(['message' => "La Fase 1 solo se puede iniciar los días: $dias."], 422);
         }
         if ($this->fase1IniciadaHoy()) {
