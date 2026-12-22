@@ -4,7 +4,7 @@
     @include('emails.partials.saludo', ['nombre' => $nombre ?: ($paraCliente ? $obligacion->cliente->razon_social_nombres : 'colaborador(a)')])
 
     <p style="margin: 0 0 16px;">
-        Le informamos que la siguiente obligación tributaria fue <strong>presentada</strong> y su documento de respaldo ya está disponible en la
+        Le informamos que la siguiente obligación tributaria fue presentada y su documento de respaldo ya está disponible en la
         Biblioteca {{ $paraCliente ? 'de su Portal Cliente' : 'de la intranet' }}.
     </p>
     @include('emails.partials.datos', ['datos' => [

@@ -295,9 +295,9 @@ export const ModalAñadirCliente: React.FC<ModalAñadirClienteProps> = ({ isOpen
                             </div>
                         </Bloque>
 
-                        <Bloque titulo="Acceso al Portal Cliente" ayuda="Con este correo y contraseña el cliente entra a ver sus documentos.">
+                        <Bloque titulo="Acceso al Portal Cliente" ayuda="El cliente ingresa con su RUC y esta contraseña para ver sus documentos.">
                             <div className="grid gap-4 sm:grid-cols-2">
-                                <Campo etiqueta="Correo del usuario" htmlFor="ac-correo">
+                                <Campo etiqueta="Correo de contacto" htmlFor="ac-correo" ayuda="Recibe los avisos y sirve para recuperar la contraseña.">
                                     <input id="ac-correo" type="email" value={correo} onChange={(e) => setCorreo(e.target.value)} placeholder="correo@empresa.com" autoComplete="off" className={CAMPO} required />
                                 </Campo>
                                 <Campo etiqueta="Contraseña" htmlFor="ac-clave" ayuda="8 caracteres o más">

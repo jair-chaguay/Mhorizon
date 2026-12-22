@@ -5,7 +5,7 @@
 
     <p style="margin: 0 0 16px;">
         Nos complace darle la bienvenida como cliente de MHORIZON. Desde hoy, {{ $m->empresa }} (RUC {{ $m->ruc }}) dispone en su Portal Cliente
-        del <strong>Panel</strong>, con sus obligaciones tributarias, y de la <strong>Biblioteca</strong> de documentos.
+        del Panel, con sus obligaciones tributarias, y de la Biblioteca de documentos.
     </p>
     <p style="margin: 0 0 16px;">Su contraseña es la misma de siempre. Puede ingresar con su correo {{ $m->correo }} o con su RUC.</p>
     @include('emails.partials.boton', ['url' => 'https://mhorizon.com.ec/loginPage', 'texto' => 'Ir al Portal Cliente'])

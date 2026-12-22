@@ -8,7 +8,7 @@
         'texto' => 'PayPhone lo aprobó, pero el monto o la referencia no coinciden con lo esperado. Confírmelo en PayPhone Business.',
     ])
     @endif
-    <p style="margin: 0 0 16px;">Se recibió un <strong>pago de la Membresía MHORIZON</strong> con el siguiente detalle:</p>
+    <p style="margin: 0 0 16px;">Se recibió un pago de la Membresía MHORIZON con el siguiente detalle:</p>
     @include('emails.partials.datos', ['datos' => [
         'Empresa' => $pago->empresa,
         'Contacto' => $pago->nombre . ($pago->perfil ? ' (' . $pago->perfil . ')' : ''),
@@ -29,5 +29,5 @@
             default => 'No se creó (pago en revisión)',
         },
     ]])
-    <p style="margin: 0;"><strong style="color: #171e27;">Pendiente:</strong> activar la membresía en la intranet y emitir la factura electrónica.</p>
+    <p style="margin: 0;">Pendiente: activar la membresía en la intranet y emitir la factura electrónica.</p>
 @endsection

@@ -3,7 +3,7 @@
 @section('contenido')
     @include('emails.partials.saludo', ['nombre' => $pago->nombre])
 
-    <p style="margin: 0 0 16px;">Le confirmamos que hemos recibido el pago de su <strong>Membresía MHORIZON</strong>, con el siguiente detalle:</p>
+    <p style="margin: 0 0 16px;">Le confirmamos que hemos recibido el pago de su Membresía MHORIZON, con el siguiente detalle:</p>
     @include('emails.partials.datos', ['datos' => [
         'Empresa' => $pago->empresa,
         'Monto' => $pago->montoTexto() . ' (incluye IVA)',
@@ -15,11 +15,11 @@
 
     @if ($cuenta === 'creada')
     <p style="margin: 0 0 16px;">
-        Creamos su usuario del Portal Cliente con el correo {{ $pago->correo }}. <strong style="color: #171e27;">Para ingresar, primero cree su contraseña:</strong>
+        Creamos su usuario del Portal Cliente con el correo {{ $pago->correo }}. Para ingresar, primero cree su contraseña:
         escriba su correo, ingrese el código que le enviaremos y defina su contraseña.
     </p>
     @include('emails.partials.boton', ['url' => 'https://mhorizon.com.ec/login/recover-credentials', 'texto' => 'Crear mi contraseña'])
-    @include('emails.partials.boton', ['url' => 'https://mhorizon.com.ec/loginPage', 'texto' => 'Ir al Portal Cliente', 'secundario' => true])
+    <p style="margin: 0 0 16px;">Después podrá ingresar al <a href="https://mhorizon.com.ec/loginPage" target="_blank" style="color: #0b57d0; text-decoration: underline;">Portal Cliente</a> con su correo y esa contraseña.</p>
     @elseif ($cuenta === 'existente')
     <p style="margin: 0 0 16px;">Puede ingresar al Portal Cliente con su correo y su contraseña de siempre.</p>
     @include('emails.partials.boton', ['url' => 'https://mhorizon.com.ec/loginPage', 'texto' => 'Ir al Portal Cliente'])

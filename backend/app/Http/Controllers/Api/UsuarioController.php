@@ -31,7 +31,7 @@ class UsuarioController extends Controller
             'cliente_id' => 'nullable|exists:clientes,id', 
             'nombre' => 'required|string|max:100',
             'apellido' => 'required|string|max:100',
-            'correo' => 'required|email|max:150|unique:usuarios,correo',
+            'correo' => ['required', 'email', 'max:150', (int) $request->rol_id === 2 ? 'unique:usuarios,correo' : Usuario::correoDeAccesoLibre()],
             'correo_personal' => 'nullable|email|max:150|unique:usuarios,correo_personal',
             'password' => 'required|string|min:8',
             'cargo' => 'nullable|string|max:100'
@@ -89,7 +89,7 @@ class UsuarioController extends Controller
             'cliente_id' => 'nullable|exists:clientes,id', 
             'nombre' => 'sometimes|required|string|max:100',
             'apellido' => 'sometimes|required|string|max:100',
-            'correo' => 'sometimes|required|email|max:150|unique:usuarios,correo,'.$id,
+            'correo' => ['sometimes', 'required', 'email', 'max:150', $usuario->ingresaConCorreo() ? Usuario::correoDeAccesoLibre((int) $id) : 'unique:usuarios,correo,'.$id],
             'correo_personal' => 'nullable|email|max:150|unique:usuarios,correo_personal,'.$id,
             'password' => 'nullable|string|min:8', 
             'cargo' => 'nullable|string|max:100',

@@ -1,4 +1,4 @@
-@extends('emails.plantilla', $restantes > 0 ? ['firma' => 'milton', 'enlace' => $url] : ['firma' => 'milton'])
+@extends('emails.plantilla', ['firma' => 'milton'])
 
 @section('contenido')
     @include('emails.partials.saludo', ['nombre' => $consulta->consultante->nombres])

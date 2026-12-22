@@ -2,7 +2,7 @@
 
 @section('contenido')
     <p style="margin: 0 0 16px;">Estimado equipo:</p>
-    <p style="margin: 0 0 16px;">Se registró una nueva empresa en la <strong>prueba gratis de {{ \App\Models\Membresia::DIAS_PRUEBA }} días</strong> de la Membresía MHORIZON.</p>
+    <p style="margin: 0 0 16px;">Se registró una nueva empresa en la prueba gratis de {{ \App\Models\Membresia::DIAS_PRUEBA }} días de la Membresía MHORIZON.</p>
     @include('emails.partials.datos', ['datos' => [
         'Empresa' => $m->empresa,
         'RUC' => $m->ruc,
@@ -19,5 +19,5 @@
             default => 'No se creó',
         },
     ]])
-    <p style="margin: 0;">Puede verla, activarla o desactivarla en la intranet, sección <strong>Membresías</strong>.</p>
+    <p style="margin: 0;">Puede verla, activarla o desactivarla en la intranet, sección Membresías.</p>
 @endsection

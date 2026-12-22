@@ -2,7 +2,7 @@
 
 @section('contenido')
     <p style="margin: 0 0 16px;">Estimado equipo:</p>
-    <p style="margin: 0 0 16px;">Una persona se suscribió a los <strong>informativos de MHORIZON</strong> desde el sitio web:</p>
+    <p style="margin: 0 0 16px;">Una persona se suscribió a los informativos de MHORIZON desde el sitio web:</p>
     @include('emails.partials.datos', ['datos' => [
         'Nombre' => $lead->nombres ?: 'No lo indicó',
         'Correo' => $lead->email,

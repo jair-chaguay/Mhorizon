@@ -39,7 +39,7 @@ use Symfony\Component\Mailer\SentMessage;
 use Symfony\Component\Mailer\Transport\AbstractTransport;
 use Tests\TestCase;
 
-// Todos los correos: mismo diseño y firma, remitente correcto y textos de "usted". No usa la base de datos.
+// Todos los correos: carta simple con su firma, remitente correcto y textos de "usted". No usa la base de datos.
 class CorreosTest extends TestCase
 {
     private const MILTON = 'miltonmontece@mhorizon.com.ec';
@@ -121,23 +121,37 @@ class CorreosTest extends TestCase
         ];
     }
 
-    public function test_todos_comparten_diseno_firma_y_trato_de_usted(): void
+    public function test_todos_son_una_carta_simple_con_firma_y_trato_de_usted(): void
     {
+        $avisos = ['registro_aviso', 'solicitud', 'pago_aviso', 'solicitud_web', 'obligacion_equipo', 'obligacion_alerta', 'encuesta', 'contacto', 'cupo', 'boletin'];
         foreach ($this->correos() as $nombre => $correo) {
             $html = $correo->render();
             $texto = preg_replace('/\s+/u', ' ', strip_tags(preg_replace('/<(style|title)\b.*?<\/\1>|<!--.*?-->/s', '', $html)));
 
-            $this->assertStringContainsString('alt="MHORIZON"', $html, "$nombre: logotipo");
+            // Nada que lo haga ver como publicidad: ni fondos de color (salvo el botón), ni logotipo de encabezado, ni pie de página
+            $sinBotones = preg_replace('/<table[^>]*class="boton".*?<\/table>/s', '', $html);
+            $this->assertDoesNotMatchRegularExpression('/bgcolor|background/i', $sinBotones, "$nombre: fondo de color");
+            $this->assertDoesNotMatchRegularExpression('/Si el botón no abre|MHORIZON ECUADOR S\.A\./u', $texto, "$nombre: pie de página");
+
+            // Firma: Milton, solo con su banner; los demás, con texto y sin imágenes
             $this->assertStringContainsString('Saludos cordiales,', $texto, "$nombre: firma");
-            $this->assertStringContainsString('www.mhorizon.com.ec', $texto, "$nombre: firma");
+            $despedida = trim(explode('Saludos cordiales,', $texto)[1]);
+            if (in_array($nombre, ['respuesta', 'info', 'aclaracion'], true)) {
+                $this->assertSame('', $despedida, "$nombre: solo el banner");
+                $this->assertSame(1, preg_match_all('/<img[^>]*alt="Milton Montecé, Partner Manager"/u', $html), "$nombre: banner");
+            } else {
+                $this->assertStringNotContainsString('<img', $html, "$nombre: sin imágenes");
+                $this->assertStringStartsWith('MHORIZON ' . (in_array($nombre, $avisos, true) ? 'Aviso automático' : 'Consulta tributaria'), $despedida, "$nombre: firma");
+            }
             $this->assertMatchesRegularExpression('/Estimad[oa]/u', $texto, "$nombre: saludo");
             $this->assertDoesNotMatchRegularExpression('/\b(tu|tus|tienes|has solicitado|hola|ingresa|solicitaste)\b/iu', $texto, "$nombre: trato de usted");
             $this->assertDoesNotMatchRegularExpression('/tudominio|Laravel|Mhorizon|\bCT-/u', $texto, "$nombre: restos de plantilla");
 
-            // Botones: el color va en la celda (bgcolor), que es lo que respeta Outlook clásico
+            // Un botón como máximo, con el color en la celda (bgcolor), que es lo que respeta Outlook clásico
             preg_match_all('/<table[^>]*class="boton".*?<\/table>/s', $html, $botones);
+            $this->assertLessThanOrEqual(1, count($botones[0]), "$nombre: un solo botón");
             foreach ($botones[0] as $boton) {
-                $this->assertMatchesRegularExpression('/<td[^>]*bgcolor="#(d4681c|171e27)"/', $boton, "$nombre: botón");
+                $this->assertMatchesRegularExpression('/<td[^>]*bgcolor="#d4681c"/', $boton, "$nombre: botón");
                 $this->assertMatchesRegularExpression('/href="https:\/\/(mhorizon\.com\.ec|wa\.me)\//', $boton, "$nombre: enlace del botón");
             }
         }
@@ -165,6 +179,8 @@ class CorreosTest extends TestCase
             'Como parte de los beneficios de su membresía MHORIZON, podrá solicitar aclaraciones',
             'Milton Montecé', 'Partner Manager',
         ]);
+        // Los teléfonos y la web de MHORIZON no van en los correos de Milton
+        $correo->assertDontSeeInText('098 364 3310')->assertDontSeeInText('www.mhorizon.com.ec');
 
         // Sin membresía (consultas internas o de antes) no se le habla de beneficios
         (new RespuestaConsultaMail($this->consulta(['membresia_id' => null]), 'pdf'))->assertDontSeeInText('beneficios de su membresía');
@@ -201,7 +217,7 @@ class CorreosTest extends TestCase
         $this->assertSame(['principal@mhorizon.com.ec', 'Milton Montecé'], [$de[0]->getAddress(), $de[0]->getName()]);
     }
 
-    public function test_el_logotipo_va_dentro_del_correo_y_sale_de_la_direccion_de_milton(): void
+    public function test_el_banner_va_dentro_del_correo_y_sale_de_la_direccion_de_milton(): void
     {
         CorreoMilton::enviar('yofel@empresa.ec', new RespuestaConsultaMail($this->consulta(), 'pdf'));
 

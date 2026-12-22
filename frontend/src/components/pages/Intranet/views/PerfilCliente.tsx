@@ -447,9 +447,9 @@ const PerfilCliente: React.FC<PerfilClienteProps> = ({
                         </div>
 
                         <div className="space-y-5">
-                            <Seccion titulo="Acceso al Portal Cliente" descripcion="Con este usuario el cliente ve sus documentos y consultas.">
+                            <Seccion titulo="Acceso al Portal Cliente" descripcion="El cliente ingresa con su RUC y su contraseña para ver sus documentos y consultas.">
                                 <div className="space-y-4">
-                                    <Campo etiqueta="Correo del usuario" htmlFor="pc-correo">
+                                    <Campo etiqueta="Correo de contacto" htmlFor="pc-correo" ayuda="Recibe los avisos y sirve para recuperar la contraseña.">
                                         <input id="pc-correo" type="email" name="correo" value={formData.correo} onChange={handleInputChange} placeholder="correo@empresa.com" disabled={!canEdit} className={CAMPO} />
                                     </Campo>
                                     <Campo etiqueta="Contraseña" htmlFor="pc-clave" ayuda="Déjela en blanco para no cambiarla.">

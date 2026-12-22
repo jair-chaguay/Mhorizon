@@ -1,4 +1,4 @@
-@extends('emails.plantilla', ['firma' => 'milton', 'enlace' => $url])
+@extends('emails.plantilla', ['firma' => 'milton'])
 
 @section('contenido')
     {{-- El saludo y la lista de lo que falta los redacta el especialista en la intranet --}}

@@ -136,13 +136,13 @@ class PagoMembresiaController extends Controller
 
         /**
      * Crea el usuario del portal de miembros.
-     * Devuelve: 'creada' | 'existente' | 'conflicto' (el correo es de personal o de un cliente) | 'error'
+     * Devuelve: 'creada' | 'existente' | 'conflicto' (con ese correo ingresa alguien del equipo o un cliente) | 'error'
      */
     private function crearCuentaMiembro(PagoMembresia $pago): string
     {
         try {
             $correo = mb_strtolower(trim($pago->correo));
-            $existente = Usuario::withTrashed()->where('correo', $correo)->first();
+            $existente = Usuario::withTrashed()->conCorreoDeAcceso($correo)->first();
 
             if ($existente) {
                 // Nunca se toca una cuenta de personal o de cliente

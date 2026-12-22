@@ -1,4 +1,4 @@
-@extends('emails.plantilla', ['firma' => 'milton', 'enlace' => $url])
+@extends('emails.plantilla', ['firma' => 'milton'])
 
 @section('contenido')
     @include('emails.partials.saludo', ['nombre' => $consultante->nombres])
@@ -8,7 +8,7 @@
         sustento normativo, el análisis y nuestra opinión profesional, elaborado por nuestros especialistas y revisado por un socio de la firma.
     </p>
 
-    <p style="margin: 0 0 4px;"><strong style="color: #171e27;">¿Necesita alguna aclaración sobre nuestra respuesta?</strong></p>
+    <p style="margin: 0 0 4px;"><strong>¿Necesita alguna aclaración sobre nuestra respuesta?</strong></p>
     <p style="margin: 0 0 16px;">
         {{ $consulta->membresia_id ? 'Como parte de los beneficios de su membresía MHORIZON, podrá' : 'Podrá' }} solicitar aclaraciones relacionadas con
         esta consulta a través del siguiente enlace:

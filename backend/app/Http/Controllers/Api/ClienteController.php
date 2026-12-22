@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB; 
 use Illuminate\Support\Facades\Hash; 
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
 
 class ClienteController extends Controller
 {
@@ -160,12 +161,16 @@ class ClienteController extends Controller
             ], 403);
         }
 
+        $usuario = Usuario::where('cliente_id', $cliente->id)->first();
         $validator = Validator::make($request->all(), [
             'razon_social_nombres' => 'sometimes|required|string|max:255',
             'identificacion' => 'sometimes|required|string|max:13|unique:clientes,identificacion,'.$id,
             'direccion_matriz' => 'nullable|string',
             'score_tributario' => 'sometimes|required|integer|min:0|max:100',
-            'correo' => 'sometimes|required|email|max:150',
+            // El correo de contacto no se repite entre clientes. Si con él también ingresa, no puede ser el de otra cuenta
+            'correo' => array_filter(['sometimes', 'required', 'email', 'max:150',
+                Rule::unique('usuarios', 'correo')->where(fn ($q) => $q->where('rol_id', 2)->where('cliente_id', '!=', $cliente->id)),
+                $usuario?->ingresaConCorreo() ? Usuario::correoDeAccesoLibre($usuario->id) : null]),
             'password' => 'nullable|string|min:8',
             'representante' => 'nullable|string|max:200',
             'gestores' => 'sometimes|required|array',
@@ -203,7 +208,6 @@ class ClienteController extends Controller
             $cliente->representantes()->createMany($request->representantes);
         }
         
-        $usuario = \App\Models\Usuario::where('cliente_id', $cliente->id)->first();
         if ($usuario) {
             if ($request->filled('correo')) {
                 $usuario->correo = $request->correo;

@@ -9,11 +9,11 @@ $porCrear = $cuenta === 'creada_por_equipo';
 
     <p style="margin: 0 0 16px;">
         @if ($prueba)
-        Le damos la bienvenida. {{ $cuenta === 'creada' || $porCrear ? 'Su usuario está creado y su' : 'Su' }} <strong>prueba gratis</strong> de la Membresía MHORIZON
+        Le damos la bienvenida. {{ $cuenta === 'creada' || $porCrear ? 'Su usuario está creado y su' : 'Su' }} prueba gratis de la Membresía MHORIZON
         @else
-        Le damos la bienvenida. {{ $cuenta === 'creada' || $porCrear ? 'Su usuario está creado y su' : 'Su' }} <strong>Membresía MHORIZON</strong>
+        Le damos la bienvenida. {{ $cuenta === 'creada' || $porCrear ? 'Su usuario está creado y su' : 'Su' }} Membresía MHORIZON
         @endif
-        para {{ $m->empresa }} (RUC {{ $m->ruc }}) está <strong>activa</strong>.
+        para {{ $m->empresa }} (RUC {{ $m->ruc }}) está activa.
     </p>
 
     @include('emails.partials.datos', ['datos' => [
@@ -24,19 +24,23 @@ $porCrear = $cuenta === 'creada_por_equipo';
     ]])
 
     @if ($porCrear)
-    <p style="margin: 0 0 16px;"><strong style="color: #171e27;">Primero, cree su contraseña.</strong> Escriba su correo, ingrese el código que le enviaremos y defina su contraseña.</p>
+    <p style="margin: 0 0 16px;">Primero, cree su contraseña. Escriba su correo, ingrese el código que le enviaremos y defina su contraseña.</p>
     @include('emails.partials.boton', ['url' => 'https://mhorizon.com.ec/login/recover-credentials', 'texto' => 'Crear mi contraseña'])
     @endif
 
-    <p style="margin: 0 0 8px;"><strong style="color: #171e27;">Cómo enviar su consulta</strong></p>
+    <p style="margin: 0 0 8px;"><strong>Cómo enviar su consulta</strong></p>
     @include('emails.partials.lista', ['numerada' => true, 'items' => [
         'Abra la página de consulta tributaria y elija “Ingresar”.',
         'Entre con su correo y su contraseña' . ($cuenta === 'existente' || $cuenta === 'cliente' ? ' de siempre.' : '.'),
         'Cuéntenos su caso y adjunte sus documentos en PDF. Recibirá la respuesta en este correo.',
     ]])
-    @include('emails.partials.boton', ['url' => 'https://mhorizon.com.ec/consulta-tributaria', 'texto' => 'Hacer mi consulta', 'secundario' => $porCrear])
+    @if ($porCrear)
+    <p style="margin: 0 0 16px;">La página es <a href="https://mhorizon.com.ec/consulta-tributaria" target="_blank" style="color: #0b57d0; text-decoration: underline;">mhorizon.com.ec/consulta-tributaria</a>.</p>
+    @else
+    @include('emails.partials.boton', ['url' => 'https://mhorizon.com.ec/consulta-tributaria', 'texto' => 'Hacer mi consulta'])
+    @endif
 
-    <p style="margin: 0 0 16px;">En el <a href="https://mhorizon.com.ec/loginPage" target="_blank" style="color: #b4560f; font-weight: bold;">Portal Cliente</a> encontrará todas sus consultas, sus informes en PDF y los informativos de MHORIZON.</p>
+    <p style="margin: 0 0 16px;">En el <a href="https://mhorizon.com.ec/loginPage" target="_blank" style="color: #0b57d0; text-decoration: underline;">Portal Cliente</a> encontrará todas sus consultas, sus informes en PDF y los informativos de MHORIZON.</p>
 
     <p style="margin: 0 0 16px;">
         @if ($prueba)

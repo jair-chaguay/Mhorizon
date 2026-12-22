@@ -178,16 +178,6 @@ class MembresiaTributariaTest extends TestCase
         $this->assertSame('x', $u->fresh()->password_hash);
     }
 
-    public function test_un_cliente_con_servicios_queda_vinculado_sin_tocar_su_cuenta(): void
-    {
-        $c = Usuario::create(['rol_id' => 2, 'nombre' => 'María', 'apellido' => 'López', 'correo' => 'maria@andina.com', 'password_hash' => 'x', 'activo' => true]);
-        $this->postJson('/api/membresia/registro', $this->registro())->assertCreated()->assertJson(['cuenta' => 'cliente']);
-        $this->assertSame($c->id, Membresia::first()->usuario_id);
-        $this->assertSame(2, (int) $c->fresh()->rol_id);
-        $this->assertSame('x', $c->fresh()->password_hash);
-        $this->assertSame(1, Usuario::count());
-    }
-
     // ------------------------------------------------------------------ Ingresar mi RUC
 
     public function test_ingresar_ruc(): void
@@ -451,7 +441,8 @@ class MembresiaTributariaTest extends TestCase
     public function test_un_cliente_con_membresia_ve_sus_consultas_en_el_portal(): void
     {
         $c = Usuario::create(['rol_id' => 2, 'nombre' => 'Luis', 'apellido' => 'Mora', 'correo' => 'luis@andina.com', 'password_hash' => 'x', 'activo' => true]);
-        $this->registrar(['correo' => 'luis@andina.com']);
+        // La vincula el equipo: el registro público nunca entra a la cuenta de un cliente (ver AccesoCorreoTest)
+        $this->registrar()->update(['usuario_id' => $c->id]);
         $this->postJson('/api/membresia/consulta', $this->consulta())->assertCreated();
 
         Sanctum::actingAs($c);

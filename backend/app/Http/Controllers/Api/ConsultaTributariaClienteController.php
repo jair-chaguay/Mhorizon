@@ -5,8 +5,8 @@ use App\Http\Controllers\Controller;
 use App\Models\ConsultaTributaria;
 use App\Models\Membresia;
 use App\Models\Usuario;
+use App\Services\CuentaMiembro;
 use Illuminate\Http\Request;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 
 class ConsultaTributariaClienteController extends Controller
@@ -46,17 +46,21 @@ class ConsultaTributariaClienteController extends Controller
         return Storage::disk('local')->download($archivo['ruta'], $archivo['nombre'] ?? null);
     }
 
-    // Cada persona ve solo sus propias consultas: las hechas con su correo o su correo personal,
-    // y las de su membresía. Las de otros usuarios o representantes de la misma empresa no se muestran.
-    // Por correo nunca entra una consulta de una membresía ajena.
+    // Cada persona ve solo sus propias consultas: las de su membresía y las hechas con el correo de su cuenta.
+    // El correo personal, los representantes y los otros usuarios de la empresa no cuentan.
+    // Por correo nunca entra una consulta de una membresía ajena, y un miembro, que se registra por su cuenta,
+    // tampoco ve las que ya existían con ese correo antes de crear su usuario.
     private function consultasDe(Usuario $usuario)
     {
-        $correos = $this->correosDe($usuario);
+        // El chat guarda los correos en minúsculas
+        $correo = mb_strtolower(trim((string) $usuario->correo));
+        $desde = (int) $usuario->rol_id === CuentaMiembro::ROL_MIEMBRO ? $usuario->created_at : null;
         $membresias = Membresia::where('usuario_id', $usuario->id)->pluck('id')->all();
 
-        return ConsultaTributaria::query()->where(function ($q) use ($correos, $membresias) {
-            $q->where(function ($w) use ($correos, $membresias) {
-                $w->whereHas('consultante', fn ($c) => $c->whereIn('correo', $correos->all()))
+        return ConsultaTributaria::query()->where(function ($q) use ($correo, $desde, $membresias) {
+            $q->where(function ($w) use ($correo, $desde, $membresias) {
+                $w->whereHas('consultante', fn ($c) => $c->where('correo', $correo))
+                  ->when($desde, fn ($d) => $d->where('created_at', '>=', $desde))
                   ->where(function ($m) use ($membresias) {
                       $m->whereNull('membresia_id');
                       if ($membresias) {
@@ -68,15 +72,6 @@ class ConsultaTributariaClienteController extends Controller
                 $q->orWhereIn('membresia_id', $membresias);
             }
         });
-    }
-
-    // Solo los correos de la propia persona
-    private function correosDe(Usuario $usuario): Collection
-    {
-        // El chat guarda los correos en minúsculas
-        return collect([$usuario->correo, $usuario->correo_personal])
-            ->filter()->map(fn ($c) => mb_strtolower(trim($c)))->unique()->values()
-            ->whenEmpty(fn ($c) => collect(['-sin-correo-']));
     }
 
     private function formato(ConsultaTributaria $c): array

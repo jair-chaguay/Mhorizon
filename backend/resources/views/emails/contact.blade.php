@@ -2,7 +2,7 @@
 
 @section('contenido')
     <p style="margin: 0 0 16px;">Estimado equipo:</p>
-    <p style="margin: 0 0 16px;">Se recibió desde el sitio web una nueva <strong>solicitud de cupo</strong>:</p>
+    <p style="margin: 0 0 16px;">Se recibió desde el sitio web una nueva solicitud de cupo:</p>
     @include('emails.partials.datos', ['datos' => [
         'Programa' => $data['programa'],
         'Nombre' => $data['nombre'] . ' ' . $data['apellido'],

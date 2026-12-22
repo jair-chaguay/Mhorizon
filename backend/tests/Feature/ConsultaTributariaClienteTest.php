@@ -92,7 +92,7 @@ class ConsultaTributariaClienteTest extends TestCase
         $yo = $this->usuario(2, 1, 'portal@andina.com', ['correo_personal' => 'Yo@Gmail.com']);
         $this->usuario(2, 1, 'colega@andina.com', ['correo_personal' => 'colega@gmail.com']);
         $this->consulta('portal@andina.com');
-        $this->consulta('yo@gmail.com');        // su correo personal, en otra capitalización
+        $this->consulta('yo@gmail.com');        // su correo personal: solo recibe avisos
         $this->consulta('colega@andina.com');   // otro usuario de la misma empresa
         $this->consulta('colega@gmail.com');    // correo personal de otro usuario
         $this->consulta('gerente@andina.com');  // representante de la empresa
@@ -101,8 +101,8 @@ class ConsultaTributariaClienteTest extends TestCase
 
         Sanctum::actingAs($yo);
         $r = $this->getJson('/api/mis-consultas')->assertOk();
-        $this->assertEqualsCanonicalizing(
-            ['portal@andina.com', 'yo@gmail.com'],
+        $this->assertSame(
+            ['portal@andina.com'],
             collect($r->json())->pluck('solicitante.correo')->all()
         );
     }
