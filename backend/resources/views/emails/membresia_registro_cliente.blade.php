@@ -2,7 +2,7 @@
 $prueba = $m->origen === 'prueba';
 $porCrear = $cuenta === 'creada_por_equipo';
 @endphp
-@extends('emails.plantilla', ['firma' => 'membresia'])
+@extends('emails.plantilla')
 
 @section('contenido')
     @include('emails.partials.saludo', ['nombre' => $m->nombre])

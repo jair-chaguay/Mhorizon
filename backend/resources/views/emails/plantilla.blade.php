@@ -4,7 +4,7 @@
   Los estilos van en línea para que se vean igual en Outlook clásico (que usa Word), Outlook nuevo, Gmail, Apple Mail y celulares.
 
   Uso:
-    @extends('emails.plantilla', ['firma' => 'milton'])     firma: 'milton' | 'membresia' | 'mhorizon' (por defecto) | 'aviso'
+    @extends('emails.plantilla', ['firma' => 'milton'])     firma: 'milton' | 'equipo' (por defecto)
     @section('contenido') ... @endsection
 --}}
 <!DOCTYPE html>
@@ -24,7 +24,7 @@
 <body style="margin: 0; padding: 8px; -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%;">
 <div style="max-width: 680px; font-family: Arial, sans-serif; font-size: 15px; line-height: 23px; color: #1f2933; text-align: left;">
     @yield('contenido')
-    @include('emails.partials.firma', ['firma' => $firma ?? 'mhorizon'])
+    @include('emails.partials.firma', ['firma' => $firma ?? 'equipo'])
 </div>
 </body>
 </html>

@@ -1,4 +1,4 @@
-@extends('emails.plantilla', ['firma' => $paraCliente ? 'mhorizon' : 'aviso'])
+@extends('emails.plantilla')
 
 @section('contenido')
     @include('emails.partials.saludo', ['nombre' => $nombre ?: ($paraCliente ? $obligacion->cliente->razon_social_nombres : 'colaborador(a)')])

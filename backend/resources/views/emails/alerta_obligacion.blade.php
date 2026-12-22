@@ -1,4 +1,4 @@
-@extends('emails.plantilla', ['firma' => 'aviso'])
+@extends('emails.plantilla')
 
 @section('contenido')
     <p style="margin: 0 0 16px;">{{ $admin->exists ? 'Estimado(a) ' . trim($admin->nombre . ' ' . $admin->apellido) : 'Estimado equipo' }}:</p>
