@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Mail\AlertaObligacionMail;
 use App\Mail\AlertaScoreCliente;
 use App\Mail\ContactFormMail;
+use App\Mail\MembresiaActivadaMail;
 use App\Mail\MembresiaClienteMail;
 use App\Mail\MembresiaFinPruebaMail;
 use App\Mail\MembresiaRecordatorioPagoMail;
@@ -96,6 +97,8 @@ class CorreosTest extends TestCase
             'registro_equipo_crea' => new MembresiaRegistroMail($this->membresia(['origen' => 'manual']), true, 'creada_por_equipo'),
             'registro_aviso' => new MembresiaRegistroMail($this->membresia(), false, 'creada'),
             'cliente' => new MembresiaClienteMail($this->membresia()),
+            'activada' => new MembresiaActivadaMail($this->membresia(['origen' => 'pago']), false),
+            'renovada' => new MembresiaActivadaMail($this->membresia(['origen' => 'pago']), true),
             'fin_prueba' => new MembresiaFinPruebaMail($this->membresia(['periodo_vence_at' => now()->subDay()])),
             'recordatorio_prueba' => new MembresiaRecordatorioPagoMail($this->membresia()),
             'recordatorio_pago' => new MembresiaRecordatorioPagoMail($this->membresia(['origen' => 'manual', 'gracia_hasta_at' => now()->addDays(15)])),

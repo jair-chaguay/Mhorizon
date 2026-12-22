@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Mail\MembresiaRegistroMail;
+use App\Mail\MembresiaActivadaMail;
 use App\Mail\MembresiaSolicitudMail;
 use App\Models\Consultante;
 use App\Models\ConsultaTributaria;
@@ -656,6 +657,35 @@ class MembresiaTributariaTest extends TestCase
         $this->postJson("/api/membresias/{$m->id}/activar", ['modo' => 'pago', 'dias' => 30])->assertOk();
         $this->assertNull($m->fresh()->solicitud_tipo);
         $this->assertSame('solicitud', $m->eventos()->where('tipo', 'solicitud')->first()->tipo);
+    }
+
+    public function test_al_registrar_el_pago_se_le_avisa_al_cliente(): void
+    {
+        $m = $this->registrar();
+        Sanctum::actingAs($this->personal(3));
+        $activar = fn (array $datos = []) => $this->postJson("/api/membresias/{$m->id}/activar", $datos + ['modo' => 'pago', 'dias' => 30])->assertOk();
+
+        // Primer pago después de la prueba, y luego una renovación
+        $activar()->assertJsonPath('correo_enviado', true);
+        Mail::assertSent(MembresiaActivadaMail::class, fn ($mail) => $mail->hasTo('maria@andina.com') && !$mail->renovacion && $mail->hasSubject('Su Membresía MHORIZON está activa'));
+        $activar()->assertJsonPath('correo_enviado', true);
+        Mail::assertSent(MembresiaActivadaMail::class, fn ($mail) => $mail->renovacion && $mail->hasSubject('Su Membresía MHORIZON ha sido renovada'));
+
+        // Sin aviso si el equipo lo desmarca, ni al reactivar una membresía apagada a mano
+        $activar(['avisar' => false])->assertJsonPath('correo_enviado', null);
+        $m->fresh()->desactivar();
+        $activar(['modo' => 'reactivar'])->assertJsonPath('correo_enviado', null);
+        Mail::assertSent(MembresiaActivadaMail::class, 2);
+    }
+
+    public function test_si_el_correo_falla_la_membresia_queda_activa(): void
+    {
+        $m = $this->registrar();
+        Sanctum::actingAs($this->personal(3));
+        Mail::shouldReceive('to')->andThrow(new \RuntimeException('sin conexión'));
+
+        $this->postJson("/api/membresias/{$m->id}/activar", ['modo' => 'pago'])->assertOk()
+            ->assertJsonPath('correo_enviado', false)->assertJsonPath('membresia.estado', 'activa');
     }
 
     public function test_desde_el_chat_se_pide_con_el_ruc(): void
