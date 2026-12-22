@@ -52,9 +52,10 @@ return [
         'milton' => [
             'transport' => 'smtp',
             'host' => env('MAIL_MILTON_HOST', 'mail.mhorizon.com.ec'),
-            'port' => env('MAIL_MILTON_PORT', 465),
+            'port' => env('MAIL_MILTON_PORT', 587),
             'username' => env('MAIL_MILTON_USERNAME', env('MAIL_MILTON_ADDRESS', 'miltonmontece@mhorizon.com.ec')),
             'password' => env('MAIL_MILTON_PASSWORD'),
+            'verify_peer' => env('MAIL_MILTON_VERIFY_PEER', true),
             'timeout' => 20,
             'local_domain' => env('MAIL_EHLO_DOMAIN', parse_url(env('APP_URL', 'http://localhost'), PHP_URL_HOST)),
         ],
