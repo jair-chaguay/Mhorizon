@@ -147,11 +147,15 @@ class CorreosTest extends TestCase
             $this->assertDoesNotMatchRegularExpression('/\b(tu|tus|tienes|has solicitado|hola|ingresa|solicitaste)\b/iu', $texto, "$nombre: trato de usted");
             $this->assertDoesNotMatchRegularExpression('/tudominio|Laravel|Mhorizon|\bCT-/u', $texto, "$nombre: restos de plantilla");
 
-            // Un botón como máximo, con el color en la celda (bgcolor), que es lo que respeta Outlook clásico
+            // Ninguna acción se ve como texto subrayado: todas son botones redondeados, también en Outlook clásico,
+            // que los dibuja con VML (roundrect)
+            $this->assertStringNotContainsString('underline', $html, "$nombre: texto subrayado");
             preg_match_all('/<table[^>]*class="boton".*?<\/table>/s', $html, $botones);
-            $this->assertLessThanOrEqual(1, count($botones[0]), "$nombre: un solo botón");
-            foreach ($botones[0] as $boton) {
-                $this->assertMatchesRegularExpression('/<td[^>]*bgcolor="#d4681c"/', $boton, "$nombre: botón");
+            preg_match_all('/<!--\[if mso\]>\s*<table.*?<v:roundrect[^>]*href="([^"]+)"[^>]*arcsize="19%"[^>]*fillcolor="#(?:d4681c|171e27)".*?<!\[endif\]-->/s', $html, $outlook);
+            $this->assertCount(count($botones[0]), $outlook[1], "$nombre: botón de Outlook clásico");
+            foreach ($botones[0] as $i => $boton) {
+                $this->assertStringContainsString('href="' . $outlook[1][$i] . '"', $boton, "$nombre: mismo enlace en los dos");
+                $this->assertMatchesRegularExpression('/<td[^>]*bgcolor="#(d4681c|171e27)"[^>]*border-radius: 8px/', $boton, "$nombre: botón");
                 $this->assertMatchesRegularExpression('/href="https:\/\/(mhorizon\.com\.ec|wa\.me)\//', $boton, "$nombre: enlace del botón");
             }
         }

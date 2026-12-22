@@ -19,7 +19,8 @@
         escriba su correo, ingrese el código que le enviaremos y defina su contraseña.
     </p>
     @include('emails.partials.boton', ['url' => 'https://mhorizon.com.ec/login/recover-credentials', 'texto' => 'Crear mi contraseña'])
-    <p style="margin: 0 0 16px;">Después podrá ingresar al <a href="https://mhorizon.com.ec/loginPage" target="_blank" style="color: #0b57d0; text-decoration: underline;">Portal Cliente</a> con su correo y esa contraseña.</p>
+    <p style="margin: 0 0 16px;">Después podrá ingresar con su correo y esa contraseña:</p>
+    @include('emails.partials.boton', ['url' => 'https://mhorizon.com.ec/loginPage', 'texto' => 'Ir al Portal Cliente', 'secundario' => true])
     @elseif ($cuenta === 'existente')
     <p style="margin: 0 0 16px;">Puede ingresar al Portal Cliente con su correo y su contraseña de siempre.</p>
     @include('emails.partials.boton', ['url' => 'https://mhorizon.com.ec/loginPage', 'texto' => 'Ir al Portal Cliente'])

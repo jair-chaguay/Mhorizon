@@ -34,13 +34,9 @@ $porCrear = $cuenta === 'creada_por_equipo';
         'Entre con su correo y su contraseña' . ($cuenta === 'existente' || $cuenta === 'cliente' ? ' de siempre.' : '.'),
         'Cuéntenos su caso y adjunte sus documentos en PDF. Recibirá la respuesta en este correo.',
     ]])
-    @if ($porCrear)
-    <p style="margin: 0 0 16px;">La página es <a href="https://mhorizon.com.ec/consulta-tributaria" target="_blank" style="color: #0b57d0; text-decoration: underline;">mhorizon.com.ec/consulta-tributaria</a>.</p>
-    @else
-    @include('emails.partials.boton', ['url' => 'https://mhorizon.com.ec/consulta-tributaria', 'texto' => 'Hacer mi consulta'])
-    @endif
+    @include('emails.partials.boton', ['url' => 'https://mhorizon.com.ec/consulta-tributaria', 'texto' => 'Hacer mi consulta', 'secundario' => $porCrear])
 
-    <p style="margin: 0 0 16px;">En el <a href="https://mhorizon.com.ec/loginPage" target="_blank" style="color: #0b57d0; text-decoration: underline;">Portal Cliente</a> encontrará todas sus consultas, sus informes en PDF y los informativos de MHORIZON.</p>
+    <p style="margin: 0 0 16px;">En el Portal Cliente encontrará todas sus consultas, sus informes en PDF y los informativos de MHORIZON.</p>
 
     <p style="margin: 0 0 16px;">
         @if ($prueba)

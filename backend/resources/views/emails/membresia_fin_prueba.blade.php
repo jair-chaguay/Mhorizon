@@ -15,10 +15,12 @@
     <p style="margin: 0 0 16px;">Para seguir contando con el respaldo de nuestros especialistas, solicite la activación de su membresía desde el Portal Cliente:</p>
     @include('emails.partials.boton', ['url' => 'https://mhorizon.com.ec/loginPage', 'texto' => 'Activar mi membresía'])
 
-    <p style="margin: 0 0 16px;">
-        Si prefiere conversarlo antes, puede <a href="https://wa.me/593983643310?text={{ rawurlencode('Hola, terminó mi prueba gratis y quiero continuar con la Membresía MHORIZON. RUC ' . $m->ruc) }}" target="_blank" style="color: #0b57d0; text-decoration: underline;">escribir a un asesor por WhatsApp</a>
-        o llamar al <span style="white-space: nowrap;">098 364 3310</span>.
-    </p>
+    <p style="margin: 0 0 16px;">Si prefiere conversarlo antes, un asesor le atenderá por WhatsApp o por llamada al <span style="white-space: nowrap;">098 364 3310</span>:</p>
+    @include('emails.partials.boton', [
+        'url' => 'https://wa.me/593983643310?text=' . rawurlencode('Hola, terminó mi prueba gratis y quiero continuar con la Membresía MHORIZON. RUC ' . $m->ruc),
+        'texto' => 'Hablar con un asesor',
+        'secundario' => true,
+    ])
 
     <p style="margin: 0;">Sus consultas e informes siguen disponibles en el Portal Cliente. Agradecemos la confianza depositada en MHORIZON.</p>
 @endsection
