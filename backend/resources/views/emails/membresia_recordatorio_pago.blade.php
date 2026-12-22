@@ -1,28 +1,35 @@
-@php($dias = max(1, $m->diasDelPeriodo()))
-@php($fecha = $m->periodo_vence_at->locale('es')->translatedFormat('j \d\e F \d\e Y'))
-<div style="font-family: Arial, sans-serif; color: #1f2937; font-size: 14px; line-height: 1.6; max-width: 600px;">
-    <p>Estimado(a) {{ $m->nombre }}:</p>
+@php
+$dias = max(1, $m->diasDelPeriodo());
+$fecha = $m->periodo_vence_at->locale('es')->translatedFormat('j \d\e F \d\e Y');
+@endphp
+@extends('emails.plantilla')
 
-    @if ($prueba)
-    <p>Su <strong>prueba gratis</strong> de la Membresía de Consulta Tributaria MHORIZON para {{ $m->empresa }} (RUC {{ $m->ruc }}) termina en <strong>{{ $dias }} {{ $dias === 1 ? 'día' : 'días' }}</strong>, el <strong>{{ $fecha }}</strong>.</p>
-    <p>Para seguir contando con nuestros especialistas, contrate la membresía: hasta 10 consultas al mes por <strong>USD 110 + IVA</strong>.</p>
-    @else
-    <p>Su <strong>Membresía de Consulta Tributaria MHORIZON</strong> para {{ $m->empresa }} (RUC {{ $m->ruc }}) vence en <strong>{{ $dias }} {{ $dias === 1 ? 'día' : 'días' }}</strong>, el <strong>{{ $fecha }}</strong>.</p>
-    <p>Para renovarla, realice el pago del siguiente período (<strong>USD 110 + IVA</strong>).
-        @if ($m->gracia_hasta_at)
-        Tiene plazo para pagar hasta el {{ $m->gracia_hasta_at->locale('es')->translatedFormat('j \d\e F \d\e Y') }}; después la membresía se desactiva.
-        @endif
+@section('contenido')
+    @include('emails.partials.saludo', ['nombre' => $m->nombre])
+
+    <p style="margin: 0 0 16px;">
+        Le recordamos que su <strong>{{ $prueba ? 'prueba gratis de la Membresía MHORIZON' : 'Membresía MHORIZON' }}</strong> para {{ $m->empresa }} (RUC {{ $m->ruc }})
+        {{ $prueba ? 'termina' : 'vence' }} en <strong>{{ $dias }} {{ $dias === 1 ? 'día' : 'días' }}</strong>.
     </p>
-    @endif
 
-    <p>Puede pedir la {{ $prueba ? 'activación' : 'renovación' }} desde su Portal Cliente o escribirnos al <strong>098 364 3310</strong>. Un asesor le enviará la factura.</p>
+    @include('emails.partials.datos', ['datos' => [
+        ($prueba ? 'La prueba termina el' : 'La membresía vence el') => $fecha,
+        'Puede pagar hasta el' => ! $prueba && $m->gracia_hasta_at ? $m->gracia_hasta_at->locale('es')->translatedFormat('j \d\e F \d\e Y') : null,
+        'Membresía' => 'Hasta 10 consultas al mes por USD 110 + IVA',
+    ]])
 
+    <p style="margin: 0 0 16px;">
+        Para seguir contando con el respaldo de nuestros especialistas, solicite la {{ $prueba ? 'activación' : 'renovación' }} desde su Portal Cliente.
+        Un asesor le enviará la factura.
+    </p>
+    @include('emails.partials.boton', ['url' => 'https://mhorizon.com.ec/loginPage', 'texto' => $prueba ? 'Activar mi membresía' : 'Renovar mi membresía'])
+
+    <p style="margin: 0 0 16px;">Si tiene alguna pregunta, un asesor le atenderá por WhatsApp o por llamada al <span style="white-space: nowrap;">098 364 3310</span>:</p>
     @include('emails.partials.boton', [
-    'url' => 'https://wa.me/593983643310?text=' . rawurlencode('Hola, quiero ' . ($prueba ? 'contratar' : 'renovar') . ' la Membresía MHORIZON. RUC ' . $m->ruc),
-    'texto' => 'Escribir por WhatsApp',
-    'color' => '#25A244',
+        'url' => 'https://wa.me/593983643310?text=' . rawurlencode('Hola, quiero ' . ($prueba ? 'contratar' : 'renovar') . ' la Membresía MHORIZON. RUC ' . $m->ruc),
+        'texto' => 'Hablar con un asesor',
+        'secundario' => true,
     ])
-    @include('emails.partials.boton', ['url' => 'https://mhorizon.com.ec/loginPage', 'texto' => 'Ir al Portal Cliente', 'color' => '#0A2C5E'])
 
-    <p>Saludos,<br>MHORIZON<br>www.mhorizon.com.ec</p>
-</div>
+    <p style="margin: 0;">Agradecemos la confianza depositada en MHORIZON.</p>
+@endsection

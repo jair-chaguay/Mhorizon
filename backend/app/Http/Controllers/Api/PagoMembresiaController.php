@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\Hash;
 use App\Http\Controllers\Controller;
 use App\Mail\PagoMembresiaMail;
 use App\Models\PagoMembresia;
+use App\Services\CorreoMilton;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -112,7 +113,7 @@ class PagoMembresiaController extends Controller
 
         if ($aprobadoEnPayPhone) {
             try {
-                Mail::to('consultores@mhorizon.com.ec')->send(new PagoMembresiaMail($pago, false, $cuenta));
+                CorreoMilton::avisarMembresia(new PagoMembresiaMail($pago, false, $cuenta));
                 Mail::to($pago->correo)->send(new PagoMembresiaMail($pago, true, $cuenta));
             } catch (\Throwable $e) {
                 Log::error('No se pudieron enviar los correos del pago de membresía', ['pago' => $pago->id, 'error' => $e->getMessage()]);

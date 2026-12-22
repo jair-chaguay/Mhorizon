@@ -47,6 +47,17 @@ return [
             'timeout' => null,
             'local_domain' => env('MAIL_EHLO_DOMAIN', parse_url(env('APP_URL', 'http://localhost'), PHP_URL_HOST)),
         ],
+
+        // Cuenta de Milton Montecé. Solo se usa si está la contraseña (ver App\Services\CorreoMilton).
+        'milton' => [
+            'transport' => 'smtp',
+            'host' => env('MAIL_MILTON_HOST', 'mail.mhorizon.com.ec'),
+            'port' => env('MAIL_MILTON_PORT', 465),
+            'username' => env('MAIL_MILTON_USERNAME', env('MAIL_MILTON_ADDRESS', 'miltonmontece@mhorizon.com.ec')),
+            'password' => env('MAIL_MILTON_PASSWORD'),
+            'timeout' => 20,
+            'local_domain' => env('MAIL_EHLO_DOMAIN', parse_url(env('APP_URL', 'http://localhost'), PHP_URL_HOST)),
+        ],
             
 
         'ses' => [
@@ -113,6 +124,12 @@ return [
     'from' => [
         'address' => env('MAIL_FROM_ADDRESS', 'hello@example.com'),
         'name' => env('MAIL_FROM_NAME', env('APP_NAME', 'Laravel')),
+    ],
+
+    // Remitente de las respuestas a consultas, y quien recibe los avisos de pagos y renovaciones de membresía
+    'milton' => [
+        'address' => env('MAIL_MILTON_ADDRESS', 'miltonmontece@mhorizon.com.ec'),
+        'name' => 'Milton Montecé',
     ],
 
 ];

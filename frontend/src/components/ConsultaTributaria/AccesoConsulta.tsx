@@ -249,7 +249,7 @@ const FormIngreso = ({ onVolver, onCrear, onIngreso }: { onVolver: () => void; o
 
       <div className="mt-6 space-y-4">
         <div>
-          <label htmlFor={`${id}-correo`} className="mb-1.5 block text-[0.94rem] font-bold text-navy-900">
+          <label htmlFor={`${id}-correo`} className="mb-1.5 block text-sm font-semibold text-navy-900">
             Correo
           </label>
           <input
@@ -277,7 +277,7 @@ const FormIngreso = ({ onVolver, onCrear, onIngreso }: { onVolver: () => void; o
         </div>
         <div>
           <div className="mb-1.5 flex items-baseline justify-between gap-3">
-            <label htmlFor={`${id}-clave`} className="text-[0.94rem] font-bold text-navy-900">
+            <label htmlFor={`${id}-clave`} className="text-sm font-semibold text-navy-900">
               Contraseña
             </label>
             <Link to="/login/recover-credentials" className="text-[13px] font-medium text-slate-600 underline-offset-2 hover:text-brand-700 hover:underline">

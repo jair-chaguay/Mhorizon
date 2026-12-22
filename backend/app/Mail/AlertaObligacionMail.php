@@ -23,7 +23,8 @@ class AlertaObligacionMail extends Mailable
 
     public function build()
     {
-        return $this->subject('ACCIÓN REQUERIDA: Subir obligación de ' . $this->obligacion->cliente->razon_social_nombres)
+        return $this->from(config('mail.from.address'), 'MHORIZON')
+                    ->subject('Obligación tributaria por presentar: ' . $this->obligacion->cliente->razon_social_nombres)
                     ->view('emails.alerta_obligacion');
     }
 }

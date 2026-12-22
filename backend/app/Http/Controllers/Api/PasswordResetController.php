@@ -30,7 +30,7 @@ class PasswordResetController extends Controller
             ['token' => Hash::make($codigo), 'created_at' => Carbon::now()]
         );
 
-        Mail::to($request->email)->send(new SendOtpMail($codigo));
+        Mail::to($request->email)->send(new SendOtpMail($codigo, trim($user->nombre . ' ' . $user->apellido)));
 
         return response()->json(['message' => 'Código enviado con éxito.'], 200);
     }

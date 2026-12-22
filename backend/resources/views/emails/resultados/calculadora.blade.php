@@ -1,44 +1,24 @@
-@component('mail::message')
-# Hola,
+@extends('emails.plantilla')
 
-Aquí tienes el resumen ejecutivo de tu proyección tributaria generada en nuestra plataforma.
+@section('contenido')
+    @include('emails.partials.saludo', ['nombre' => 'cliente'])
 
-**Perfil Tributario:**
-- **Contribuyente:** {{ $registro->tipo_contribuyente }}
-- **Régimen:** {{ $registro->regimen ? 'RIMPE' : 'General' }}
+    <p style="margin: 0 0 16px;">Gracias por utilizar la calculadora tributaria de MHORIZON. Este es el resumen de su proyección:</p>
+    @include('emails.partials.datos', ['datos' => [
+        'Contribuyente' => $registro->tipo_contribuyente === 'Natural' ? 'Persona natural' : 'Persona jurídica',
+        'Régimen' => $registro->regimen ? 'RIMPE' : 'General',
+        'Base imponible' => '$' . number_format($resultados['base'] ?? 0, 2),
+        'Impuesto causado' => '$' . number_format($resultados['causado'] ?? 0, 2),
+        'Rebaja por gastos personales' => ($resultados['rebaja'] ?? 0) > 0 ? '- $' . number_format($resultados['rebaja'], 2) : null,
+        'Créditos tributarios' => ($resultados['creditos'] ?? 0) > 0 ? '- $' . number_format($resultados['creditos'], 2) : null,
+        (($resultados['pagar'] ?? 0) < 0 ? 'Saldo a favor' : 'Impuesto a pagar') => '$' . number_format(abs($resultados['pagar'] ?? 0), 2),
+    ]])
 
----
+    <p style="margin: 0 0 16px;">Este cálculo es referencial y depende de los datos ingresados. Para confirmar el valor y revisar cómo aplicarlo en su caso, converse con uno de nuestros asesores:</p>
+    @include('emails.partials.boton', [
+        'url' => 'https://wa.me/593983643310?text=' . rawurlencode('Hola, hice un cálculo en la calculadora tributaria de MHORIZON y quisiera hablar con un asesor.'),
+        'texto' => 'Hablar con un asesor',
+    ])
 
-### Desglose del Cálculo:
-
-| Concepto | Valor |
-|:---|---:|
-| **Base Imponible:** | ${{ number_format($resultados['base'], 2) }} |
-| **Impuesto Causado:** | ${{ number_format($resultados['causado'], 2) }} |
-
-@if($resultados['rebaja'] > 0)
-| **Rebaja por Gastos:** | <span style="color: green;">- ${{ number_format($resultados['rebaja'], 2) }}</span> |
-@endif
-
-@if($resultados['creditos'] > 0)
-| **Créditos Tributarios:** | <span style="color: orange;">- ${{ number_format($resultados['creditos'], 2) }}</span> |
-@endif
-
----
-
-@if($resultados['pagar'] < 0)
-### Saldo a Favor: <span style="color: green;">${{ number_format(abs($resultados['pagar']), 2) }}</span>
-@else
-### Impuesto a Pagar: <span style="color: #D98005;">${{ number_format($resultados['pagar'], 2) }}</span>
-@endif
-
-<br>
-*Nota: Este cálculo es referencial según los datos proporcionados.*
-
-@component('mail::button', ['url' => 'https://tudominio.com/contacto', 'color' => 'success'])
-Hablar con un Asesor
-@endcomponent
-
-Gracias por confiar en nosotros, MHORIZON<br>
-**{{ config('app.name') }}**
-@endcomponent
+    <p style="margin: 0;">Agradecemos su interés en MHORIZON. Será un gusto acompañarle en sus decisiones tributarias.</p>
+@endsection

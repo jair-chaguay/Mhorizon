@@ -653,7 +653,9 @@ class MembresiaTributariaTest extends TestCase
             ->assertJsonPath('solicitud.tipo', 'activacion')->assertJsonPath('correo', Consultante::ocultarCorreo('maria@andina.com'));
         // Volver a tocar el botón no repite el correo
         $this->postJson('/api/mi-membresia/solicitud', ['tipo' => 'activacion'])->assertOk();
-        Mail::assertSent(MembresiaSolicitudMail::class, 1);
+        // El aviso le llega a Milton Montecé, con copia al equipo
+        Mail::assertSent(MembresiaSolicitudMail::class, 2);
+        Mail::assertSent(MembresiaSolicitudMail::class, fn ($mail) => $mail->hasTo('miltonmontece@mhorizon.com.ec') && $mail->tipo === 'activacion');
         Mail::assertSent(MembresiaSolicitudMail::class, fn ($mail) => $mail->hasTo('consultores@mhorizon.com.ec') && $mail->tipo === 'activacion');
         $this->getJson('/api/mi-membresia')->assertOk()->assertJsonPath('membresia.solicitud.tipo', 'activacion');
 

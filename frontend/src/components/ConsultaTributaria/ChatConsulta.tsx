@@ -66,9 +66,9 @@ type Mensaje =
 type Fase = "datos" | "cuenta" | "espera" | "consulta" | "fin";
 
 const CAMPO_DATOS =
-  "block w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-base text-navy-900 outline-none transition placeholder:text-slate-500 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15 aria-invalid:border-rose-400 disabled:bg-slate-50 sm:text-[0.94rem]";
-// Subtítulos de los campos: deben notarse, son las indicaciones para llenar el chat
-const SUBTITULO = "text-[0.98rem] font-bold leading-snug text-navy-900";
+  "block w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-base text-navy-900 outline-none transition placeholder:text-slate-500 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15 aria-invalid:border-rose-400 disabled:bg-slate-50 sm:text-sm";
+// Subtítulos de los campos: se distinguen del texto por el peso y el color, no por el tamaño
+const SUBTITULO = "text-sm font-semibold leading-snug text-navy-900";
 
 type Prueba = { restantes: number; limite: number; vence: string | null; esPrueba: boolean };
 
@@ -838,7 +838,7 @@ export const ChatConsulta = ({ registro, onSalir, desdeAcceso = false }: PropsCh
           <div className="h-1.5 overflow-hidden rounded-full bg-slate-100">
             <div className="h-full rounded-full bg-brand-600 transition-[width] duration-500 ease-out" style={{ width: `${avance}%` }} />
           </div>
-          <ol className="mt-2 flex justify-between text-xs font-semibold sm:text-[13px]">
+          <ol className="mt-2 flex justify-between text-xs font-semibold">
             {ETAPAS.map((e, i) => (
               <li
                 key={e}
@@ -909,7 +909,7 @@ export const ChatConsulta = ({ registro, onSalir, desdeAcceso = false }: PropsCh
                   <div className="flex items-center gap-3 border-b border-emerald-100 bg-emerald-50 px-4 py-3">
                     <CircleCheck size={22} className="shrink-0 text-emerald-600" />
                     <div>
-                      <p className="text-base font-bold leading-tight text-emerald-800">Consulta recibida</p>
+                      <p className="text-[15px] font-bold leading-tight text-emerald-800">Consulta recibida</p>
                       <p className="mt-0.5 text-[13px] text-emerald-800">
                         Número <span className="font-semibold">{numeroConsulta(m.consultaId)}</span>
                       </p>
@@ -934,13 +934,10 @@ export const ChatConsulta = ({ registro, onSalir, desdeAcceso = false }: PropsCh
                       ))}
                     </ol>
                     <p className="text-[13px] text-slate-600">Si no la ve en su bandeja de entrada, revise la carpeta de correo no deseado.</p>
-                    {/* Acceso directo: a esta consulta (se abre su detalle) o al inicio del portal */}
-                    <div className="flex flex-col gap-2 border-t border-slate-100 pt-4 sm:flex-row">
-                      <Link to={`/intranetClientes?consulta=${m.consultaId}`} className={`${claseEnlacePrincipal} flex-1 whitespace-nowrap`}>
+                    {/* Acceso directo: abre el Portal Cliente en el detalle de esta consulta */}
+                    <div className="border-t border-slate-100 pt-4">
+                      <Link to={`/intranetClientes?consulta=${m.consultaId}`} className={`${claseEnlacePrincipal} w-full sm:w-auto`}>
                         Ver mi consulta <ArrowRight size={16} />
-                      </Link>
-                      <Link to="/intranetClientes" className={`${claseSecundario} flex-1 whitespace-nowrap`}>
-                        Ir al Portal Cliente
                       </Link>
                     </div>
                   </div>
@@ -1055,7 +1052,7 @@ export const ChatConsulta = ({ registro, onSalir, desdeAcceso = false }: PropsCh
             aria-labelledby="perfil-titulo"
           >
             <div className="flex items-center justify-between gap-3">
-              <p id="perfil-titulo" className="text-lg font-bold leading-snug text-navy-900">
+              <p id="perfil-titulo" className="text-[15px] font-bold leading-snug text-navy-900">
                 {pasoPerfil === 0 ? "Perfil tributario de su empresa" : "Condiciones que aplican a su empresa"}
               </p>
               <div className="flex shrink-0 items-center gap-2 text-[13px] font-medium text-slate-600">
@@ -1140,7 +1137,7 @@ export const ChatConsulta = ({ registro, onSalir, desdeAcceso = false }: PropsCh
             ) : (
               <div className="space-y-3.5">
                 <div role="group" aria-labelledby="perfil-titulo" aria-describedby="perfil-condiciones-ayuda">
-                  <p id="perfil-condiciones-ayuda" ref={condicionesRef} tabIndex={-1} className="mb-2.5 text-[0.94rem] font-medium leading-snug text-navy-800 outline-none">
+                  <p id="perfil-condiciones-ayuda" ref={condicionesRef} tabIndex={-1} className="mb-2.5 text-[13px] leading-snug text-slate-600 outline-none">
                     Marque todas las que correspondan. Si ninguna aplica, continúe sin marcar.
                   </p>
                   <ul className="flex flex-wrap gap-1.5">
@@ -1238,7 +1235,7 @@ export const ChatConsulta = ({ registro, onSalir, desdeAcceso = false }: PropsCh
                 <Building2 size={14} /> Actualizar el perfil de su empresa
             </button>
             <div>
-              <label htmlFor="consulta-chat" className="mb-2 block text-lg font-bold leading-snug text-navy-900">
+              <label htmlFor="consulta-chat" className="mb-1.5 block text-[15px] font-bold leading-snug text-navy-900">
                 ¿En qué podemos ayudarle?
               </label>
               <textarea
@@ -1334,7 +1331,7 @@ export const ChatConsulta = ({ registro, onSalir, desdeAcceso = false }: PropsCh
                 aria-labelledby="aviso-envio"
                 className="flex flex-col gap-3 rounded-xl border border-brand-500/30 bg-brand-50 p-3.5 animate-[aparecer_.25s_ease-out] sm:flex-row sm:items-center"
               >
-                <p id="aviso-envio" className="flex flex-1 items-start gap-2 text-[0.94rem] font-medium leading-relaxed text-navy-900">
+                <p id="aviso-envio" className="flex flex-1 items-start gap-2 text-sm leading-relaxed text-navy-900">
                   <Info size={16} className="mt-0.5 shrink-0 text-brand-600" />
                   Antes de enviar su consulta, revise si incluye cualquier otra información que nos permita tener mayor precisión en nuestra respuesta.
                 </p>

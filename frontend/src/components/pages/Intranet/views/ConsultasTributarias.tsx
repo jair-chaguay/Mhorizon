@@ -145,9 +145,9 @@ const coincide = (c: ConsultaResumen, f: Filtro) =>
           ? c.estado === 'esperando_info'
           : c.estado === 'por_revisar' || c.estado === 'error' || (c.aclaraciones_por_revisar ?? 0) > 0;
 
-// Mensaje inicial para pedir información: lo que anotó la IA, en tono de persona
+// Mensaje inicial para pedir información, con lo que anotó la IA. El cierre y la firma los pone el correo
 const borradorSolicitud = (d: ConsultaDetalle) => {
-  const nombre = d.consultante.nombres.trim().split(/\s+/)[0] ?? '';
+  const nombre = d.consultante.nombres.trim();
   const faltante = (d.informacion_faltante_ia ?? '')
     .split('\n')
     .map((l) => l.trim())
@@ -155,8 +155,9 @@ const borradorSolicitud = (d: ConsultaDetalle) => {
   const items = faltante.length ? faltante.map((f) => `- ${f}`).join('\n') : '- ';
   return (
     `Estimado(a) ${nombre}:\n\n` +
-    `Gracias por su consulta CTC-${d.id}${d.asunto ? ` sobre ${d.asunto.charAt(0).toLowerCase()}${d.asunto.slice(1)}` : ''}. ` +
-    `Al revisarla, para darle una respuesta precisa necesitamos que nos indique lo siguiente:\n\n${items}`
+    `Reciba un cordial saludo de parte de MHORIZON.\n\n` +
+    `En atención a su consulta N.º CTC-${d.id}${d.asunto ? ` sobre ${d.asunto.charAt(0).toLowerCase()}${d.asunto.slice(1)}` : ''}, ` +
+    `y con el fin de entregarle una respuesta precisa y debidamente sustentada, le agradecemos indicarnos lo siguiente:\n\n${items}`
   );
 };
 
@@ -935,7 +936,7 @@ const ConsultasTributarias: React.FC = () => {
                               onChange={(e) => setAclTextos((t) => ({ ...t, [a.id]: e.target.value }))}
                               rows={8}
                               aria-label={`Respuesta a la pregunta ${i + 1}`}
-                              placeholder="Redacte la respuesta (texto simple, como un correo). La firma se agrega sola."
+                              placeholder="Redacte la respuesta (texto simple). El saludo, la pregunta del cliente y la firma se agregan solos."
                               className="w-full resize-y rounded-lg border border-slate-200 px-3 py-2 text-sm leading-relaxed text-slate-800 outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15"
                             />
                             <div className="flex flex-wrap justify-end gap-2">
@@ -977,8 +978,8 @@ const ConsultasTributarias: React.FC = () => {
             texto={
               <div className="space-y-3">
                 <p>
-                  Se enviará a <b>{c.correo}</b> como un correo normal, con un enlace para responder. Al final se agrega solo que con esa información se
-                  reestructura la consultoría y que usa una de sus consultas (le quedarían <b>{Math.max(0, detalle.cupos_cliente - 1)}</b> de{' '}
+                  Se enviará a <b>{c.correo}</b> a nombre de Milton Montecé, con un botón para responder y su firma. Al final se agrega solo que con esa
+                  información se actualiza la consulta y que usa una de las suyas (le quedarían <b>{Math.max(0, detalle.cupos_cliente - 1)}</b> de{' '}
                   {detalle.limite_cliente}).
                 </p>
                 <textarea

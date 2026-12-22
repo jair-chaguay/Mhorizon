@@ -19,7 +19,7 @@ class MembresiaFinPruebaMail extends Mailable {
         return new Envelope(
             from: new Address(config('mail.from.address'), 'MHORIZON'),
             replyTo: [new Address('consultores@mhorizon.com.ec', 'MHORIZON')],
-            subject: 'Su prueba gratis de la Membresía MHORIZON ha terminado',
+            subject: 'Su prueba gratis de la Membresía MHORIZON ha finalizado',
         );
     }
 

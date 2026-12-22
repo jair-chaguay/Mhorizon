@@ -1,24 +1,22 @@
-<div style="font-family: Arial, sans-serif; color: #1f2937; font-size: 14px; line-height: 1.6; max-width: 600px;">
-    <p>Estimado(a) {{ $consultante->nombres }}:</p>
+@extends('emails.plantilla', ['firma' => 'milton', 'enlace' => $url])
 
-    <p>Reciba un cordial saludo de parte de MHORIZON.</p>
+@section('contenido')
+    @include('emails.partials.saludo', ['nombre' => $consultante->nombres])
 
-    <p>
-        En atención a la consulta {{ $tipoTexto }} que nos envió el {{ $consulta->created_at->format('d/m/Y') }}
-        (N.º CTC-{{ $consulta->id }}), adjunto encontrará el informe con la respuesta de nuestra consultoría
-        y su fundamento normativo.
+    <p style="margin: 0 0 16px;">
+        En atención a su {{ $descripcion }} del {{ $fecha }} (<span style="white-space: nowrap;">N.º CTC-{{ $consulta->id }}</span>), adjuntamos el informe que contiene el
+        sustento normativo, el análisis y nuestra opinión profesional, elaborado por nuestros especialistas y revisado por un socio de la firma.
     </p>
 
-    <p>
-        <strong>¿Tiene una duda puntual sobre esta respuesta?</strong> Puede hacernos hasta
-        {{ \App\Models\ConsultaTributaria::MAX_ACLARACIONES }} preguntas de aclaración durante los próximos
-        {{ \App\Models\ConsultaTributaria::DIAS_ACLARACION }} días, sin que se descuenten de sus consultas:
+    <p style="margin: 0 0 4px;"><strong style="color: #171e27;">¿Necesita alguna aclaración sobre nuestra respuesta?</strong></p>
+    <p style="margin: 0 0 16px;">
+        {{ $consulta->membresia_id ? 'Como parte de los beneficios de su membresía MHORIZON, podrá' : 'Podrá' }} solicitar aclaraciones relacionadas con
+        esta consulta a través del siguiente enlace:
     </p>
-    @include('emails.partials.boton', ['url' => $url, 'texto' => 'Hacer una pregunta de aclaración', 'ancho' => 320, 'enlace' => true])
+    @include('emails.partials.boton', ['url' => $url, 'texto' => 'Solicitar una aclaración'])
 
-    <p>
-        Saludos cordiales,<br>
-        <strong style="color: #0A2C5E;">MHORIZON</strong><br>
-        <span style="color: #6b7280; font-size: 12px;">Consulta tributaria y contable · www.mhorizon.com.ec</span>
+    <p style="margin: 0;">
+        Agradecemos la confianza depositada en MHORIZON y reiteramos nuestro compromiso de brindarle respaldo especializado para anticipar
+        riesgos y tomar mejores decisiones empresariales.
     </p>
-</div>
+@endsection

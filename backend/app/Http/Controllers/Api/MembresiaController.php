@@ -4,8 +4,8 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Mail;
 use App\Mail\NotificacionMembresia;
+use App\Services\CorreoMilton;
 
 class MembresiaController extends Controller
 {
@@ -21,7 +21,7 @@ class MembresiaController extends Controller
             'mensaje'  => 'nullable|string'
         ]);
 
-        Mail::to('consultores@mhorizon.com.ec')->send(new NotificacionMembresia($validated));
+        CorreoMilton::avisarMembresia(new NotificacionMembresia($validated));
 
         return response()->json([
             'success' => true,

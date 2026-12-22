@@ -22,8 +22,8 @@ class PagoMembresiaMail extends Mailable
             from: new Address(config('mail.from.address'), 'MHORIZON'),
             replyTo: [new Address('consultores@mhorizon.com.ec', 'MHORIZON')],
             subject: $this->paraCliente
-                ? 'Confirmación de pago - Membresía MHORIZON'
-                : ($this->pago->estado === 'revisar' ? '[REVISAR] ' : '') . 'Nuevo pago de membresía: ' . $this->pago->empresa,
+                ? 'Confirmación de pago de su Membresía MHORIZON'
+                : ($this->pago->estado === 'revisar' ? 'Revisar: ' : '') . 'Nuevo pago de membresía: ' . $this->pago->empresa,
         );
     }
 

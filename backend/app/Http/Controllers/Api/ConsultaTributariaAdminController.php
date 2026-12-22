@@ -7,10 +7,10 @@ use App\Mail\RespuestaConsultaMail;
 use App\Mail\SolicitudInformacionMail;
 use App\Models\ConsultaAclaracion;
 use App\Models\ConsultaTributaria;
+use App\Services\CorreoMilton;
 use Dompdf\Dompdf;
 use Dompdf\Options;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 
 class ConsultaTributariaAdminController extends Controller
@@ -145,7 +145,7 @@ class ConsultaTributariaAdminController extends Controller
         $ruta = "consultas-tributarias/{$consulta->id}/Informe_Consulta_CTC-{$consulta->id}.pdf";
         Storage::disk('local')->put($ruta, $pdf);
 
-        Mail::to($consulta->consultante->correo)->send(new RespuestaConsultaMail($consulta, $pdf));
+        CorreoMilton::enviar($consulta->consultante->correo, new RespuestaConsultaMail($consulta, $pdf));
 
         $consulta->update([
             'respuesta'     => $html,
@@ -185,7 +185,8 @@ class ConsultaTributariaAdminController extends Controller
         }
 
         $mensaje = trim($data['mensaje']);
-        Mail::to($consulta->consultante->correo)->send(
+        CorreoMilton::enviar(
+            $consulta->consultante->correo,
             new SolicitudInformacionMail($consulta, $mensaje, $cupos - 1, (int) $consulta->consultante->limite_consultas)
         );
 
@@ -228,7 +229,7 @@ class ConsultaTributariaAdminController extends Controller
         }
 
         $a->respuesta = trim($data['respuesta']);
-        Mail::to($a->consulta->consultante->correo)->send(new RespuestaAclaracionMail($a));
+        CorreoMilton::enviar($a->consulta->consultante->correo, new RespuestaAclaracionMail($a));
 
         $a->update([
             'respuesta'     => $a->respuesta,

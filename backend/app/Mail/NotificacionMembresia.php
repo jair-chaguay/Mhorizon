@@ -28,8 +28,9 @@ class NotificacionMembresia extends Mailable
     public function envelope(): Envelope
     {
          return new Envelope(
-            from: new Address('informativo@mhorizon.com.ec', 'Gestor Tributario'),
-            subject: 'Nueva Solicitud de Membresía: ' . $this->datos['nombre'],
+            from: new Address('informativo@mhorizon.com.ec', 'MHORIZON'),
+            replyTo: [new Address($this->datos['correo'], $this->datos['nombre'])],
+            subject: 'Nueva solicitud de membresía: ' . $this->datos['empresa'],
         );
     }
 

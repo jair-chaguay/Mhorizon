@@ -1,18 +1,16 @@
-{{-- Sin diseño a propósito: debe verse como una respuesta escrita por una persona --}}
-<div style="font-family: Arial, sans-serif; font-size: 14px; line-height: 1.5;">
-<p>{!! nl2br(e($aclaracion->respuesta)) !!}</p>
+@extends('emails.plantilla', $restantes > 0 ? ['firma' => 'milton', 'enlace' => $url] : ['firma' => 'milton'])
 
-@if ($restantes > 0)
-<p>Si tiene otra duda puntual sobre esta respuesta, puede escribirnos aquí:</p>
-@include('emails.partials.boton', ['url' => $url, 'texto' => 'Hacer otra pregunta', 'enlace' => true])
-@endif
+@section('contenido')
+    @include('emails.partials.saludo', ['nombre' => $consulta->consultante->nombres])
 
-<p>Saludos,<br>
-Milton Montecé<br>
-Socio | MHORIZON<br>
-www.mhorizon.com.ec</p>
+    <p style="margin: 0 0 16px;">En atención a su solicitud de aclaración sobre la consulta <span style="white-space: nowrap;">N.º CTC-{{ $consulta->id }}</span>, le compartimos nuestra respuesta.</p>
+    @include('emails.partials.recuadro', ['titulo' => 'Su pregunta', 'texto' => $aclaracion->pregunta])
+    @include('emails.partials.redactado', ['texto' => $respuesta])
 
-<p style="color: #777777;">-----<br>
-Su pregunta sobre la consulta CTC-{{ $consulta->id }}:<br>
-{!! nl2br(e($aclaracion->pregunta)) !!}</p>
-</div>
+    @if ($restantes > 0)
+    <p style="margin: 0 0 16px;">Si necesita otra aclaración sobre esta consulta, puede solicitarla a través del siguiente enlace:</p>
+    @include('emails.partials.boton', ['url' => $url, 'texto' => 'Solicitar otra aclaración'])
+    @endif
+
+    <p style="margin: 0;">Agradecemos la confianza depositada en MHORIZON y quedamos a su disposición para acompañarle en sus decisiones empresariales.</p>
+@endsection

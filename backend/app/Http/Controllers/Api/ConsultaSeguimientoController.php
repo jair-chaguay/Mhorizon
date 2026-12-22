@@ -124,7 +124,7 @@ class ConsultaSeguimientoController extends Controller
             if ($sinCupo) {
                 return response()->json([
                     'codigo'  => 'SIN_CONSULTAS',
-                    'message' => 'Ya no le quedan consultas disponibles para reestructurar esta consultoría.',
+                    'message' => 'Ya no le quedan consultas disponibles para reestructurar esta consulta.',
                 ], 403);
             }
 

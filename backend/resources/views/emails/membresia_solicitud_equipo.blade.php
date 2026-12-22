@@ -1,22 +1,27 @@
-<div style="font-family: Arial, sans-serif; color: #1f2937; font-size: 14px; line-height: 1.6;">
-    <p><strong>
+@extends('emails.plantilla', ['firma' => 'aviso'])
+
+@section('contenido')
+    <p style="margin: 0 0 16px;">Estimado Milton:</p>
+    <p style="margin: 0 0 16px;">
         @switch($tipo)
-            @case('activacion') El cliente quiere activar su Membresía MHORIZON al terminar la prueba. @break
-            @case('renovacion') El cliente quiere renovar su Membresía MHORIZON. @break
-            @default El cliente usó sus consultas del período y pide más.
+            @case('activacion') El cliente solicitó <strong>activar su Membresía MHORIZON</strong> al terminar la prueba. @break
+            @case('renovacion') El cliente solicitó <strong>renovar su Membresía MHORIZON</strong>. @break
+            @default El cliente utilizó las consultas de su período y solicitó <strong>más consultas</strong>.
         @endswitch
-    </strong></p>
-    <p>
-        <strong>Empresa:</strong> {{ $m->empresa }}<br>
-        <strong>RUC:</strong> {{ $m->ruc }}<br>
-        <strong>Contacto:</strong> {{ $m->nombre }} ({{ $m->perfil }})<br>
-        <strong>Correo:</strong> {{ $m->correo }}<br>
-        <strong>Celular:</strong> {{ $m->telefono }}<br>
-        <strong>Ciudad:</strong> {{ $m->ciudad }}
     </p>
-    <p>Lo pidió desde {{ $desde }}.</p>
-    <p>
-        Siguiente paso: enviarle la factura y coordinar el pago. Con el pago confirmado, active el período
-        (o agregue las consultas) en la intranet, sección <strong>Membresías</strong>; la solicitud aparece en “Por atender”.
-    </p>
-</div>
+    @include('emails.partials.datos', ['datos' => [
+        'Empresa' => $m->empresa,
+        'RUC' => $m->ruc,
+        'Contacto' => $m->nombre . ($m->perfil ? ' (' . $m->perfil . ')' : ''),
+        'Correo' => $m->correo,
+        'Celular' => $m->telefono,
+        'Ciudad' => $m->ciudad,
+        'Solicitado desde' => ucfirst($desde),
+    ]])
+    <p style="margin: 0 0 8px;"><strong style="color: #171e27;">Siguientes pasos</strong></p>
+    @include('emails.partials.lista', ['numerada' => true, 'items' => [
+        'Enviar la factura al cliente y coordinar el pago.',
+        'Con el pago confirmado, ' . ($tipo === 'consultas' ? 'agregar las consultas' : 'activar el período') . ' en la intranet, sección Membresías. La solicitud aparece en “Por atender”.',
+    ]])
+    @include('emails.partials.boton', ['url' => 'https://mhorizon.com.ec/loginPage', 'texto' => 'Ir a la intranet'])
+@endsection

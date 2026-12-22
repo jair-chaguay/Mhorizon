@@ -1,28 +1,24 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <meta charset="utf-8">
-    <title>Obligación Cumplida</title>
-</head>
-<body style="font-family: Arial, sans-serif; color: #333; line-height: 1.6;">
-    <div style="max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #ddd; border-radius: 8px;">
-        <h2 style="color: #10B981; text-align: center;">✅ Obligación Cumplida Exitosamente</h2>
-        
-        <p>Hola,</p>
-        <p>Se ha subido el documento final correspondiente a la siguiente obligación tributaria en la Intranet Operativa:</p>
-        
-        <div style="background-color: #f9fafb; padding: 15px; border-radius: 5px; margin: 20px 0;">
-            <p style="margin: 5px 0;"><strong>Cliente:</strong> {{ $obligacion->cliente->razon_social_nombres }}</p>
-            <p style="margin: 5px 0;"><strong>RUC/Cédula:</strong> {{ $obligacion->cliente->identificacion }}</p>
-            <p style="margin: 5px 0;"><strong>Tipo de Impuesto:</strong> <span style="color: #F97316; font-weight: bold;">{{ $obligacion->tipo_impuesto }}</span></p>
-            <p style="margin: 5px 0;"><strong>Periodo Correspondiente:</strong> {{ $obligacion->fecha_presentacion }}</p>
-            <p style="margin: 5px 0;"><strong>Fecha de Subida:</strong> {{ \Carbon\Carbon::now()->format('d/m/Y H:i') }}</p>
-        </div>
+@extends('emails.plantilla', ['firma' => $paraCliente ? 'mhorizon' : 'aviso'])
 
-        <p>El estado de esta obligación ha cambiado a <strong>Presentado</strong>. Las alertas de vencimiento para este documento han sido desactivadas automáticamente.</p>
-        
-        <hr style="border-top: 1px solid #eee; margin-top: 30px;">
-        <p style="font-size: 12px; color: #888; text-align: center;">Este es un mensaje automático de la Intranet MHORIZON. Por favor, no responder.</p>
-    </div>
-</body>
-</html>
+@section('contenido')
+    @include('emails.partials.saludo', ['nombre' => $nombre ?: ($paraCliente ? $obligacion->cliente->razon_social_nombres : 'colaborador(a)')])
+
+    <p style="margin: 0 0 16px;">
+        Le informamos que la siguiente obligación tributaria fue <strong>presentada</strong> y su documento de respaldo ya está disponible en la
+        Biblioteca {{ $paraCliente ? 'de su Portal Cliente' : 'de la intranet' }}.
+    </p>
+    @include('emails.partials.datos', ['datos' => [
+        'Cliente' => $obligacion->cliente->razon_social_nombres,
+        'RUC o cédula' => $obligacion->cliente->identificacion,
+        'Obligación' => $obligacion->tipo_impuesto,
+        'Período' => $obligacion->fecha_presentacion,
+        'Fecha de registro' => now()->locale('es')->translatedFormat('j \d\e F \d\e Y, H:i'),
+    ]])
+    @include('emails.partials.boton', ['url' => 'https://mhorizon.com.ec/loginPage', 'texto' => $paraCliente ? 'Ir al Portal Cliente' : 'Ir a la intranet'])
+
+    @if ($paraCliente)
+    <p style="margin: 0;">Agradecemos la confianza depositada en MHORIZON para el cumplimiento de sus obligaciones tributarias.</p>
+    @else
+    <p style="margin: 0;">Las alertas de vencimiento de esta obligación quedaron desactivadas.</p>
+    @endif
+@endsection

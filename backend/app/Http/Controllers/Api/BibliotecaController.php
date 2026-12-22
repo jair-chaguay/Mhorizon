@@ -222,7 +222,7 @@ class BibliotecaController extends Controller
         $jefeCorreo = env('JEFE_CORREO');
 
         foreach ($admins as $admin) {
-            \Illuminate\Support\Facades\Mail::to($admin->correo)->send(new \App\Mail\ObligacionSubidaMail($obligacion));
+            \Illuminate\Support\Facades\Mail::to($admin->correo)->send(new \App\Mail\ObligacionSubidaMail($obligacion, trim($admin->nombre . ' ' . $admin->apellido)));
         }
         if ($jefeCorreo) {
              \Illuminate\Support\Facades\Mail::to($jefeCorreo)->send(new \App\Mail\ObligacionSubidaMail($obligacion));
@@ -230,7 +230,7 @@ class BibliotecaController extends Controller
 
         if($obligacion->cliente && $obligacion->cliente->representantes){
             foreach($obligacion->cliente->representantes as $representante){
-                \Illuminate\Support\Facades\Mail::to($representante->correo)->send(new \App\Mail\ObligacionSubidaMail($obligacion));
+                \Illuminate\Support\Facades\Mail::to($representante->correo)->send(new \App\Mail\ObligacionSubidaMail($obligacion, $representante->nombre, true));
             }
         }
 
