@@ -7,10 +7,8 @@
     @include('emails.partials.recuadro', ['titulo' => 'Su pregunta', 'texto' => $aclaracion->pregunta])
     @include('emails.partials.redactado', ['texto' => $respuesta])
 
-    @if ($restantes > 0)
     <p style="margin: 0 0 16px;">Si necesita otra aclaración sobre esta consulta, puede solicitarla a través del siguiente enlace:</p>
     @include('emails.partials.boton', ['url' => $url, 'texto' => 'Solicitar otra aclaración'])
-    @endif
 
     <p style="margin: 0;">Agradecemos la confianza depositada en MHORIZON y quedamos a su disposición para acompañarle en sus decisiones empresariales.</p>
 @endsection

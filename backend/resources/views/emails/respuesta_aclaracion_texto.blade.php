@@ -10,11 +10,9 @@ Su pregunta:
 Nuestra respuesta:
 {!! $respuesta !!}
 
-@if ($restantes > 0)
 Si necesita otra aclaración sobre esta consulta, puede solicitarla a través del siguiente enlace:
 {{ $url }}
 
-@endif
 Agradecemos la confianza depositada en MHORIZON y quedamos a su disposición para acompañarle en sus decisiones empresariales.
 
 @include('emails.partials.firma_texto')

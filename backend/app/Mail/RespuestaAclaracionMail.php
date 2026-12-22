@@ -36,7 +36,6 @@ class RespuestaAclaracionMail extends Mailable
             with: [
                 'consulta'  => $consulta,
                 'respuesta' => self::sinSaludo($this->aclaracion->respuesta),
-                'restantes' => $consulta->aclaracionesRestantes(),
                 'url'       => $consulta->urlSeguimiento(),
             ],
         );

@@ -72,7 +72,6 @@ class CorreosTest extends TestCase
     {
         $a = (new ConsultaAclaracion)->forceFill(['id' => 1, 'consulta_id' => 18, 'pregunta' => '¿Aplica también al IVA?', 'respuesta' => $respuesta]);
 
-        // Sin respondida_at no quedan aclaraciones, así no hace falta la base de datos
         return new RespuestaAclaracionMail($a->setRelation('consulta', $this->consulta()));
     }
 
