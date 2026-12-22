@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Mail\MembresiaActivadaMail;
 use App\Mail\MembresiaRegistroMail;
 use App\Models\Consultante;
 use App\Models\Membresia;
@@ -266,6 +267,7 @@ class MembresiaAdminController extends Controller
 
     // modo "pago": el cliente pagó → los días que elija el equipo (30 por defecto), 10 consultas nuevas y 10 días de plazo
     //   para el siguiente pago. "desde": hoy | vencimiento (sumar a la fecha en que vence el período en curso).
+    //   Se le avisa por correo, salvo que el equipo lo desmarque ("avisar").
     // modo "reactivar": solo vuelve a encender una membresía apagada a mano, sin período nuevo
     public function activar(Request $request, int $id)
     {
@@ -274,11 +276,13 @@ class MembresiaAdminController extends Controller
             'dias'  => 'nullable|integer|min:1|max:' . Membresia::DIAS_MAXIMO,
             'desde' => 'nullable|in:hoy,vencimiento',
             'nota'  => 'nullable|string|max:150',
+            'avisar' => 'nullable|boolean',
         ], [
             'dias.min' => 'Indique al menos 1 día.',
             'dias.max' => 'Puede activar hasta ' . Membresia::DIAS_MAXIMO . ' días de una vez.',
         ]);
         $m = Membresia::findOrFail($id);
+        $correoEnviado = null; // null: no correspondía avisar
 
         if ($data['modo'] === 'reactivar') {
             if ($m->activa) {
@@ -289,10 +293,22 @@ class MembresiaAdminController extends Controller
             }
             $m->reactivar($request->user()->id);
         } else {
+            $renovacion = $m->ultimo_pago_at !== null;
             $m->activarPorPago($request->user()->id, (int) ($data['dias'] ?? Membresia::DIAS_PERIODO), $data['desde'] ?? null, $data['nota'] ?? null);
+
+            if ($data['avisar'] ?? true) {
+                try {
+                    Mail::to($m->correo)->send(new MembresiaActivadaMail($m, $renovacion));
+                    $correoEnviado = true;
+                } catch (\Throwable $e) {
+                    // La membresía queda activa igual; la intranet le dice al equipo que el aviso no salió
+                    $correoEnviado = false;
+                    Log::error('No se pudo avisar que la membresía está activa', ['membresia' => $m->id, 'error' => $e->getMessage()]);
+                }
+            }
         }
 
-        return response()->json(['success' => true, 'membresia' => $this->formato($m->fresh())]);
+        return response()->json(['success' => true, 'membresia' => $this->formato($m->fresh()), 'correo_enviado' => $correoEnviado]);
     }
 
     // Consultas sueltas para el período en curso. No pasan al período siguiente.

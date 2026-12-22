@@ -145,6 +145,13 @@ const coincide = (c: ConsultaResumen, f: Filtro) =>
           ? c.estado === 'esperando_info'
           : c.estado === 'por_revisar' || c.estado === 'error' || (c.aclaraciones_por_revisar ?? 0) > 0;
 
+// "consulta tributaria del 21 de diciembre de 2026", igual que en el correo de la respuesta
+const consultaConFecha = (d: ConsultaDetalle) => {
+  const tipo = d.tipo && ['tributaria', 'contable', 'tributaria_contable'].includes(d.tipo) ? ` ${TIPOS[d.tipo].toLowerCase()}` : '';
+  const dia = new Date(d.created_at).toLocaleDateString('es-EC', { day: 'numeric', month: 'long', year: 'numeric' });
+  return `consulta${tipo} del ${dia}`;
+};
+
 // Mensaje inicial para pedir información, con lo que anotó la IA. El cierre y la firma los pone el correo
 const borradorSolicitud = (d: ConsultaDetalle) => {
   const nombre = d.consultante.nombres.trim();
@@ -155,9 +162,8 @@ const borradorSolicitud = (d: ConsultaDetalle) => {
   const items = faltante.length ? faltante.map((f) => `- ${f}`).join('\n') : '- ';
   return (
     `Estimado(a) ${nombre}:\n\n` +
-    `Reciba un cordial saludo de parte de MHORIZON.\n\n` +
-    `En atención a su consulta N.º CTC-${d.id}${d.asunto ? ` sobre ${d.asunto.charAt(0).toLowerCase()}${d.asunto.slice(1)}` : ''}, ` +
-    `y con el fin de entregarle una respuesta precisa y debidamente sustentada, le agradecemos indicarnos lo siguiente:\n\n${items}`
+    `En atención a su ${consultaConFecha(d)} (N.º CTC-${d.id}), ` +
+    `para entregarle una respuesta completa necesitamos que nos confirme lo siguiente:\n\n${items}`
   );
 };
 
@@ -979,7 +985,7 @@ const ConsultasTributarias: React.FC = () => {
               <div className="space-y-3">
                 <p>
                   Se enviará a <b>{c.correo}</b> a nombre de Milton Montecé, con un botón para responder y su firma. Al final se agrega solo que con esa
-                  información se actualiza la consulta y que no se descuenta de las suyas.
+                  información se actualiza la consulta para entregarle una respuesta completa.
                 </p>
                 <textarea
                   value={solicitud}

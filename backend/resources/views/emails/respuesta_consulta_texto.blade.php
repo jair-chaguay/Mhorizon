@@ -1,7 +1,5 @@
 Estimado(a) {!! $consultante->nombres !!}:
 
-Reciba un cordial saludo de parte de MHORIZON.
-
 En atención a su {{ $descripcion }} del {{ $fecha }} (N.º CTC-{{ $consulta->id }}), adjuntamos el informe que contiene el sustento normativo, el análisis y nuestra opinión profesional, elaborado por nuestros especialistas y revisado por un socio de la firma.
 
 ¿Necesita alguna aclaración sobre nuestra respuesta?

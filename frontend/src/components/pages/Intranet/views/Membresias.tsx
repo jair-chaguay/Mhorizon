@@ -132,6 +132,7 @@ const DialogoActivar = ({ m, onCerrar, onHecho }: { m: Membresia; onCerrar: () =
   const [dias, setDias] = useState('30');
   const [desde, setDesde] = useState<'hoy' | 'vencimiento'>(m.estado === 'activa' && m.origen === 'pago' ? 'vencimiento' : 'hoy');
   const [nota, setNota] = useState('');
+  const [avisar, setAvisar] = useState(true);
   const [error, setError] = useState('');
   const [enviando, setEnviando] = useState(false);
   const [ahora] = useState(() => Date.now()); // hora en que se abrió el diálogo, para calcular las fechas
@@ -146,8 +147,9 @@ const DialogoActivar = ({ m, onCerrar, onHecho }: { m: Membresia; onCerrar: () =
     setEnviando(true);
     setError('');
     try {
-      await api.post(`/membresias/${m.id}/activar`, { modo: 'pago', dias: n, desde: vigente(m) ? desde : 'hoy', nota: nota.trim() || undefined });
-      onHecho(`${m.empresa}: activa hasta el ${fecha(vence)} con ${m.limite_base} consultas.`);
+      const { data } = await api.post(`/membresias/${m.id}/activar`, { modo: 'pago', dias: n, desde: vigente(m) ? desde : 'hoy', nota: nota.trim() || undefined, avisar });
+      const aviso = data.correo_enviado === true ? ` Se le avisó a ${m.correo}.` : data.correo_enviado === false ? ' No se pudo enviar el correo de aviso al cliente.' : '';
+      onHecho(`${m.empresa}: activa hasta el ${fecha(vence)} con ${m.limite_base} consultas.${aviso}`);
     } catch (e) {
       setError(mensajeError(e, 'No se pudo activar. Intente de nuevo.'));
       setEnviando(false);
@@ -211,6 +213,11 @@ const DialogoActivar = ({ m, onCerrar, onHecho }: { m: Membresia; onCerrar: () =
       <label className="mt-4 block text-sm font-medium text-slate-700">
         Referencia del pago <span className="font-normal text-slate-400">(opcional)</span>
         <input value={nota} onChange={(e) => setNota(e.target.value)} maxLength={150} placeholder="Transferencia, factura 001-001-000123" className={`${CAMPO} mt-1.5`} />
+      </label>
+
+      <label className="mt-3 flex cursor-pointer items-center gap-2.5 text-sm text-slate-700">
+        <input type="checkbox" checked={avisar} onChange={(e) => setAvisar(e.target.checked)} className="h-4 w-4 accent-brand-600" />
+        Avisar al cliente por correo que su membresía está activa
       </label>
 
       <div className="mt-4 rounded-lg bg-slate-50 px-4 py-3 text-sm text-slate-600" aria-live="polite">

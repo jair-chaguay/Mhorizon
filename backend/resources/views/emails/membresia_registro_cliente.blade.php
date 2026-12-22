@@ -8,18 +8,22 @@ $porCrear = $cuenta === 'creada_por_equipo';
     @include('emails.partials.saludo', ['nombre' => $m->nombre])
 
     <p style="margin: 0 0 16px;">
-        @if ($prueba)
-        Le damos la bienvenida. {{ $cuenta === 'creada' || $porCrear ? 'Su usuario está creado y su' : 'Su' }} prueba gratis de la Membresía MHORIZON
+        Le damos la bienvenida a la Membresía MHORIZON.
+        @if ($porCrear)
+        Su usuario ya está creado; solo falta que cree su contraseña.
+        @elseif ($cuenta === 'creada')
+        Su usuario y su contraseña ya están creados.
         @else
-        Le damos la bienvenida. {{ $cuenta === 'creada' || $porCrear ? 'Su usuario está creado y su' : 'Su' }} Membresía MHORIZON
+        Puede ingresar con su usuario y su contraseña de siempre.
         @endif
-        para {{ $m->empresa }} (RUC {{ $m->ruc }}) está activa.
     </p>
 
+    <p style="margin: 0 0 8px;">{{ $prueba ? 'La membresía gratuita' : 'Su membresía' }} le ofrece lo siguiente:</p>
     @include('emails.partials.datos', ['datos' => [
         ($prueba ? 'Prueba activa hasta' : 'Membresía activa hasta') => $m->periodo_vence_at->locale('es')->translatedFormat('j \d\e F \d\e Y'),
         'Consultas incluidas' => $m->limite_consultas . ' tributarias o contables',
         'Respuesta' => 'Por escrito, con informe en PDF',
+        'Aclaraciones' => 'Usted podrá solicitar aclaraciones a la respuesta obtenida',
         'Su usuario' => $cuenta === 'cliente' ? 'El mismo de siempre' : $m->correo,
     ]])
 
@@ -29,23 +33,24 @@ $porCrear = $cuenta === 'creada_por_equipo';
     @endif
 
     <p style="margin: 0 0 8px;"><strong>Cómo enviar su consulta</strong></p>
-    @include('emails.partials.lista', ['numerada' => true, 'items' => [
-        'Abra la página de consulta tributaria y elija “Ingresar”.',
-        'Entre con su correo y su contraseña' . ($cuenta === 'existente' || $cuenta === 'cliente' ? ' de siempre.' : '.'),
-        'Cuéntenos su caso y adjunte sus documentos en PDF. Recibirá la respuesta en este correo.',
-    ]])
+    <p style="margin: 0 0 16px;">Ingrese al portal de consultas haciendo clic en el siguiente botón:</p>
     @include('emails.partials.boton', ['url' => 'https://mhorizon.com.ec/consulta-tributaria', 'texto' => 'Hacer mi consulta', 'secundario' => $porCrear])
 
-    <p style="margin: 0 0 16px;">En el Portal Cliente encontrará todas sus consultas, sus informes en PDF y los informativos de MHORIZON.</p>
+    <p style="margin: 0 0 16px;">En su portal encontrará todas sus consultas, sus informes en PDF y los informativos de MHORIZON.</p>
 
     <p style="margin: 0 0 16px;">
         @if ($prueba)
-        La prueba finaliza de forma automática. Para continuar con la membresía, solicite su activación desde el Portal Cliente (USD 110 + IVA al mes).
+        La prueba finaliza de forma automática. Si usted desea continuar con nuestra membresía, solicite su activación a través de su portal.
         @else
-        Antes de que termine su período, puede renovarla desde el Portal Cliente.
+        Antes de que termine su período, puede solicitar la renovación a través de su portal. Las consultas de cada período no se acumulan.
         @endif
-        Las consultas de cada período no se acumulan.
     </p>
 
-    <p style="margin: 0;">Agradecemos la confianza depositada en MHORIZON. Será un gusto acompañar a su empresa en sus decisiones tributarias y contables.</p>
+    <p style="margin: 0;">
+        @if ($prueba)
+        Esperamos tener la oportunidad de ganarnos su confianza y poner nuestra experiencia al servicio de las decisiones y el crecimiento de su empresa.
+        @else
+        Agradecemos la confianza depositada en MHORIZON. Será un gusto poner nuestra experiencia al servicio de las decisiones y el crecimiento de su empresa.
+        @endif
+    </p>
 @endsection

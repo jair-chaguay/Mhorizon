@@ -107,6 +107,16 @@ class ConsultaTributaria extends Model
         };
     }
 
+    // De qué trata la consulta, en una línea, para citarla en los correos: el tema que resume el sistema o, si no hay,
+    // el comienzo de lo que escribió la persona (sin el perfil de la empresa que se agrega al final)
+    public function extracto(): string
+    {
+        $texto = trim((string) $this->asunto)
+            ?: preg_split('/\R+(Perfil de la empresa|Información adicional):/u', (string) $this->consulta)[0];
+
+        return rtrim(Str::limit(Str::squish($texto), 120, '…', preserveWords: true), ' .');
+    }
+
     public function urlSeguimiento(): string
     {
         return self::URL_SITIO . '/consulta-tributaria/seguimiento/' . $this->token;

@@ -107,9 +107,9 @@ class ConsultaSeguimientoTest extends TestCase
     public function test_correos_de_solicitud_y_aclaracion(): void
     {
         $c = $this->consulta(['estado' => 'por_revisar', 'respondida_at' => null]);
-        $html = (new SolicitudInformacionMail($c, "Estimada María:\n\nNecesitamos el monto.", 3, 5))->render();
+        $html = (new SolicitudInformacionMail($c, "Estimada María:\n\nNecesitamos el monto."))->render();
         $this->assertStringContainsString($c->urlSeguimiento(), $html);
-        $this->assertStringContainsString('le quedarán 3 de 5', $html);
+        $this->assertStringContainsString('Con ella actualizaremos su consulta para entregarle una respuesta completa.', $html);
 
         $enviada = $c->consultante->consultas()->create([
             'consulta' => 'Consulta ya respondida.', 'estado' => 'enviada', 'respondida_at' => now(),

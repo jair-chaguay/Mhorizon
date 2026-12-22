@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Mail\AlertaObligacionMail;
 use App\Mail\AlertaScoreCliente;
 use App\Mail\ContactFormMail;
+use App\Mail\MembresiaActivadaMail;
 use App\Mail\MembresiaClienteMail;
 use App\Mail\MembresiaFinPruebaMail;
 use App\Mail\MembresiaRecordatorioPagoMail;
@@ -53,7 +54,7 @@ class CorreosTest extends TestCase
     private function consulta(array $cambios = []): ConsultaTributaria
     {
         $c = (new ConsultaTributaria)->forceFill(array_merge([
-            'id' => 18, 'token' => str_repeat('a', 48), 'tipo' => 'tributaria', 'membresia_id' => 5, 'estado' => 'enviada', 'created_at' => '2026-12-21 10:00:00',
+            'id' => 18, 'token' => str_repeat('a', 48), 'tipo' => 'tributaria', 'consulta' => '¿Puedo usar el IVA de una compra pagada por transferencia?', 'membresia_id' => 5, 'estado' => 'enviada', 'created_at' => '2026-12-21 10:00:00',
         ], $cambios));
 
         return $c->setRelation('consultante', (new Consultante)->forceFill(['nombres' => 'Yofel Mera', 'correo' => 'yofel@empresa.ec', 'limite_consultas' => 10]));
@@ -90,12 +91,14 @@ class CorreosTest extends TestCase
 
         return [
             'respuesta' => new RespuestaConsultaMail($this->consulta(), 'pdf'),
-            'info' => new SolicitudInformacionMail($this->consulta(), "Estimado(a) Yofel Mera:\n\nIndique:\n\n- El monto\n- La fecha", 8, 10),
+            'info' => new SolicitudInformacionMail($this->consulta(), "Estimado(a) Yofel Mera:\n\nIndique:\n\n- El monto\n- La fecha"),
             'aclaracion' => $this->aclaracion('Sí, aplica también al IVA.'),
             'registro' => new MembresiaRegistroMail($this->membresia(), true, 'creada'),
             'registro_equipo_crea' => new MembresiaRegistroMail($this->membresia(['origen' => 'manual']), true, 'creada_por_equipo'),
             'registro_aviso' => new MembresiaRegistroMail($this->membresia(), false, 'creada'),
             'cliente' => new MembresiaClienteMail($this->membresia()),
+            'activada' => new MembresiaActivadaMail($this->membresia(['origen' => 'pago']), false),
+            'renovada' => new MembresiaActivadaMail($this->membresia(['origen' => 'pago']), true),
             'fin_prueba' => new MembresiaFinPruebaMail($this->membresia(['periodo_vence_at' => now()->subDay()])),
             'recordatorio_prueba' => new MembresiaRecordatorioPagoMail($this->membresia()),
             'recordatorio_pago' => new MembresiaRecordatorioPagoMail($this->membresia(['origen' => 'manual', 'gracia_hasta_at' => now()->addDays(15)])),
@@ -139,6 +142,7 @@ class CorreosTest extends TestCase
             $this->assertStringContainsString('alt="' . $banner . '"', $html, "$nombre: banner");
             $this->assertMatchesRegularExpression('/Estimad[oa]/u', $texto, "$nombre: saludo");
             $this->assertDoesNotMatchRegularExpression('/\b(tu|tus|tienes|has solicitado|hola|ingresa|solicitaste)\b/iu', $texto, "$nombre: trato de usted");
+            $this->assertDoesNotMatchRegularExpression('/Reciba un cordial saludo/iu', $texto, "$nombre: saludo repetido");
             $this->assertDoesNotMatchRegularExpression('/tudominio|Laravel|Mhorizon|\bCT-/u', $texto, "$nombre: restos de plantilla");
 
             // Ninguna acción se ve como texto subrayado: todas son botones redondeados, también en Outlook clásico,
@@ -182,6 +186,46 @@ class CorreosTest extends TestCase
 
         // Sin membresía (consultas internas o de antes) no se le habla de beneficios
         (new RespuestaConsultaMail($this->consulta(['membresia_id' => null]), 'pdf'))->assertDontSeeInText('beneficios de su membresía');
+    }
+
+    public function test_aclaracion_cita_de_que_trata_la_consulta(): void
+    {
+        $this->aclaracion('Sí.')->assertSeeInOrderInText([
+            'N.º CTC-18, relacionada con “¿Puedo usar el IVA de una compra pagada por transferencia?”, le compartimos nuestra respuesta:',
+            '¿Aplica también al IVA?', 'Sí.', 'Si necesita otra aclaración',
+        ]);
+
+        // El tema que resume el sistema va primero; si no hay, el comienzo de la consulta, sin el perfil de la empresa ni palabras cortadas
+        $this->assertSame('Crédito tributario del IVA', $this->consulta(['asunto' => 'Crédito tributario del IVA.'])->extracto());
+        $this->assertSame('Quiero deducir un gasto', $this->consulta(['consulta' => "Quiero deducir\nun gasto.\n\nPerfil de la empresa:\nRégimen general"])->extracto());
+        $largo = $this->consulta(['consulta' => str_repeat('retenciones ', 40)])->extracto();
+        $this->assertLessThanOrEqual(121, mb_strlen($largo));
+        $this->assertStringEndsWith('retenciones…', $largo);
+    }
+
+    public function test_bienvenida_a_la_membresia_segun_la_cuenta(): void
+    {
+        $prueba = fn (string $cuenta, array $m = []) => new MembresiaRegistroMail($this->membresia($m), true, $cuenta);
+
+        $prueba('creada')->assertSeeInOrderInHtml(['Su usuario y su contraseña ya están creados.', 'La membresía gratuita le ofrece', 'Aclaraciones:', 'HACER MI CONSULTA', 'solicite su activación a través de su portal']);
+        $prueba('creada_por_equipo', ['origen' => 'manual'])->assertSeeInOrderInHtml(['solo falta que cree su contraseña', 'Su membresía le ofrece', 'CREAR MI CONTRASEÑA', 'solicitar la renovación']);
+        // Quien ya tenía usuario no recibe "ya están creados"
+        foreach (['existente', 'cliente'] as $cuenta) {
+            $prueba($cuenta)->assertSeeInHtml('con su usuario y su contraseña de siempre')->assertDontSeeInHtml('ya están creados');
+        }
+    }
+
+    public function test_portal_completo_es_un_aviso_y_no_una_bienvenida(): void
+    {
+        $correo = new MembresiaClienteMail($this->membresia());
+        $correo->assertHasSubject('Nuevas funciones disponibles en su Portal Cliente');
+        $correo->assertDontSeeInHtml('bienvenida')->assertSeeInOrderInHtml(['dispone de nuevas funciones', 'Panel de Control', 'Biblioteca']);
+    }
+
+    public function test_la_oferta_de_lanzamiento_solo_va_al_terminar_la_prueba(): void
+    {
+        (new MembresiaRecordatorioPagoMail($this->membresia()))->assertSeeInHtml('oferta por lanzamiento');
+        (new MembresiaRecordatorioPagoMail($this->membresia(['origen' => 'pago'])))->assertDontSeeInHtml('oferta por lanzamiento')->assertSeeInHtml('Un asesor le enviará la factura.');
     }
 
     public function test_aclaracion_no_repite_el_saludo(): void
