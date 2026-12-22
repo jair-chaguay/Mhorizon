@@ -30,7 +30,8 @@ class NotificacionContacto extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            from: new Address('informativo@mhorizon.com.ec', 'Gestor Tributario'),
+            from: new Address('informativo@mhorizon.com.ec', 'MHORIZON'),
+            replyTo: [new Address($this->mensajeContacto->correo, $this->mensajeContacto->nombre)],
             subject: 'Nuevo prospecto: ' . $this->mensajeContacto->nombre . ' ' . $this->mensajeContacto->apellido,
         );
     }

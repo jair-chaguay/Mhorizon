@@ -7,6 +7,7 @@ use App\Mail\MembresiaRegistroMail;
 use App\Models\Consultante;
 use App\Models\Membresia;
 use App\Services\CuentaMiembro;
+use App\Services\ValidadorRuc;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -57,8 +58,8 @@ class MembresiaRegistroController extends Controller
 
         $data = $request->validate([
             'ruc'      => ['required', 'string', function ($atributo, $valor, $fallar) {
-                if (!Membresia::rucValido($valor)) {
-                    $fallar('El RUC no es válido: debe tener 13 dígitos y terminar en 001.');
+                if (!ValidadorRuc::valido($valor)) {
+                    $fallar('Este RUC no es válido. Revise que esté escrito igual que en su certificado del SRI.');
                 }
             }],
             'empresa'  => 'required|string|max:255',

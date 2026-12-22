@@ -1,16 +1,15 @@
-{{-- Sin diseño a propósito: debe verse como un correo escrito por una persona --}}
-<div style="font-family: Arial, sans-serif; font-size: 14px; line-height: 1.5;">
-<p>{!! nl2br(e($mensaje)) !!}</p>
+@extends('emails.plantilla', ['firma' => 'milton'])
 
-<p>Puede enviarnos esta información, y los documentos que la respalden, en este enlace:</p>
-@include('emails.partials.boton', ['url' => $url, 'texto' => 'Enviar información', 'enlace' => true])
+@section('contenido')
+    {{-- El saludo y la lista de lo que falta los redacta el especialista en la intranet --}}
+    @include('emails.partials.redactado', ['texto' => $mensaje])
 
-<p>Con esa información reestructuraremos su consulta. Tenga en cuenta que este proceso se contabiliza como una de sus consultas: luego de enviarla le quedarán {{ $quedarian }} de {{ $limite }}.</p>
+    <p style="margin: 0 0 16px;">Puede enviarnos esta información, junto con los documentos de respaldo, a través del siguiente enlace:</p>
+    @include('emails.partials.boton', ['url' => $url, 'texto' => 'Enviar información'])
 
-<p>Quedamos atentos.</p>
-
-<p>Saludos,<br>
-Milton Montecé<br>
-Socio | MHORIZON<br>
-www.mhorizon.com.ec</p>
-</div>
+    <p style="margin: 0 0 16px;">
+        Con ella actualizaremos su consulta para entregarle una respuesta completa. Este proceso se contabiliza como una de sus consultas:
+        al enviarla, le quedarán {{ $quedarian }} de {{ $limite }}.
+    </p>
+    <p style="margin: 0;">Agradecemos su colaboración y la confianza depositada en MHORIZON.</p>
+@endsection

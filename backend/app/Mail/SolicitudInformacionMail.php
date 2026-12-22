@@ -13,7 +13,7 @@ use Illuminate\Queue\SerializesModels;
 // Correo sencillo, como escrito por una persona: qué información falta y el enlace para enviarla
 class SolicitudInformacionMail extends Mailable
 {
-    use Queueable, SerializesModels;
+    use FirmaMilton, Queueable, SerializesModels;
 
     public function __construct(
         public ConsultaTributaria $consulta,
@@ -25,9 +25,9 @@ class SolicitudInformacionMail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            from: new Address(config('mail.from.address'), 'Milton Montecé | MHORIZON'),
+            from: $this->remitente(),
             replyTo: [new Address('consultores@mhorizon.com.ec', 'MHORIZON')],
-            subject: 'Su consulta CT-' . $this->consulta->id . ': necesitamos un dato adicional',
+            subject: 'Información adicional para su consulta N.º CTC-' . $this->consulta->id,
         );
     }
 

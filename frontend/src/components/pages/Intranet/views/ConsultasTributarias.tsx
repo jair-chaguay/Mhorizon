@@ -145,9 +145,9 @@ const coincide = (c: ConsultaResumen, f: Filtro) =>
           ? c.estado === 'esperando_info'
           : c.estado === 'por_revisar' || c.estado === 'error' || (c.aclaraciones_por_revisar ?? 0) > 0;
 
-// Mensaje inicial para pedir información: lo que anotó la IA, en tono de persona
+// Mensaje inicial para pedir información, con lo que anotó la IA. El cierre y la firma los pone el correo
 const borradorSolicitud = (d: ConsultaDetalle) => {
-  const nombre = d.consultante.nombres.trim().split(/\s+/)[0] ?? '';
+  const nombre = d.consultante.nombres.trim();
   const faltante = (d.informacion_faltante_ia ?? '')
     .split('\n')
     .map((l) => l.trim())
@@ -155,8 +155,9 @@ const borradorSolicitud = (d: ConsultaDetalle) => {
   const items = faltante.length ? faltante.map((f) => `- ${f}`).join('\n') : '- ';
   return (
     `Estimado(a) ${nombre}:\n\n` +
-    `Gracias por su consulta CT-${d.id}${d.asunto ? ` sobre ${d.asunto.charAt(0).toLowerCase()}${d.asunto.slice(1)}` : ''}. ` +
-    `Al revisarla, para darle una respuesta precisa necesitamos que nos indique lo siguiente:\n\n${items}`
+    `Reciba un cordial saludo de parte de MHORIZON.\n\n` +
+    `En atención a su consulta N.º CTC-${d.id}${d.asunto ? ` sobre ${d.asunto.charAt(0).toLowerCase()}${d.asunto.slice(1)}` : ''}, ` +
+    `y con el fin de entregarle una respuesta precisa y debidamente sustentada, le agradecemos indicarnos lo siguiente:\n\n${items}`
   );
 };
 
@@ -343,7 +344,7 @@ const ConsultasTributarias: React.FC = () => {
       await api.delete(`/consultas-tributarias/${borrar.id}`);
       setLista((l) => l.filter((x) => x.id !== borrar.id));
       if (detalle?.id === borrar.id) setDetalle(null);
-      setAviso({ tipo: 'ok', texto: `Se borró la consulta CT-${borrar.id}.` });
+      setAviso({ tipo: 'ok', texto: `Se borró la consulta CTC-${borrar.id}.` });
       setBorrar(null);
     } catch (e) {
       setAviso({ tipo: 'error', texto: mensajeError(e, 'No se pudo borrar la consulta.') });
@@ -355,7 +356,7 @@ const ConsultasTributarias: React.FC = () => {
 
   const dialogoBorrar = borrar && (
     <Confirmar
-      titulo={`¿Borrar la consulta CT-${borrar.id}?`}
+      titulo={`¿Borrar la consulta CTC-${borrar.id}?`}
       texto={<>Se borran la consulta{borrar.cliente ? ` de ${borrar.cliente}` : ''}, su borrador y sus documentos. No se puede deshacer.</>}
       aceptar="Borrar consulta"
       peligro
@@ -606,7 +607,7 @@ const ConsultasTributarias: React.FC = () => {
               <ArrowLeft size={16} /> Lista
             </Boton>
             <span className="h-5 w-px bg-slate-200" />
-            <h2 className="text-lg font-semibold text-slate-800">CT-{detalle.id}</h2>
+            <h2 className="text-lg font-semibold text-slate-800">CTC-{detalle.id}</h2>
             <Insignia estado={detalle.estado} />
             {detalle.tipo && <span className="text-[13px] text-slate-500">· {TIPOS[detalle.tipo] ?? detalle.tipo}</span>}
             {editable && <Espera desde={detalle.created_at} />}
@@ -639,7 +640,7 @@ const ConsultasTributarias: React.FC = () => {
                 <span className="flex-1">
                   Reestructuración de la{' '}
                   <button onClick={() => irA(detalle.consulta_origen_id!)} className="cursor-pointer font-semibold underline">
-                    CT-{detalle.consulta_origen_id}
+                    CTC-{detalle.consulta_origen_id}
                   </button>
                   : el cliente completó la información que se le pidió (está al final de la consulta). Ya se descontó de sus consultas.
                 </span>
@@ -759,7 +760,7 @@ const ConsultasTributarias: React.FC = () => {
                             <>
                               {' '}en la{' '}
                               <button onClick={() => irA(detalle.reestructurada_en!)} className="cursor-pointer font-semibold underline">
-                                CT-{detalle.reestructurada_en}
+                                CTC-{detalle.reestructurada_en}
                               </button>
                             </>
                           ) : null}
@@ -935,7 +936,7 @@ const ConsultasTributarias: React.FC = () => {
                               onChange={(e) => setAclTextos((t) => ({ ...t, [a.id]: e.target.value }))}
                               rows={8}
                               aria-label={`Respuesta a la pregunta ${i + 1}`}
-                              placeholder="Redacte la respuesta (texto simple, como un correo). La firma se agrega sola."
+                              placeholder="Redacte la respuesta (texto simple). El saludo, la pregunta del cliente y la firma se agregan solos."
                               className="w-full resize-y rounded-lg border border-slate-200 px-3 py-2 text-sm leading-relaxed text-slate-800 outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15"
                             />
                             <div className="flex flex-wrap justify-end gap-2">
@@ -977,8 +978,8 @@ const ConsultasTributarias: React.FC = () => {
             texto={
               <div className="space-y-3">
                 <p>
-                  Se enviará a <b>{c.correo}</b> como un correo normal, con un enlace para responder. Al final se agrega solo que con esa información se
-                  reestructura la consultoría y que usa una de sus consultas (le quedarían <b>{Math.max(0, detalle.cupos_cliente - 1)}</b> de{' '}
+                  Se enviará a <b>{c.correo}</b> a nombre de Milton Montecé, con un botón para responder y su firma. Al final se agrega solo que con esa
+                  información se actualiza la consulta y que usa una de las suyas (le quedarían <b>{Math.max(0, detalle.cupos_cliente - 1)}</b> de{' '}
                   {detalle.limite_cliente}).
                 </p>
                 <textarea
@@ -1177,12 +1178,12 @@ const ConsultasTributarias: React.FC = () => {
                     (c.aclaraciones_por_revisar ?? 0) > 0
                       ? `${c.aclaraciones_por_revisar} ${c.aclaraciones_por_revisar === 1 ? 'aclaración' : 'aclaraciones'} por responder`
                       : null,
-                    c.consulta_origen_id ? `Reestructura la CT-${c.consulta_origen_id}` : null,
+                    c.consulta_origen_id ? `Reestructura la CTC-${c.consulta_origen_id}` : null,
                   ].filter(Boolean);
                   const paraEspecialista = c.requiere_especialista && !CERRADAS.includes(c.estado);
                   return (
                     <tr key={c.id} className="group align-top transition-colors hover:bg-slate-50/70">
-                      <td className="whitespace-nowrap px-5 py-4 font-semibold tabular-nums text-slate-700">CT-{c.id}</td>
+                      <td className="whitespace-nowrap px-5 py-4 font-semibold tabular-nums text-slate-700">CTC-{c.id}</td>
                       <td className="px-5 py-4">
                         <p className="max-w-52 truncate font-medium text-slate-900">{c.consultante?.nombres}</p>
                         <p className="max-w-52 truncate text-xs text-slate-500">{c.consultante?.empresa}</p>
@@ -1235,7 +1236,7 @@ const ConsultasTributarias: React.FC = () => {
                               type="button"
                               onClick={() => setBorrar({ id: c.id, cliente: c.consultante?.nombres ?? '' })}
                               title="Borrar consulta"
-                              aria-label={`Borrar la consulta CT-${c.id}`}
+                              aria-label={`Borrar la consulta CTC-${c.id}`}
                               className="grid h-8 w-8 cursor-pointer place-items-center rounded-lg border border-slate-200 text-slate-500 transition hover:border-rose-400 hover:bg-rose-50 hover:text-rose-600"
                             >
                               <Trash2 size={15} />

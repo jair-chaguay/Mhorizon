@@ -44,20 +44,13 @@ class AuthController extends Controller
         //Busca al usuario junto con sus relaciones (rol y cliente)
         $usuario = Usuario::with(['rol', 'cliente'])
             ->where(function ($query) use ($login) {
-                $query->whereHas('cliente', function ($q) use ($login){
-                    $q->where('identificacion', $login);
-                });
+                // Con el RUC: el del cliente o el de su membresía
+                $query->whereHas('cliente', fn ($q) => $q->where('identificacion', $login))
+                    ->orWhereIn('id', Membresia::where('ruc', $login)->whereNotNull('usuario_id')->select('usuario_id'))
+                    // Con el correo: solo el de la cuenta. El correo personal y el de contacto de un cliente
+                    // reciben avisos, no dan acceso.
+                    ->orWhere(fn ($q) => $q->conCorreoDeAcceso($login));
             })
-            ->orWhere(function($query) use ($login){
-                $query->whereNull('cliente_id')
-                        ->where(function($subQuery) use ($login){
-                            $subQuery->where('correo', $login)
-                                        ->orWhere('correo_personal', $login);
-                        });
-            })
-            ->orWhereIn('id', Membresia::where('ruc', $login)->whereNotNull('usuario_id')->select('usuario_id'))
-            ->orWhere(fn ($q) => $q->where('correo', $login)
-                ->whereIn('id', Membresia::whereNotNull('usuario_id')->select('usuario_id')))
             ->get()
             ->first(fn ($u) => Hash::check($request->password, $u->password_hash));
 

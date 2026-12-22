@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\Hash;
 use App\Http\Controllers\Controller;
 use App\Mail\PagoMembresiaMail;
 use App\Models\PagoMembresia;
+use App\Services\CorreoMilton;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -112,7 +113,7 @@ class PagoMembresiaController extends Controller
 
         if ($aprobadoEnPayPhone) {
             try {
-                Mail::to('consultores@mhorizon.com.ec')->send(new PagoMembresiaMail($pago, false, $cuenta));
+                CorreoMilton::avisarMembresia(new PagoMembresiaMail($pago, false, $cuenta));
                 Mail::to($pago->correo)->send(new PagoMembresiaMail($pago, true, $cuenta));
             } catch (\Throwable $e) {
                 Log::error('No se pudieron enviar los correos del pago de membresía', ['pago' => $pago->id, 'error' => $e->getMessage()]);
@@ -135,13 +136,13 @@ class PagoMembresiaController extends Controller
 
         /**
      * Crea el usuario del portal de miembros.
-     * Devuelve: 'creada' | 'existente' | 'conflicto' (el correo es de personal o de un cliente) | 'error'
+     * Devuelve: 'creada' | 'existente' | 'conflicto' (con ese correo ingresa alguien del equipo o un cliente) | 'error'
      */
     private function crearCuentaMiembro(PagoMembresia $pago): string
     {
         try {
             $correo = mb_strtolower(trim($pago->correo));
-            $existente = Usuario::withTrashed()->where('correo', $correo)->first();
+            $existente = Usuario::withTrashed()->conCorreoDeAcceso($correo)->first();
 
             if ($existente) {
                 // Nunca se toca una cuenta de personal o de cliente

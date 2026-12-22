@@ -221,8 +221,6 @@ export const limpiar = (d: Datos): Datos => {
   return r;
 };
 
-export const CONSEJOS = ["Qué ocurrió y desde cuándo", "Montos, fechas y documentos", "Qué necesita decidir o presentar"];
-
 const EJEMPLOS_TRIBUTARIA = [
   "El período o la fecha de la operación (facturas de marzo de 2026, ejercicio fiscal 2025).",
   "Los montos involucrados (pago de USD 15.000 por servicios, dividendos por USD 200.000).",
@@ -264,7 +262,7 @@ export const primerNombre = (n: string) => n.trim().split(/\s+/)[0] ?? "";
 export const textoRestantes = (r: number) =>
   r === 1 ? "1 consulta de prueba disponible" : `${r} consultas de prueba disponibles`;
 
-export const numeroConsulta = (id: number | string) => `CT-${id}`;
+export const numeroConsulta = (id: number | string) => `CTC-${id}`;
 
 export const fechaLarga = (iso?: string | null) =>
   iso ? new Date(iso).toLocaleDateString("es-EC", { day: "numeric", month: "long", year: "numeric" }) : "";

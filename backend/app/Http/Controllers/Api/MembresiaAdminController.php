@@ -131,6 +131,10 @@ class MembresiaAdminController extends Controller
             if ($existente && Membresia::where('usuario_id', $existente->id)->exists()) {
                 return ['error' => 'Este usuario ya tiene una membresía. Búsquela en la lista para activarle días.'];
             }
+            // Con la membresía, el cliente también ingresa con su correo: no puede ser el de otra cuenta
+            if ($existente && Usuario::conCorreoDeAcceso($correo)->whereKeyNot($existente->id)->exists()) {
+                return ['error' => 'Con el correo de este cliente ya ingresa otro usuario. Cambie el correo en la ficha del cliente y vuelva a intentarlo.'];
+            }
             if (Membresia::where('ruc', $data['ruc'])->exists()) {
                 return ['error' => 'Este RUC ya tiene una membresía. Búsquela en la lista para activarle días.'];
             }
@@ -249,7 +253,7 @@ class MembresiaAdminController extends Controller
             ])->values(),
             'consultas' => $consultas->map(fn ($c) => [
                 'id'         => $c->id,
-                'numero'     => 'CT-' . $c->id,
+                'numero'     => 'CTC-' . $c->id,
                 'tipo'       => $c->tipo,
                 'asunto'     => $c->asunto,
                 'resumen'    => \Illuminate\Support\Str::limit($c->consulta, 140),

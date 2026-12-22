@@ -13,7 +13,7 @@ use Illuminate\Queue\SerializesModels;
 
 class RespuestaConsultaMail extends Mailable
 {
-    use Queueable, SerializesModels;
+    use FirmaMilton, Queueable, SerializesModels;
     
     public function __construct(
         public ConsultaTributaria $consulta, private string $pdf
@@ -22,9 +22,9 @@ class RespuestaConsultaMail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            from: new Address(config('mail.from.address'), 'MHORIZON'),
+            from: $this->remitente(),
             replyTo: [new Address('consultores@mhorizon.com.ec', 'MHORIZON')],
-            subject: 'Respuesta a su consulta ' . $this->consulta->tipoTexto() . ' N.º CT-' . $this->consulta->id,
+            subject: 'Respuesta a su ' . $this->descripcion() . ' N.º CTC-' . $this->consulta->id,
         );
     }
 
@@ -32,18 +32,26 @@ class RespuestaConsultaMail extends Mailable
     {
         return new Content(
             view: 'emails.respuesta_consulta',
+            text: 'emails.respuesta_consulta_texto',
             with: [
                 'consultante' => $this->consulta->consultante,
-                'tipoTexto' => $this->consulta->tipoTexto(),
+                'descripcion' => $this->descripcion(),
+                'fecha' => $this->consulta->created_at->locale('es')->translatedFormat('j \d\e F \d\e Y'),
                 'url'       => $this->consulta->urlSeguimiento(),
             ],
         );
     }
 
+    // "consulta tributaria", "consulta contable"… o solo "consulta" si es de otro tema
+    private function descripcion(): string
+    {
+        return $this->consulta->tipo === 'otros' ? 'consulta' : 'consulta ' . $this->consulta->tipoTexto();
+    }
+
     public function attachments(): array
     {
         return [
-            Attachment::fromData(fn () => $this->pdf, 'Informe_Consulta_CT-' . $this->consulta->id . '.pdf')
+            Attachment::fromData(fn () => $this->pdf, 'Informe_Consulta_CTC-' . $this->consulta->id . '.pdf')
                 ->withMime('application/pdf'),
         ];
     }

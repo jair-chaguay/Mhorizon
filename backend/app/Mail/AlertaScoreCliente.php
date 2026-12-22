@@ -32,7 +32,8 @@ class AlertaScoreCliente extends Mailable
      */
     public function build()
     {
-        return $this -> subject('Nueva evaluación de Cliente: ' . $this->cliente->razon_social_nombres)
+        return $this->from(config('mail.from.address'), 'MHORIZON')
+                    -> subject('Nueva calificación del servicio: ' . $this->cliente->razon_social_nombres)
                     -> view('emails.score_alerta');
     }
 

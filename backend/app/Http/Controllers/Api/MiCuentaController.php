@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\Consultante;
 use App\Models\Membresia;
+use App\Models\Usuario;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -20,7 +22,9 @@ class MiCuentaController extends Controller
 
         $data = $request->validate([
             'password_actual' => 'required|string',
-            'correo'          => ['nullable', 'email', 'max:150', Rule::unique('usuarios', 'correo')->ignore($usuario->id)],
+            'correo'          => ['nullable', 'email', 'max:150', $usuario->ingresaConCorreo()
+                ? Usuario::correoDeAccesoLibre($usuario->id)
+                : Rule::unique('usuarios', 'correo')->ignore($usuario->id)],
             'password'        => 'nullable|string|min:8|max:100|confirmed',
         ], [
             'password_actual.required' => 'Escriba su contraseña actual para confirmar el cambio.',
@@ -47,6 +51,16 @@ class MiCuentaController extends Controller
             return response()->json([
                 'message' => 'Ese correo ya está registrado en otra membresía.',
                 'errors'  => ['correo' => ['Ese correo ya está registrado en otra membresía.']],
+            ], 422);
+        }
+
+        // Tampoco uno con el que otra persona ya envió consultas: el portal se las mostraría
+        $suyas = Membresia::where('usuario_id', $usuario->id)->pluck('id');
+        if ($correoNuevo && Consultante::where('correo', $correoNuevo)
+            ->whereHas('consultas', fn ($q) => $q->whereNull('membresia_id')->orWhereNotIn('membresia_id', $suyas))->exists()) {
+            return response()->json([
+                'message' => 'Ese correo ya tiene consultas registradas. Escríbanos y lo actualizamos con usted.',
+                'errors'  => ['correo' => ['Ese correo ya tiene consultas registradas. Escríbanos y lo actualizamos con usted.']],
             ], 422);
         }
 

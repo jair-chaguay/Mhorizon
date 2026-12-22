@@ -21,7 +21,7 @@ class MembresiaRecordatorioPagoMail extends Mailable {
             replyTo: [new Address('consultores@mhorizon.com.ec', 'MHORIZON')],
             subject: $prueba
                 ? 'Su prueba gratis de la Membresía MHORIZON termina pronto'
-                : 'Su Membresía MHORIZON vence pronto: renueve su pago',
+                : 'Su Membresía MHORIZON vence pronto',
         );
     }
 

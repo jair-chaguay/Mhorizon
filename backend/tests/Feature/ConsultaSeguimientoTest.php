@@ -9,7 +9,7 @@ use App\Models\ConsultaTributaria;
 use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
-// Aclaraciones (2 por consulta, 15 días, sin descontar) e información faltante (reestructura y descuenta una consulta)
+// Aclaraciones (sin límite y sin descontar) e información faltante (reestructura y descuenta una consulta)
 class ConsultaSeguimientoTest extends TestCase
 {
     protected function setUp(): void
@@ -46,31 +46,26 @@ class ConsultaSeguimientoTest extends TestCase
         $this->assertStringContainsString($c->token, $c->urlSeguimiento());
     }
 
-    public function test_aclaraciones_maximo_dos_y_sin_descontar(): void
+    public function test_aclaraciones_sin_limite_y_sin_descontar(): void
     {
-        $c = $this->consulta();
+        // Tampoco vence: la respuesta se envió hace meses
+        $c = $this->consulta(['respondida_at' => now()->subMonths(3)]);
         $url = "/api/consulta-tributaria/seguimiento/{$c->token}";
 
-        $this->getJson($url)->assertOk()->assertJson(['estado' => 'respondida', 'aclaraciones_restantes' => 2]);
-        $this->postJson("$url/aclaracion", ['pregunta' => '¿La retención de IVA también es del 100%?'])->assertCreated()
-            ->assertJson(['aclaraciones_restantes' => 1]);
-        $this->postJson("$url/aclaracion", ['pregunta' => '¿Y el certificado de residencia debe estar apostillado?'])->assertCreated();
-        $this->postJson("$url/aclaracion", ['pregunta' => 'Una tercera pregunta sobre lo mismo.'])->assertStatus(409);
+        $this->getJson($url)->assertOk()->assertJson(['estado' => 'respondida'])->assertJsonMissingPath('aclaraciones_restantes');
+        foreach (['¿La retención de IVA también es del 100%?', '¿El certificado de residencia debe estar apostillado?', '¿Qué plazo tengo?', '¿Aplica al ICE?'] as $i => $pregunta) {
+            $this->postJson("$url/aclaracion", ['pregunta' => $pregunta])->assertCreated()->assertJsonCount($i + 1, 'aclaraciones');
+        }
 
         // Las aclaraciones no son consultas
         $this->assertSame(1, $c->consultante->consultas()->count());
     }
 
-    public function test_sin_aclaraciones_antes_de_responder_o_pasados_15_dias(): void
+    public function test_sin_aclaraciones_antes_de_responder(): void
     {
         $enRevision = $this->consulta(['estado' => 'por_revisar', 'respondida_at' => null]);
         $this->postJson("/api/consulta-tributaria/seguimiento/{$enRevision->token}/aclaracion", ['pregunta' => '¿Cuándo me responden?'])
             ->assertStatus(409);
-
-        $vieja = $enRevision->consultante->consultas()->create([
-            'consulta' => 'Otra consulta antigua sobre IVA.', 'estado' => 'enviada', 'respondida_at' => now()->subDays(16),
-        ]);
-        $this->getJson("/api/consulta-tributaria/seguimiento/{$vieja->token}")->assertJson(['aclaraciones_restantes' => 0]);
     }
 
     public function test_token_invalido_da_404(): void
@@ -95,11 +90,11 @@ class ConsultaSeguimientoTest extends TestCase
         $this->assertStringContainsString('USD 12.000', $nueva->consulta);
         $this->assertSame('reestructurada', $c->fresh()->estado);
         $this->assertSame(2, $c->consultante->consultas()->count());   // descontó una
-        $r->assertJson(['numero' => 'CT-' . $nueva->id, 'cupos' => 3]);
+        $r->assertJson(['numero' => 'CTC-' . $nueva->id, 'cupos' => 3]);
 
         // No se puede completar dos veces
         $this->postJson("$url/completar", ['informacion' => 'Otra vez la misma información.'])->assertStatus(409);
-        $this->getJson($url)->assertJson(['estado' => 'reestructurada', 'nueva' => ['numero' => 'CT-' . $nueva->id]]);
+        $this->getJson($url)->assertJson(['estado' => 'reestructurada', 'nueva' => ['numero' => 'CTC-' . $nueva->id]]);
     }
 
     public function test_completar_sin_consultas_disponibles(): void
@@ -123,5 +118,6 @@ class ConsultaSeguimientoTest extends TestCase
         $html = (new RespuestaAclaracionMail($a))->render();
         $this->assertStringContainsString('Sí aplica.', $html);
         $this->assertStringContainsString('¿Aplica también al IVA?', $html);
+        $this->assertStringContainsString('SOLICITAR OTRA ACLARACIÓN', mb_strtoupper($html));
     }
 }

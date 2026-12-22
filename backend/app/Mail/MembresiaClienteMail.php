@@ -17,7 +17,7 @@ class MembresiaClienteMail extends Mailable {
         return new Envelope(
             from: new Address(config('mail.from.address'), 'MHORIZON'),
             replyTo: [new Address('consultores@mhorizon.com.ec', 'MHORIZON')],
-            subject: 'Bienvenido como cliente de MHORIZON',
+            subject: 'Le damos la bienvenida como cliente de MHORIZON',
         );
     }
     public function content(): Content

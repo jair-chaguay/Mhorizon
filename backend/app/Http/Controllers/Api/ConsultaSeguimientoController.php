@@ -31,7 +31,7 @@ class ConsultaSeguimientoController extends Controller
         $m = $c->membresia;
 
         return [
-            'numero'                 => 'CT-' . $c->id,
+            'numero'                 => 'CTC-' . $c->id,
             'asunto'                 => $c->asunto,
             'tipo'                   => $c->tipo,
             'nombre'                 => $p ? explode(' ', trim($p->nombres))[0] : '',
@@ -47,16 +47,13 @@ class ConsultaSeguimientoController extends Controller
                 'creada'     => $a->created_at?->toIso8601String(),
                 'respondida' => $a->estado === 'enviada' ? $a->respondida_at?->toIso8601String() : null,
             ])->values(),
-            'aclaraciones_restantes' => $c->aclaracionesRestantes(),
-            'aclaraciones_max'       => ConsultaTributaria::MAX_ACLARACIONES,
-            'aclaracion_hasta'       => $c->aclaracionHasta()?->toIso8601String(),
             // Información pedida por el revisor
             'solicitud'              => $estado === 'esperando_info' ? $c->solicitud_informacion : null,
             'cupos'                  => $m ? ($m->activa ? $m->restantes() : 0) : ($p ? $p->cuposSinVencimiento() : 0),
             'limite'                 => $m ? $m->limite() : ($p ? (int) $p->limite_consultas : 0),
             // Cuando ya completó la información: el número de la consulta nueva
             'nueva'                  => $c->reestructuracion ? [
-                'numero' => 'CT-' . $c->reestructuracion->id,
+                'numero' => 'CTC-' . $c->reestructuracion->id,
                 'token'  => $c->reestructuracion->token,
             ] : null,
         ];
@@ -80,11 +77,8 @@ class ConsultaSeguimientoController extends Controller
         return DB::transaction(function () use ($token, $data) {
             $consulta = ConsultaTributaria::where('token', $token)->lockForUpdate()->firstOrFail();
 
-            if ($consulta->aclaracionesRestantes() <= 0) {
-                $mensaje = $consulta->estado !== 'enviada'
-                    ? 'Podrá hacer preguntas de aclaración cuando reciba la respuesta de su consulta.'
-                    : 'Ya no puede hacer más aclaraciones sobre esta consulta. Para un tema nuevo, envíe una consulta nueva.';
-                return response()->json(['message' => $mensaje], 409);
+            if (!$consulta->admiteAclaraciones()) {
+                return response()->json(['message' => 'Podrá solicitar aclaraciones cuando reciba la respuesta de su consulta.'], 409);
             }
 
             $consulta->aclaraciones()->create(['pregunta' => trim($data['pregunta']), 'estado' => 'pendiente']);
@@ -124,7 +118,7 @@ class ConsultaSeguimientoController extends Controller
             if ($sinCupo) {
                 return response()->json([
                     'codigo'  => 'SIN_CONSULTAS',
-                    'message' => 'Ya no le quedan consultas disponibles para reestructurar esta consultoría.',
+                    'message' => 'Ya no le quedan consultas disponibles para reestructurar esta consulta.',
                 ], 403);
             }
 
@@ -153,7 +147,7 @@ class ConsultaSeguimientoController extends Controller
 
             return response()->json([
                 'success' => true,
-                'numero'  => 'CT-' . $nueva->id,
+                'numero'  => 'CTC-' . $nueva->id,
                 'token'   => $nueva->token,
                 'cupos'   => $membresia ? $membresia->fresh()->restantes() : $original->consultante->cuposSinVencimiento(),
             ], 201);

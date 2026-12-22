@@ -3,6 +3,7 @@
 namespace App\Mail;
 
 use Illuminate\Mail\Mailable;
+use Illuminate\Mail\Mailables\Address;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 
@@ -20,14 +21,16 @@ class ResultadosCalculadoraMail extends Mailable
     public function envelope(): Envelope
     {
         return new Envelope(
-            subject: 'Tu reporte de cálculo tributario',
+            from: new Address(config('mail.from.address'), 'MHORIZON'),
+            replyTo: [new Address('consultores@mhorizon.com.ec', 'MHORIZON')],
+            subject: 'Resultado de su cálculo tributario',
         );
     }
 
     public function content(): Content
     {
         return new Content(
-            markdown: 'emails.resultados.calculadora',
+            view: 'emails.resultados.calculadora',
             with: [
                 'registro' => $this->registro,
                 'resultados' => $this->resultados

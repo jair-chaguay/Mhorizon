@@ -1,33 +1,33 @@
-<div style="font-family: Arial, sans-serif; color: #1f2937; font-size: 14px; line-height: 1.6;">
+@extends('emails.plantilla')
+
+@section('contenido')
+    <p style="margin: 0 0 16px;">Estimado Milton:</p>
     @if ($pago->estado === 'revisar')
-        <p style="color: #b91c1c;"><strong>⚠ PayPhone aprobó el pago, pero el monto o la referencia no coinciden con lo esperado. Revíselo en PayPhone Business antes de activar.</strong></p>
+    @include('emails.partials.recuadro', [
+        'titulo' => 'Revise este pago antes de activar la membresía',
+        'texto' => 'PayPhone lo aprobó, pero el monto o la referencia no coinciden con lo esperado. Confírmelo en PayPhone Business.',
+    ])
     @endif
-    <p><strong>Nuevo pago de Membresía MHORIZON</strong></p>
-    <p>
-        <strong>Nombre:</strong> {{ $pago->nombre }}<br>
-        <strong>Empresa:</strong> {{ $pago->empresa }}<br>
-        <strong>Correo:</strong> {{ $pago->correo }}<br>
-        <strong>Teléfono:</strong> {{ $pago->telefono }}<br>
-        <strong>Ciudad:</strong> {{ $pago->ciudad }}<br>
-        <strong>Perfil:</strong> {{ $pago->perfil }}<br>
-        <strong>Mensaje:</strong> {{ $pago->mensaje ?: '—' }}
-    </p>
-    <p>
-        <strong>Monto:</strong> {{ $pago->montoTexto() }} (base {{ $pago->montoTexto($pago->monto_base) }} + IVA {{ $pago->montoTexto($pago->iva) }})<br>
-        <strong>Referencia:</strong> {{ $pago->client_transaction_id }}<br>
-        <strong>Transacción PayPhone:</strong> {{ $pago->payphone_transaction_id }}<br>
-        <strong>Autorización:</strong> {{ $pago->codigo_autorizacion ?: '—' }}<br>
-        <strong>Tarjeta:</strong> {{ $pago->tarjeta ?: '—' }} {{ $pago->ultimos_digitos ? '•••• ' . $pago->ultimos_digitos : '' }}
-    </p>
-        <p>
-        <strong>Cuenta del portal:</strong>
-        @switch($cuenta)
-            @case('creada') Creada (rol miembro). El cliente recibió las instrucciones para crear su contraseña. @break
-            @case('existente') Ya existía; se reactivó. @break
-            @case('conflicto') <span style="color:#b91c1c;">⚠ No se creó: ese correo pertenece a un usuario interno o a un cliente.</span> @break
-            @case('error') <span style="color:#b91c1c;">⚠ No se pudo crear (ver el log de Laravel).</span> @break
-            @default No se creó (pago en revisión).
-        @endswitch
-    </p>
-    <p>Pendiente: activar la membresía y emitir la factura electrónica.</p>
-</div>
+    <p style="margin: 0 0 16px;">Se recibió un pago de la Membresía MHORIZON con el siguiente detalle:</p>
+    @include('emails.partials.datos', ['datos' => [
+        'Empresa' => $pago->empresa,
+        'Contacto' => $pago->nombre . ($pago->perfil ? ' (' . $pago->perfil . ')' : ''),
+        'Correo' => $pago->correo,
+        'Celular' => $pago->telefono,
+        'Ciudad' => $pago->ciudad,
+        'Mensaje' => $pago->mensaje,
+        'Monto' => $pago->montoTexto() . ' (base ' . $pago->montoTexto($pago->monto_base) . ' + IVA ' . $pago->montoTexto($pago->iva) . ')',
+        'Referencia' => $pago->client_transaction_id,
+        'Transacción PayPhone' => $pago->payphone_transaction_id,
+        'Autorización' => $pago->codigo_autorizacion,
+        'Tarjeta' => trim($pago->tarjeta . ($pago->ultimos_digitos ? ' terminada en ' . $pago->ultimos_digitos : '')),
+        'Usuario del portal' => match ($cuenta) {
+            'creada' => 'Creado. El cliente recibió las instrucciones para crear su contraseña',
+            'existente' => 'Ya tenía usuario; se reactivó',
+            'conflicto' => 'No se creó: ese correo pertenece a un usuario interno o a un cliente',
+            'error' => 'No se pudo crear. Revise el registro de errores del servidor',
+            default => 'No se creó (pago en revisión)',
+        },
+    ]])
+    <p style="margin: 0;">Pendiente: activar la membresía en la intranet y emitir la factura electrónica.</p>
+@endsection

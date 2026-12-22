@@ -8,6 +8,7 @@ use App\Models\Consultante;
 use App\Models\ConsultaTributaria;
 use App\Models\Membresia;
 use App\Models\Usuario;
+use App\Services\ValidadorRuc;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
@@ -175,16 +176,6 @@ class MembresiaTributariaTest extends TestCase
         $this->assertSame(1, Usuario::count());
         // Nunca se cambia la contraseña de una cuenta que ya existe
         $this->assertSame('x', $u->fresh()->password_hash);
-    }
-
-    public function test_un_cliente_con_servicios_queda_vinculado_sin_tocar_su_cuenta(): void
-    {
-        $c = Usuario::create(['rol_id' => 2, 'nombre' => 'María', 'apellido' => 'López', 'correo' => 'maria@andina.com', 'password_hash' => 'x', 'activo' => true]);
-        $this->postJson('/api/membresia/registro', $this->registro())->assertCreated()->assertJson(['cuenta' => 'cliente']);
-        $this->assertSame($c->id, Membresia::first()->usuario_id);
-        $this->assertSame(2, (int) $c->fresh()->rol_id);
-        $this->assertSame('x', $c->fresh()->password_hash);
-        $this->assertSame(1, Usuario::count());
     }
 
     // ------------------------------------------------------------------ Ingresar mi RUC
@@ -411,7 +402,7 @@ class MembresiaTributariaTest extends TestCase
             ->assertJsonPath('resumen.total', 1)->assertJsonPath('resumen.prueba', 1)
             ->assertJsonPath('membresias.0.usadas', 1)->assertJsonPath('membresias.0.estado', 'prueba');
         $this->getJson("/api/membresias/{$m->id}")->assertOk()
-            ->assertJsonPath('eventos.0.tipo', 'registro')->assertJsonPath('consultas.0.numero', 'CT-' . ConsultaTributaria::first()->id);
+            ->assertJsonPath('eventos.0.tipo', 'registro')->assertJsonPath('consultas.0.numero', 'CTC-' . ConsultaTributaria::first()->id);
     }
 
     public function test_el_miembro_ve_su_membresia_y_solo_sus_consultas(): void
@@ -450,7 +441,8 @@ class MembresiaTributariaTest extends TestCase
     public function test_un_cliente_con_membresia_ve_sus_consultas_en_el_portal(): void
     {
         $c = Usuario::create(['rol_id' => 2, 'nombre' => 'Luis', 'apellido' => 'Mora', 'correo' => 'luis@andina.com', 'password_hash' => 'x', 'activo' => true]);
-        $this->registrar(['correo' => 'luis@andina.com']);
+        // La vincula el equipo: el registro público nunca entra a la cuenta de un cliente (ver AccesoCorreoTest)
+        $this->registrar()->update(['usuario_id' => $c->id]);
         $this->postJson('/api/membresia/consulta', $this->consulta())->assertCreated();
 
         Sanctum::actingAs($c);
@@ -583,6 +575,28 @@ class MembresiaTributariaTest extends TestCase
         }
     }
 
+    // El registro público usa el validador del Directorio de clientes (el mismo de frontend/src/validarRuc.ts)
+    public function test_validador_de_ruc_del_directorio(): void
+    {
+        // Persona natural (Módulo 10), entidad pública (Módulo 11) y sociedades
+        foreach (['1710034065001', '1760013210001', '0992345678001', '1790012345001'] as $ruc) {
+            $this->assertTrue(ValidadorRuc::valido($ruc), $ruc);
+        }
+        // Cédula y entidad pública inventadas, establecimiento 002, provincias 00, 25 y 30, tercer dígito 7, letras y largo
+        foreach (['1712345678001', '1760013220001', '0992345678002', '0092345678001', '2592345678001', '3090012345001', '0972345678001', '099234567800a', '0992345678', ''] as $ruc) {
+            $this->assertFalse(ValidadorRuc::valido($ruc), $ruc);
+        }
+    }
+
+    public function test_no_registra_con_un_ruc_que_no_es_valido(): void
+    {
+        foreach (['1712345678001', '0992345678002'] as $ruc) {
+            $this->postJson('/api/membresia/registro', $this->registro(['ruc' => $ruc]))
+                ->assertStatus(422)->assertJsonValidationErrors('ruc');
+        }
+        $this->assertSame(0, Membresia::count());
+    }
+
     // ------------------------------------------------------------------ Sesión iniciada en el sitio
 
     public function test_al_crear_su_usuario_queda_con_la_sesion_iniciada(): void
@@ -630,7 +644,9 @@ class MembresiaTributariaTest extends TestCase
             ->assertJsonPath('solicitud.tipo', 'activacion')->assertJsonPath('correo', Consultante::ocultarCorreo('maria@andina.com'));
         // Volver a tocar el botón no repite el correo
         $this->postJson('/api/mi-membresia/solicitud', ['tipo' => 'activacion'])->assertOk();
-        Mail::assertSent(MembresiaSolicitudMail::class, 1);
+        // El aviso le llega a Milton Montecé, con copia al equipo
+        Mail::assertSent(MembresiaSolicitudMail::class, 2);
+        Mail::assertSent(MembresiaSolicitudMail::class, fn ($mail) => $mail->hasTo('miltonmontece@mhorizon.com.ec') && $mail->tipo === 'activacion');
         Mail::assertSent(MembresiaSolicitudMail::class, fn ($mail) => $mail->hasTo('consultores@mhorizon.com.ec') && $mail->tipo === 'activacion');
         $this->getJson('/api/mi-membresia')->assertOk()->assertJsonPath('membresia.solicitud.tipo', 'activacion');
 

@@ -21,7 +21,7 @@ const teams: TeamProp[] = [
         linkedin: "https://ec.linkedin.com/in/milton-montec%C3%A9-94283029",
         instagram: "https://www.instagram.com/milton.montece/", 
         tiktok: "https://www.tiktok.com/@milton_montece", 
-        email: "mmontece@mhhorizon.com.ec",
+        email: "mmontece@mhorizon.com.ec",
         frase: "Nuestra misión es ayudar a las empresas a tomar decisiones tributarias y financieras sustentadas, con una visión de estabilidad y crecimiento sostenible"
     },
     {

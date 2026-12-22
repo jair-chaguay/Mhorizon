@@ -1,12 +1,15 @@
-<div style="font-family: Arial, sans-serif; color: #1f2937; font-size: 14px; line-height: 1.6; max-width: 600px;">
-    <p>Estimado(a) {{ $m->nombre }}:</p>
+@extends('emails.plantilla')
 
-    <p><strong>{{ $m->empresa }}</strong> (RUC {{ $m->ruc }}) ya es cliente de MHORIZON. Desde hoy, en su Portal Cliente verá también su <strong>Panel</strong>, con sus obligaciones tributarias, y su <strong>Biblioteca</strong> de documentos.</p>
+@section('contenido')
+    @include('emails.partials.saludo', ['nombre' => $m->nombre])
 
-    <p>Su usuario y su contraseña son los mismos de siempre. Inicie sesión con su correo <strong>{{ $m->correo }}</strong> o con su RUC.</p>
+    <p style="margin: 0 0 16px;">
+        Nos complace darle la bienvenida como cliente de MHORIZON. Desde hoy, {{ $m->empresa }} (RUC {{ $m->ruc }}) dispone en su Portal Cliente
+        del Panel, con sus obligaciones tributarias, y de la Biblioteca de documentos.
+    </p>
+    <p style="margin: 0 0 16px;">Su contraseña es la misma de siempre. Puede ingresar con su correo {{ $m->correo }} o con su RUC.</p>
     @include('emails.partials.boton', ['url' => 'https://mhorizon.com.ec/loginPage', 'texto' => 'Ir al Portal Cliente'])
 
-    <p>Su membresía sigue igual: conserva sus consultas y su fecha de vencimiento.</p>
-
-    <p>Saludos,<br>MHORIZON<br>www.mhorizon.com.ec</p>
-</div>
+    <p style="margin: 0 0 16px;">Su membresía se mantiene con las mismas consultas y la misma fecha de vencimiento.</p>
+    <p style="margin: 0;">Agradecemos la confianza depositada en MHORIZON y reiteramos nuestro compromiso de acompañar el crecimiento de su empresa.</p>
+@endsection

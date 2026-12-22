@@ -1,16 +1,9 @@
 import { Helmet } from "react-helmet-async";
-import { FileText, ShieldCheck, Sparkles, UserRoundCheck } from "lucide-react";
 import { Header, Footer } from "..";
 import { Consultoria } from "../ConsultaTributaria/AccesoConsulta";
-import { ComoFunciona, PreguntasConsulta, TarjetaMembresia, TarjetaContacto } from "../ConsultaTributaria/PanelConsulta";
-import { DIAS_PRUEBA, LIMITE, MAX_ARCHIVOS } from "../ConsultaTributaria/datos";
+import { PreguntasConsulta } from "../ConsultaTributaria/PanelConsulta";
+import { DIAS_PRUEBA, LIMITE } from "../ConsultaTributaria/datos";
 import "../ConsultaTributaria/consulta.css";
-
-const VENTAJAS = [
-  { icono: UserRoundCheck, texto: "Respondida por un especialista" },
-  { icono: FileText, texto: "Respuesta por escrito con informe PDF" },
-  { icono: ShieldCheck, texto: `Adjunte hasta ${MAX_ARCHIVOS} documentos` },
-];
 
 // Página pública del chat de consulta tributaria y contable (con prueba gratis de 30 días por RUC). Las respuestas se revisan y envían
 // desde la intranet (Consultorías). Estilo: el mismo del dashboard (Plus Jakarta, azul marino + naranja).
@@ -34,48 +27,19 @@ export const ConsultaTributariaPage = () => (
         <div className="relative mx-auto max-w-6xl">
           <span className="etiqueta">Consulta tributaria y contable</span>
           <h1 className="mt-4 max-w-3xl text-[1.85rem] font-bold uppercase leading-[1.1] tracking-tight text-white sm:text-[2.4rem] md:text-[2.7rem]">
-            Resuelva sus dudas tributarias y contables con especialistas
+            El respaldo experto que su empresa necesita
           </h1>
           <p className="mt-3 max-w-2xl text-[0.98rem] leading-relaxed text-white/70 md:text-[1.08rem]">
-            Cree su usuario, cuéntenos su caso en el chat y un especialista de MHORIZON lo analiza y le envía la respuesta por
-            escrito a su correo, con un criterio claro y aplicable a su empresa.
+            Acceda a consultoría tributaria y contable especializada. Reciba respuestas escritas con sustento normativo, análisis y
+            opinión profesional, elaboradas por nuestros especialistas y revisadas por un socio de la firma.
           </p>
-          <ul className="mt-5 flex flex-wrap gap-1.5 sm:mt-6 sm:gap-2">
-            {VENTAJAS.map(({ icono: Icono, texto }) => (
-              <li
-                key={texto}
-                className="inline-flex items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-2.5 py-1 text-[0.76rem] sm:px-3 sm:py-1.5 sm:text-[0.82rem] text-white/85"
-              >
-                <Icono size={15} className="text-brand-500" />
-                {texto}
-              </li>
-            ))}
-          </ul>
-
-          <div className="mt-6 inline-flex max-w-full items-center gap-3 rounded-2xl border border-brand-500/40 bg-brand-600/10 py-2.5 pl-2.5 pr-4">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-600 text-white">
-              <Sparkles size={18} />
-            </span>
-            <p className="text-[0.88rem] leading-snug text-white/90">
-              <span className="font-semibold text-white">Prueba gratis:</span> {DIAS_PRUEBA} días y hasta {LIMITE} consultas.
-            </p>
-          </div>
         </div>
       </section>
 
-      {/* Chat + panel lateral */}
+      {/* Tarjetas de acceso (o el chat, con la sesión iniciada) y la información del servicio */}
       <section className="relative px-4 pb-16 sm:px-8">
-        <div className="mx-auto -mt-20 grid max-w-6xl gap-5 md:-mt-32 lg:grid-cols-[minmax(0,1fr)_320px]">
-          <div id="chat" className="scroll-mt-24">
-            <Consultoria />
-          </div>
-          <aside className="grid content-start gap-4 md:grid-cols-2 lg:grid-cols-1">
-            <ComoFunciona />
-            <TarjetaMembresia />
-            <div className="md:col-span-2 lg:col-span-1">
-              <TarjetaContacto />
-            </div>
-          </aside>
+        <div className="mx-auto -mt-20 max-w-6xl md:-mt-28">
+          <Consultoria />
         </div>
 
         <div className="mx-auto mt-14 max-w-3xl">
@@ -87,7 +51,7 @@ export const ConsultaTributariaPage = () => (
               href="#chat"
               className="inline-flex items-center gap-2 rounded-xl bg-navy-900 px-5 py-3 text-sm font-semibold text-white transition hover:bg-navy-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
             >
-              Ir al chat y enviar mi consulta
+              Enviar mi consulta
             </a>
           </div>
         </div>

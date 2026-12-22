@@ -25,9 +25,6 @@ type Seguimiento = {
   respondida: string | null;
   consulta: string;
   aclaraciones: Aclaracion[];
-  aclaraciones_restantes: number;
-  aclaraciones_max: number;
-  aclaracion_hasta: string | null;
   solicitud: string | null;
   cupos: number;
   limite: number;
@@ -62,7 +59,7 @@ const ESTADOS: Record<Seguimiento["estado"], { texto: string; clase: string }> =
 };
 
 // Formulario: pregunta de aclaración sobre una respuesta ya enviada
-function FormAclaracion({ token, datos, onListo }: { token: string; datos: Seguimiento; onListo: (d: Seguimiento) => void }) {
+function FormAclaracion({ token, onListo }: { token: string; onListo: (d: Seguimiento) => void }) {
   const [pregunta, setPregunta] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState("");
@@ -94,11 +91,10 @@ function FormAclaracion({ token, datos, onListo }: { token: string; datos: Segui
           <MessageCircleQuestion size={20} />
         </span>
         <div>
-          <h2 className="text-lg font-bold text-navy-900">¿Tiene una duda puntual sobre la respuesta?</h2>
+          <h2 className="text-lg font-bold text-navy-900">¿Tiene alguna duda sobre nuestra respuesta?</h2>
           <p className="mt-1 text-sm leading-relaxed text-slate-600">
-            Puede hacer {datos.aclaraciones_restantes === 1 ? "1 pregunta más" : `${datos.aclaraciones_restantes} preguntas`} de
-            aclaración sobre esta consulta hasta el {fecha(datos.aclaracion_hasta)}. No se descuentan de sus consultas.
-            Para un tema distinto, envíe una{" "}
+            Aquí puede aclarar sus dudas sobre la respuesta que recibió. Escriba su pregunta y un especialista le responderá
+            por correo. Las aclaraciones no se descuentan de sus consultas. Para un tema distinto, envíe una{" "}
             <Link to="/consulta-tributaria" className="font-semibold text-brand-600 underline underline-offset-2">
               consulta nueva
             </Link>
@@ -113,40 +109,38 @@ function FormAclaracion({ token, datos, onListo }: { token: string; datos: Segui
         </p>
       )}
 
-      {datos.aclaraciones_restantes > 0 && (
-        <form onSubmit={enviar} className="mt-5">
-          <label htmlFor="pregunta" className="text-sm font-semibold text-navy-900">
-            Su pregunta
-          </label>
-          <textarea
-            id="pregunta"
-            value={pregunta}
-            onChange={(e) => setPregunta(e.target.value.slice(0, MAX_PREGUNTA))}
-            rows={4}
-            placeholder="Escriba aquí su pregunta sobre la respuesta que recibió."
-            className="mt-2 w-full resize-y rounded-xl border border-slate-300 px-4 py-3 text-[0.95rem] text-slate-800 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20"
-          />
-          <div className="mt-1 flex justify-between text-xs text-slate-500">
-            <span>Sea breve y específico: una sola pregunta.</span>
-            <span>
-              {pregunta.length}/{MAX_PREGUNTA}
-            </span>
-          </div>
-          {error && (
-            <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">
-              {error}
-            </p>
-          )}
-          <button
-            type="submit"
-            disabled={enviando}
-            className="mt-4 inline-flex items-center gap-2 rounded-xl bg-brand-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-brand-700 disabled:opacity-60"
-          >
-            {enviando ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}
-            Enviar pregunta
-          </button>
-        </form>
-      )}
+      <form onSubmit={enviar} className="mt-5">
+        <label htmlFor="pregunta" className="text-sm font-semibold text-navy-900">
+          Su pregunta
+        </label>
+        <textarea
+          id="pregunta"
+          value={pregunta}
+          onChange={(e) => setPregunta(e.target.value.slice(0, MAX_PREGUNTA))}
+          rows={4}
+          placeholder="Escriba aquí su pregunta sobre la respuesta que recibió."
+          className="mt-2 w-full resize-y rounded-xl border border-slate-300 px-4 py-3 text-[0.95rem] text-slate-800 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20"
+        />
+        <div className="mt-1 flex justify-between text-xs text-slate-500">
+          <span>Sea breve y específico.</span>
+          <span>
+            {pregunta.length}/{MAX_PREGUNTA}
+          </span>
+        </div>
+        {error && (
+          <p className="mt-3 rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">
+            {error}
+          </p>
+        )}
+        <button
+          type="submit"
+          disabled={enviando}
+          className="mt-4 inline-flex items-center gap-2 rounded-xl bg-brand-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-brand-700 disabled:opacity-60"
+        >
+          {enviando ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}
+          Enviar pregunta
+        </button>
+      </form>
     </Tarjeta>
   );
 }
@@ -444,18 +438,7 @@ export const SeguimientoConsultaPage = () => {
                   </Tarjeta>
                 )}
 
-                {datos.estado === "respondida" &&
-                  (datos.aclaraciones_restantes > 0 ? (
-                    <FormAclaracion token={token} datos={datos} onListo={setDatos} />
-                  ) : (
-                    <Tarjeta className="text-sm text-slate-600">
-                      Ya no es posible hacer aclaraciones sobre esta consulta. Para un tema nuevo, envíe una{" "}
-                      <Link to="/consulta-tributaria" className="font-semibold text-brand-600 underline underline-offset-2">
-                        consulta nueva
-                      </Link>
-                      .
-                    </Tarjeta>
-                  ))}
+                {datos.estado === "respondida" && <FormAclaracion key={token} token={token} onListo={setDatos} />}
               </>
             )}
           </div>

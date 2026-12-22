@@ -6,9 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Mail\MembresiaSolicitudMail;
 use App\Models\ConsultaTributaria;
 use App\Models\Membresia;
+use App\Services\CorreoMilton;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
@@ -79,7 +79,7 @@ class MiembroMembresiaController extends Controller
 
         if ($m->solicitar($tipo)) {
             try {
-                Mail::to('consultores@mhorizon.com.ec')->send(new MembresiaSolicitudMail($m, $tipo, $desde));
+                CorreoMilton::avisarMembresia(new MembresiaSolicitudMail($m, $tipo, $desde));
             } catch (\Throwable $e) {
                 Log::error('No se pudo avisar al equipo de la solicitud de membresía', ['membresia' => $m->id, 'error' => $e->getMessage()]);
             }
@@ -109,7 +109,7 @@ class MiembroMembresiaController extends Controller
 
         return [
             'id'            => $c->id,
-            'numero'        => 'CT-' . $c->id,
+            'numero'        => 'CTC-' . $c->id,
             'tipo'          => $c->tipo,
             'asunto'        => $c->asunto,
             'consulta'      => $c->consulta,

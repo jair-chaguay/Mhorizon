@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Usuario;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
@@ -17,22 +18,20 @@ class CuentaMiembro
     /**
      * creada: usuario nuevo de rol 4 (con la contraseña que eligió o, si la crea el equipo, una al azar que nadie conoce)
      * existente: ya era miembro (rol 4); se reactiva si estaba dado de baja
-     * cliente: es un cliente con servicios (rol 2); la membresía se le vincula sin tocar su cuenta
-     * conflicto: el correo es de alguien del equipo de MHORIZON; no se vincula
+     * conflicto: con ese correo ya ingresa alguien del equipo de MHORIZON o un cliente; no se vincula
+     *
+     * El correo de contacto de un cliente (rol 2) no cuenta: quien se registra con él recibe su propia cuenta, aparte.
+     * Para dar la membresía a un cliente, el equipo lo elige en la intranet o usa "Convertir en cliente".
      *
      * @return array{0: string, 1: ?Usuario}
      */
     public static function asegurar(string $nombre, string $correo, ?string $cargo, ?string $password = null): array
     {
         $correo = mb_strtolower(trim($correo));
-        $existente = Usuario::withTrashed()->where('correo', $correo)->first();
+        $existente = Usuario::withTrashed()->conCorreoDeAcceso($correo)->first();
 
         if ($existente) {
-            $rol = (int) $existente->rol_id;
-            if ($rol === self::ROL_CLIENTE && !$existente->trashed()) {
-                return ['cliente', $existente];
-            }
-            if ($rol !== self::ROL_MIEMBRO) {
+            if ((int) $existente->rol_id !== self::ROL_MIEMBRO) {
                 return ['conflicto', null];
             }
             if ($existente->trashed()) {
@@ -43,17 +42,22 @@ class CuentaMiembro
         }
 
         $partes = preg_split('/\s+/', trim($nombre), 2);
-        $usuario = Usuario::create([
-            'rol_id'        => self::ROL_MIEMBRO,
-            'cliente_id'    => null,
-            'nombre'        => $partes[0],
-            'apellido'      => $partes[1] ?? '',
-            'correo'        => $correo,
-            // Sin contraseña elegida (la crea el equipo), el cliente crea la suya con "Recuperar credenciales"
-            'password_hash' => Hash::make($password ?? Str::random(40)),
-            'cargo'         => $cargo,
-            'activo'        => true,
-        ]);
+        try {
+            $usuario = Usuario::create([
+                'rol_id'        => self::ROL_MIEMBRO,
+                'cliente_id'    => null,
+                'nombre'        => $partes[0],
+                'apellido'      => $partes[1] ?? '',
+                'correo'        => $correo,
+                // Sin contraseña elegida (la crea el equipo), el cliente crea la suya con "Recuperar credenciales"
+                'password_hash' => Hash::make($password ?? Str::random(40)),
+                'cargo'         => $cargo,
+                'activo'        => true,
+            ]);
+        } catch (UniqueConstraintViolationException) {
+            // Falta correr la migración que separa los correos: el correo de contacto de un cliente todavía ocupa el lugar
+            return ['conflicto', null];
+        }
 
         return ['creada', $usuario];
     }

@@ -7,10 +7,6 @@ use Illuminate\Support\Str;
 
 class ConsultaTributaria extends Model
 {
-    // Aclaraciones: preguntas puntuales sobre una respuesta ya enviada, sin descontar consultas
-    public const MAX_ACLARACIONES = 2;
-    public const DIAS_ACLARACION = 15;
-
     // Página pública de seguimiento (frontend)
     public const URL_SITIO = 'https://mhorizon.com.ec';
 
@@ -116,20 +112,9 @@ class ConsultaTributaria extends Model
         return self::URL_SITIO . '/consulta-tributaria/seguimiento/' . $this->token;
     }
 
-    // Hasta cuándo puede pedir aclaraciones (null si todavía no se envió la respuesta)
-    public function aclaracionHasta(): ?\Illuminate\Support\Carbon
+    // Con la respuesta enviada, el cliente puede pedir las aclaraciones que necesite
+    public function admiteAclaraciones(): bool
     {
-        return $this->estado === 'enviada' && $this->respondida_at
-            ? $this->respondida_at->copy()->addDays(self::DIAS_ACLARACION)
-            : null;
-    }
-
-    public function aclaracionesRestantes(): int
-    {
-        $hasta = $this->aclaracionHasta();
-        if (!$hasta || now()->greaterThan($hasta)) {
-            return 0;
-        }
-        return max(0, self::MAX_ACLARACIONES - $this->aclaraciones()->count());
+        return $this->estado === 'enviada';
     }
 }

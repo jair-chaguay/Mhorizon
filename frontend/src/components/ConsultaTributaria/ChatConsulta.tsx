@@ -35,7 +35,6 @@ import {
 } from "../Membresia/membresiaApi";
 import {
   CONDICIONES,
-  CONSEJOS,
   MAX_ARCHIVOS,
   MAX_CONSULTA,
   MAX_MB,
@@ -58,7 +57,7 @@ type Variante = "prueba_vencida" | "vencida" | "desactivada" | "agotada";
 type Mensaje =
   | { id: number; de: "bot"; texto: string }
   | { id: number; de: "usuario"; texto: string; archivos?: Adjunto[] }
-  | { id: number; de: "exito"; numero: string; correo: string; nombre: string }
+  | { id: number; de: "exito"; consultaId: number; correo: string; nombre: string }
   | { id: number; de: "limite"; variante: Variante; vence: string | null };
 
 // El chat se abre ya con la sesión iniciada (o recién creado el usuario): la pantalla de acceso está en AccesoConsulta.
@@ -67,7 +66,9 @@ type Mensaje =
 type Fase = "datos" | "cuenta" | "espera" | "consulta" | "fin";
 
 const CAMPO_DATOS =
-  "block w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-base text-navy-900 outline-none transition placeholder:text-slate-400 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15 aria-invalid:border-rose-400 disabled:bg-slate-50 sm:text-sm";
+  "block w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-base text-navy-900 outline-none transition placeholder:text-slate-500 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15 aria-invalid:border-rose-400 disabled:bg-slate-50 sm:text-sm";
+// Subtítulos de los campos: se distinguen del texto por el peso y el color, no por el tamaño
+const SUBTITULO = "text-sm font-semibold leading-snug text-navy-900";
 
 type Prueba = { restantes: number; limite: number; vence: string | null; esPrueba: boolean };
 
@@ -165,17 +166,17 @@ const CampoPerfilUI = ({
 }) => (
   <div>
     {lista ? (
-      <p id={`perfil-${id}-etiqueta`} className="mb-1.5 text-xs font-semibold text-navy-800">
+      <p id={`perfil-${id}-etiqueta`} className={`mb-1.5 ${SUBTITULO}`}>
         {etiqueta}
       </p>
     ) : (
-      <label id={`perfil-${id}-etiqueta`} htmlFor={`perfil-${id}`} className="mb-1.5 block text-xs font-semibold text-navy-800">
+      <label id={`perfil-${id}-etiqueta`} htmlFor={`perfil-${id}`} className={`mb-1.5 block ${SUBTITULO}`}>
         {etiqueta}
       </label>
     )}
     {children}
     {error && (
-      <p id={`perfil-${id}-error`} className="mt-1.5 flex items-start gap-1.5 text-xs text-rose-700">
+      <p id={`perfil-${id}-error`} className="mt-1.5 flex items-start gap-1.5 text-[13px] text-rose-700">
         <CircleAlert size={13} className="mt-px shrink-0" /> {error}
       </p>
     )}
@@ -214,7 +215,7 @@ const CampoEspecificar = ({
       className={CAMPO_DATOS}
     />
     {error && (
-      <p id={`perfil-${id}-error`} className="mt-1.5 flex items-start gap-1.5 text-xs text-rose-700">
+      <p id={`perfil-${id}-error`} className="mt-1.5 flex items-start gap-1.5 text-[13px] text-rose-700">
         <CircleAlert size={13} className="mt-px shrink-0" /> {error}
       </p>
     )}
@@ -755,7 +756,7 @@ export const ChatConsulta = ({ registro, onSalir, desdeAcceso = false }: PropsCh
       agregar({
         id: nuevoId(),
         de: "exito",
-        numero: numeroConsulta(data.consulta_id),
+        consultaId: data.consulta_id,
         correo: data.correo_registrado ?? miembro?.correo_registrado ?? "",
         nombre: data.nombre ?? miembro?.nombre ?? "",
       });
@@ -837,12 +838,12 @@ export const ChatConsulta = ({ registro, onSalir, desdeAcceso = false }: PropsCh
           <div className="h-1.5 overflow-hidden rounded-full bg-slate-100">
             <div className="h-full rounded-full bg-brand-600 transition-[width] duration-500 ease-out" style={{ width: `${avance}%` }} />
           </div>
-          <ol className="mt-2 flex justify-between text-[11px] font-medium sm:text-xs">
+          <ol className="mt-2 flex justify-between text-xs font-semibold">
             {ETAPAS.map((e, i) => (
               <li
                 key={e}
                 aria-current={i === etapa ? "step" : undefined}
-                className={i < etapa ? "text-navy-800" : i === etapa ? "text-brand-700" : "text-slate-400"}
+                className={i < etapa ? "text-navy-800" : i === etapa ? "text-brand-700" : "text-slate-500"}
               >
                 {i < etapa && <CircleCheck size={12} className="mr-1 inline -translate-y-px" />}
                 {e}
@@ -859,8 +860,14 @@ export const ChatConsulta = ({ registro, onSalir, desdeAcceso = false }: PropsCh
         aria-live="polite"
         aria-label="Conversación con el asistente"
         className={`relative space-y-3 overflow-y-auto bg-slate-50/70 px-3 py-5 sm:px-5 ${
-          // Mientras llena el perfil, la conversación se achica para que el formulario se vea sin bajar
-          fase === "datos" ? "h-[min(34vh,300px)] min-h-56" : "h-[min(56vh,600px)] min-h-95 sm:h-[min(68vh,600px)]"
+          // Mientras llena el perfil o escribe su consulta, la conversación se achica para que el formulario se vea sin bajar
+          fase === "datos"
+            ? pasoPerfil === 0
+              ? "h-[min(34vh,300px)] min-h-56"
+              : "h-[min(23vh,210px)] min-h-44"
+            : fase === "consulta"
+              ? "h-[min(36vh,330px)] min-h-56"
+              : "h-[min(56vh,600px)] min-h-95 sm:h-[min(68vh,600px)]"
         }`}
       >
         {mensajes.map((m, i) => {
@@ -902,9 +909,9 @@ export const ChatConsulta = ({ registro, onSalir, desdeAcceso = false }: PropsCh
                   <div className="flex items-center gap-3 border-b border-emerald-100 bg-emerald-50 px-4 py-3">
                     <CircleCheck size={22} className="shrink-0 text-emerald-600" />
                     <div>
-                      <p className="text-sm font-semibold text-emerald-800">Consulta recibida</p>
-                      <p className="text-xs text-emerald-700">
-                        Número <span className="font-semibold">{m.numero}</span>
+                      <p className="text-[15px] font-bold leading-tight text-emerald-800">Consulta recibida</p>
+                      <p className="mt-0.5 text-[13px] text-emerald-800">
+                        Número <span className="font-semibold">{numeroConsulta(m.consultaId)}</span>
                       </p>
                     </div>
                   </div>
@@ -912,7 +919,7 @@ export const ChatConsulta = ({ registro, onSalir, desdeAcceso = false }: PropsCh
                     <p>
                       Gracias, {m.nombre}. Enviaremos la respuesta por escrito a <span className="font-semibold text-navy-900">{m.correo}</span>.
                     </p>
-                    <ol className="space-y-2 text-[0.85rem] text-slate-600">
+                    <ol className="space-y-2 text-sm text-slate-700">
                       {[
                         "Un especialista de MHORIZON revisa su caso y los documentos.",
                         "Recibe la respuesta en su correo, con un informe en PDF (hasta 2 días hábiles).",
@@ -926,7 +933,13 @@ export const ChatConsulta = ({ registro, onSalir, desdeAcceso = false }: PropsCh
                         </li>
                       ))}
                     </ol>
-                    <p className="text-xs text-slate-500">Si no la ve en su bandeja de entrada, revise la carpeta de correo no deseado.</p>
+                    <p className="text-[13px] text-slate-600">Si no la ve en su bandeja de entrada, revise la carpeta de correo no deseado.</p>
+                    {/* Acceso directo: abre el Portal Cliente en el detalle de esta consulta */}
+                    <div className="border-t border-slate-100 pt-4">
+                      <Link to={`/intranetClientes?consulta=${m.consultaId}`} className={`${claseEnlacePrincipal} w-full sm:w-auto`}>
+                        Ver mi consulta <ArrowRight size={16} />
+                      </Link>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -1039,10 +1052,10 @@ export const ChatConsulta = ({ registro, onSalir, desdeAcceso = false }: PropsCh
             aria-labelledby="perfil-titulo"
           >
             <div className="flex items-center justify-between gap-3">
-              <p id="perfil-titulo" className="text-sm font-semibold text-navy-900">
+              <p id="perfil-titulo" className="text-[15px] font-bold leading-snug text-navy-900">
                 {pasoPerfil === 0 ? "Perfil tributario de su empresa" : "Condiciones que aplican a su empresa"}
               </p>
-              <div className="flex shrink-0 items-center gap-2 text-[11px] font-medium text-slate-500">
+              <div className="flex shrink-0 items-center gap-2 text-[13px] font-medium text-slate-600">
                 <span aria-live="polite">Paso {pasoPerfil + 1} de 2</span>
                 <span className="flex gap-1" aria-hidden>
                   {[0, 1].map((i) => (
@@ -1124,7 +1137,7 @@ export const ChatConsulta = ({ registro, onSalir, desdeAcceso = false }: PropsCh
             ) : (
               <div className="space-y-3.5">
                 <div role="group" aria-labelledby="perfil-titulo" aria-describedby="perfil-condiciones-ayuda">
-                  <p id="perfil-condiciones-ayuda" ref={condicionesRef} tabIndex={-1} className="mb-2 text-xs text-slate-500 outline-none">
+                  <p id="perfil-condiciones-ayuda" ref={condicionesRef} tabIndex={-1} className="mb-2.5 text-[13px] leading-snug text-slate-600 outline-none">
                     Marque todas las que correspondan. Si ninguna aplica, continúe sin marcar.
                   </p>
                   <ul className="flex flex-wrap gap-1.5">
@@ -1160,8 +1173,8 @@ export const ChatConsulta = ({ registro, onSalir, desdeAcceso = false }: PropsCh
                   </ul>
                 </div>
                 <div>
-                  <label htmlFor="perfil-info_adicional" className="mb-1.5 block text-xs font-semibold text-navy-800">
-                    Otra información de su empresa <span className="font-normal text-slate-400">· opcional</span>
+                  <label htmlFor="perfil-info_adicional" className={`mb-1.5 block ${SUBTITULO}`}>
+                    Otra información de su empresa <span className="font-medium text-slate-600">(opcional)</span>
                   </label>
                   <textarea
                     id="perfil-info_adicional"
@@ -1178,8 +1191,8 @@ export const ChatConsulta = ({ registro, onSalir, desdeAcceso = false }: PropsCh
             )}
 
             <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
-              <p className="flex items-start gap-1.5 text-[11px] leading-snug text-slate-400">
-                <Lock size={12} className="mt-px shrink-0" />
+              <p className="flex items-start gap-1.5 text-[13px] leading-snug text-slate-600">
+                <Lock size={13} className="mt-px shrink-0" />
                 Se guarda en su membresía y se usa en todas sus consultas.
               </p>
               <div className="flex flex-col-reverse gap-2 sm:flex-row">
@@ -1218,16 +1231,13 @@ export const ChatConsulta = ({ registro, onSalir, desdeAcceso = false }: PropsCh
         {fase === "consulta" && (
           <div className="space-y-3">
             <button type="button" onClick={abrirDatos} disabled={bloqueado}
-              className="inline-flex cursor-pointer items-center gap-1.5 text-xs font-semibold text-brand-700 underline-offset-2 hover:underline disabled:cursor-not-allowed disabled:opacity-50">
+              className="inline-flex cursor-pointer items-center gap-1.5 text-sm font-semibold text-brand-700 underline-offset-2 hover:underline disabled:cursor-not-allowed disabled:opacity-50">
                 <Building2 size={14} /> Actualizar el perfil de su empresa
             </button>
             <div>
-              <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-x-3">
-                <label htmlFor="consulta-chat" className="text-xs font-semibold text-navy-800">
-                  Su consulta <span className="font-normal text-slate-400">· obligatorio</span>
-                </label>
-                <span className="hidden text-[11px] text-slate-400 sm:inline">Incluya: {CONSEJOS.join(" · ").toLowerCase()}</span>
-              </div>
+              <label htmlFor="consulta-chat" className="mb-1.5 block text-[15px] font-bold leading-snug text-navy-900">
+                ¿En qué podemos ayudarle?
+              </label>
               <textarea
                 id="consulta-chat"
                 ref={consultaRef}
@@ -1244,13 +1254,13 @@ export const ChatConsulta = ({ registro, onSalir, desdeAcceso = false }: PropsCh
                     revisarAntesDeEnviar();
                   }
                 }}
-                placeholder="Escriba aquí su consulta: qué pasó, fechas, montos y qué necesita decidir."
+                placeholder="Escriba aquí su consulta tributaria o contable."
                 disabled={ocupado}
                 maxLength={MAX_CONSULTA}
                 aria-required
                 aria-invalid={!!error}
                 aria-describedby={error ? "error-chat" : "ayuda-consulta"}
-                className="block max-h-56 min-h-24 w-full resize-y rounded-xl border border-slate-200 bg-white px-4 py-3 text-base leading-relaxed text-navy-900 outline-none transition field-sizing-content placeholder:text-slate-400 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15 disabled:bg-slate-50 sm:text-sm"
+                className="block max-h-56 min-h-24 w-full resize-y rounded-xl border border-slate-300 bg-white px-4 py-3 text-base leading-relaxed text-navy-900 outline-none transition field-sizing-content placeholder:text-slate-600 focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15 disabled:bg-slate-50"
               />
             </div>
 
@@ -1289,11 +1299,11 @@ export const ChatConsulta = ({ registro, onSalir, desdeAcceso = false }: PropsCh
                 >
                   <Paperclip size={16} />
                   Adjuntar PDF
-                  <span className="text-xs text-slate-400">
+                  <span className="text-[13px] text-slate-600">
                     {archivos.length}/{MAX_ARCHIVOS}
                   </span>
                 </button>
-                <span id="ayuda-consulta" className={`text-xs ${largo > 0 && largo < MIN_CONSULTA ? "text-amber-700" : "text-slate-400"}`}>
+                <span id="ayuda-consulta" className={`text-[13px] ${largo > 0 && largo < MIN_CONSULTA ? "font-medium text-amber-700" : "text-slate-600"}`}>
                   {largo > 0 && largo < MIN_CONSULTA
                     ? `Faltan ${MIN_CONSULTA - largo} caracteres`
                     : `${entrada.length.toLocaleString("es-EC")}/${MAX_CONSULTA.toLocaleString("es-EC")}`}
@@ -1321,7 +1331,7 @@ export const ChatConsulta = ({ registro, onSalir, desdeAcceso = false }: PropsCh
                 aria-labelledby="aviso-envio"
                 className="flex flex-col gap-3 rounded-xl border border-brand-500/30 bg-brand-50 p-3.5 animate-[aparecer_.25s_ease-out] sm:flex-row sm:items-center"
               >
-                <p id="aviso-envio" className="flex flex-1 items-start gap-2 text-[13px] leading-relaxed text-navy-900">
+                <p id="aviso-envio" className="flex flex-1 items-start gap-2 text-sm leading-relaxed text-navy-900">
                   <Info size={16} className="mt-0.5 shrink-0 text-brand-600" />
                   Antes de enviar su consulta, revise si incluye cualquier otra información que nos permita tener mayor precisión en nuestra respuesta.
                 </p>
@@ -1336,8 +1346,8 @@ export const ChatConsulta = ({ registro, onSalir, desdeAcceso = false }: PropsCh
               </div>
             )}
 
-            <p className="flex items-start gap-1.5 text-[11px] leading-snug text-slate-400">
-              <Lock size={12} className="mt-px shrink-0" />
+            <p className="flex items-start gap-1.5 text-[13px] leading-snug text-slate-600">
+              <Lock size={13} className="mt-px shrink-0" />
               <span>
                 Sus documentos se guardan de forma privada y solo los ve nuestro equipo. Al enviar acepta la{" "}
                 <Link to="/politicas-de-privacidad" className="underline hover:text-navy-800">
@@ -1359,14 +1369,9 @@ export const ChatConsulta = ({ registro, onSalir, desdeAcceso = false }: PropsCh
             </p>
             <div className="flex flex-col gap-2 sm:flex-row">
               {prueba && prueba.restantes > 0 ? (
-                <>
-                  <Link to="/intranetClientes" className={claseSecundario}>
-                    Ver mis consultas
-                  </Link>
-                  <BotonPrincipal onClick={otraConsulta} disabled={bloqueado}>
-                    <RotateCcw size={16} /> Hacer otra consulta
-                  </BotonPrincipal>
-                </>
+                <button type="button" onClick={otraConsulta} disabled={bloqueado} className={claseSecundario}>
+                  <RotateCcw size={16} /> Hacer otra consulta
+                </button>
               ) : (
                 <a
                   href="/soluciones/membresia#planes"

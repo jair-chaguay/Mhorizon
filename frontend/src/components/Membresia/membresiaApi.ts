@@ -1,6 +1,7 @@
 // Membresía tributaria: llamadas al servidor y reglas compartidas entre el modal de registro y el chat.
-// Los límites y el formato del RUC coinciden con MembresiaRegistroController.php y Membresia.php.
+// Los límites coinciden con MembresiaRegistroController.php y Membresia.php.
 import api from '../../api/axios';
+import { validarEstructuraRUC } from '../../validarRuc';
 
 export const LIMITE_CONSULTAS = 10;
 export const DIAS_PRUEBA = 30;
@@ -97,18 +98,14 @@ export const CIUDADES = ['Guayaquil', 'Quito', 'Cuenca', 'Manta', 'Machala', 'Am
 
 export const soloDigitos = (v: string) => v.replace(/\D/g, '');
 
-// 13 dígitos, provincia 01–24 o 30, tercer dígito 0–6 o 9 y establecimiento distinto de 000 (igual que el servidor)
+// El mismo validador del Directorio de clientes de la intranet, con mensajes para el cliente
 export const errorRuc = (valor: string): string | null => {
     const r = soloDigitos(valor);
     if (!r) return 'Escriba su RUC para continuar.';
     if (r.length < 13) return `El RUC tiene 13 dígitos; faltan ${13 - r.length}.`;
     if (r.length > 13) return 'El RUC tiene 13 dígitos.';
-    const provincia = Number(r.slice(0, 2));
-    const tercero = Number(r[2]);
-    if (!((provincia >= 1 && provincia <= 24) || provincia === 30) || !(tercero <= 6 || tercero === 9) || r.slice(10) === '000') {
-        return 'Revise el RUC: debe tener 13 dígitos y terminar en 001.';
-    }
-    return null;
+    if (!r.endsWith('001')) return 'Todo RUC termina en 001. Revise los últimos números.';
+    return validarEstructuraRUC(r).valido ? null : 'Este RUC no es válido. Revise que esté escrito igual que en su certificado del SRI.';
 };
 
 export const errorCorreo = (v: string): string | null =>

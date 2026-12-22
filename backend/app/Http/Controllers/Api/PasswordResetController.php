@@ -18,7 +18,7 @@ class PasswordResetController extends Controller
     {
         $request->validate(['email' => 'required|email']);
 
-        $user = Usuario::where('correo', $request->email)->first();
+        $user = $this->cuenta($request->email);
         if (!$user) {
             return response()->json(['message' => 'No encontramos un usuario con ese correo.'], 404);
         }
@@ -30,9 +30,16 @@ class PasswordResetController extends Controller
             ['token' => Hash::make($codigo), 'created_at' => Carbon::now()]
         );
 
-        Mail::to($request->email)->send(new SendOtpMail($codigo));
+        Mail::to($request->email)->send(new SendOtpMail($codigo, trim($user->nombre . ' ' . $user->apellido)));
 
         return response()->json(['message' => 'Código enviado con éxito.'], 200);
+    }
+
+    // Primero la cuenta que ingresa con ese correo. Si nadie ingresa con él, la del cliente que lo tiene como
+    // correo principal en su ficha. El correo personal no recupera contraseñas.
+    private function cuenta(string $correo): ?Usuario
+    {
+        return Usuario::conCorreoDeAcceso($correo)->first() ?? Usuario::where('correo', $correo)->first();
     }
 
     public function verifyOtp(Request $request)
@@ -77,7 +84,10 @@ class PasswordResetController extends Controller
             return response()->json(['message' => 'Token inválido o expirado.'], 400);
         }
 
-        $user = Usuario::where('correo', $request->email)->first();
+        $user = $this->cuenta($request->email);
+        if (!$user) {
+            return response()->json(['message' => 'No encontramos un usuario con ese correo.'], 404);
+        }
         $user->password_hash = Hash::make($request->password);
         $user->save();
 

@@ -1,38 +1,12 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <style>
-        body { font-family: Arial, sans-serif; color: #333; line-height: 1.6; }
-        .container { max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #eee; border-radius: 8px; }
-        .header { background-color: #002f6c; color: white; padding: 10px 20px; border-radius: 8px 8px 0 0; text-align: center; }
-        .content { padding: 20px; background-color: #f9f9f9; }
-        .field { margin-bottom: 15px; }
-        .label { font-weight: bold; color: #555; }
-    </style>
-</head>
-<body>
-    <div class="container">
-        <div class="header">
-            <h2>¡Nuevo Prospecto Registrado!</h2>
-        </div>
-        <div class="content">
-            <p>Se ha registrado un nuevo usuario desde el modal del sitio web:</p>
-            
-            <div class="field">
-                <span class="label">Nombre:</span> 
-                {{ $lead->nombres ?? 'No especificó nombre' }}
-            </div>
-            
-            <div class="field">
-                <span class="label">Correo Electrónico:</span> 
-                <a href="mailto:{{ $lead->email }}">{{ $lead->email }}</a>
-            </div>
+@extends('emails.plantilla')
 
-            <div class="field">
-                <span class="label">Fecha de registro:</span> 
-                {{ $lead->created_at->format('d/m/Y H:i:s') }}
-            </div>
-        </div>
-    </div>
-</body>
-</html>
+@section('contenido')
+    <p style="margin: 0 0 16px;">Estimado equipo:</p>
+    <p style="margin: 0 0 16px;">Una persona se suscribió a los informativos de MHORIZON desde el sitio web:</p>
+    @include('emails.partials.datos', ['datos' => [
+        'Nombre' => $lead->nombres ?: 'No lo indicó',
+        'Correo' => $lead->email,
+        'Fecha de registro' => $lead->created_at->locale('es')->translatedFormat('j \d\e F \d\e Y, H:i'),
+    ]])
+    <p style="margin: 0;">El contacto quedó guardado en la base de suscriptores.</p>
+@endsection

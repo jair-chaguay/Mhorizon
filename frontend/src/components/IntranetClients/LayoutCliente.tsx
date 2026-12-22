@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import SidebarCliente from './SidebarCliente';
 import HeaderCliente from './HeaderCliente';
 import DashboardCliente from './views/DashboardCliente';
@@ -14,8 +15,11 @@ const LayoutCliente: React.FC = () => {
     // Los miembros de la membresía no tienen Panel ni Biblioteca: entran directo a Mis Consultas
     const [miembro] = useState(esMiembro);
     const inicio: [ViewClienteID, string] = miembro ? ['consultas-view', 'Mis Consultas'] : ['dashboard-view', 'Dashboard'];
-    const [activeView, setActiveView] = useState<ViewClienteID>(inicio[0]);
-    const [viewTitle, setViewTitle] = useState(inicio[1]);
+    // /intranetClientes?consulta=163 (enlace de "Consulta recibida") abre Mis Consultas con esa consulta
+    const [parametros] = useSearchParams();
+    const [entrada] = useState<[ViewClienteID, string]>(parametros.has('consulta') ? ['consultas-view', 'Mis Consultas'] : inicio);
+    const [activeView, setActiveView] = useState<ViewClienteID>(entrada[0]);
+    const [viewTitle, setViewTitle] = useState(entrada[1]);
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
     useEffect(() => {

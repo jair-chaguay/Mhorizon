@@ -1,27 +1,26 @@
-<div style="font-family: Arial, sans-serif; color: #1f2937; font-size: 14px; line-height: 1.6; max-width: 600px;">
-    <p>Estimado(a) {{ $m->nombre }}:</p>
+@extends('emails.plantilla')
 
-    <p>
-        Su <strong>prueba gratis</strong> de la Membresía de Consulta Tributaria MHORIZON para {{ $m->empresa }} (RUC {{ $m->ruc }}) ha terminado:
+@section('contenido')
+    @include('emails.partials.saludo', ['nombre' => $m->nombre])
+
+    <p style="margin: 0 0 16px;">
+        Le informamos que la prueba gratis de la Membresía MHORIZON para {{ $m->empresa }} (RUC {{ $m->ruc }}) ha finalizado:
         @if ($porConsultas)
         ya utilizó sus {{ $m->limite() }} consultas.
         @else
         se cumplieron los {{ \App\Models\Membresia::DIAS_PRUEBA }} días.
         @endif
+        Gracias por permitirnos acompañarle durante este tiempo.
     </p>
+    <p style="margin: 0 0 16px;">Para seguir contando con el respaldo de nuestros especialistas, solicite la activación de su membresía desde el Portal Cliente:</p>
+    @include('emails.partials.boton', ['url' => 'https://mhorizon.com.ec/loginPage', 'texto' => 'Activar mi membresía'])
 
-    <p>Si desea contratar y continuar con los beneficios de la membresía, contáctenos al <strong>098 364 3310</strong> (llamada o WhatsApp):</p>
-
+    <p style="margin: 0 0 16px;">Si prefiere conversarlo antes, un asesor le atenderá por WhatsApp o por llamada al <span style="white-space: nowrap;">098 364 3310</span>:</p>
     @include('emails.partials.boton', [
-    'url' => 'https://wa.me/593983643310?text=' . rawurlencode('Hola, terminó mi prueba gratis y quiero continuar con la Membresía MHORIZON. RUC ' . $m->ruc),
-    'texto' => 'Escribir por WhatsApp',
-    'color' => '#25A244',
+        'url' => 'https://wa.me/593983643310?text=' . rawurlencode('Hola, terminó mi prueba gratis y quiero continuar con la Membresía MHORIZON. RUC ' . $m->ruc),
+        'texto' => 'Hablar con un asesor',
+        'secundario' => true,
     ])
 
-    <p>Sus consultas e informes siguen disponibles en el Portal Cliente:</p>
-    @include('emails.partials.boton', ['url' => 'https://mhorizon.com.ec/loginPage', 'texto' => 'Ir al Portal Cliente', 'color' => '#0A2C5E'])
-
-    <p>Sus consultas e informes siguen disponibles en el Portal Cliente: <a href="https://mhorizon.com.ec/loginPage">mhorizon.com.ec/loginPage</a>.</p>
-
-    <p>Saludos,<br>MHORIZON<br>www.mhorizon.com.ec</p>
-</div>
+    <p style="margin: 0;">Sus consultas e informes siguen disponibles en el Portal Cliente. Agradecemos la confianza depositada en MHORIZON.</p>
+@endsection

@@ -117,7 +117,7 @@ const ModalCrearUsuario: React.FC<ModalCrearUsuarioProps> = ({ isOpen, onClose, 
                 <Campo etiqueta="Correo corporativo" htmlFor="usuario-correo" ayuda="Con este correo ingresa a la intranet.">
                     <input id="usuario-correo" type="email" required value={formData.correo} onChange={set('correo')} className={CAMPO} autoComplete="off" />
                 </Campo>
-                <Campo etiqueta="Correo personal" htmlFor="usuario-correo-personal" opcional>
+                <Campo etiqueta="Correo personal" htmlFor="usuario-correo-personal" opcional ayuda="Solo recibe avisos. No sirve para ingresar.">
                     <input id="usuario-correo-personal" type="email" value={formData.correo_personal} onChange={set('correo_personal')} className={CAMPO} autoComplete="off" />
                 </Campo>
                 <Campo etiqueta="Cargo" htmlFor="usuario-cargo" opcional>

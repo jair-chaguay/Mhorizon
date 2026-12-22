@@ -1,44 +1,28 @@
 {{--
-  Botón que se ve bien en Gmail, Apple Mail, Outlook nuevo y Outlook 2007–2019 de Windows.
-  Uso: @include('emails.partials.boton', ['url' => $url, 'texto' => 'Ir al portal'])
-  Opcionales: 'ancho' (px), 'alto' (px), 'color', 'enlace' => true (muestra el link en texto pequeño debajo)
+  Botón redondeado que se ve igual en cualquier correo.
+  - Outlook clásico de Windows (que usa Word) no redondea las celdas: ahí el botón se dibuja con VML (roundrect),
+    que es su formato propio. Solo lo lee ese programa y necesita un ancho fijo, que se calcula según el texto.
+  - Los demás (Outlook nuevo y web, Gmail, Apple Mail, celulares) usan la celda con color y esquinas redondeadas.
+
+  Uso: @include('emails.partials.boton', ['url' => $url, 'texto' => 'Ir al Portal Cliente'])
+  Opcional: 'secundario' => true (azul marino, para la segunda acción)
 --}}
 @php
-$color = $color ?? '#D4681C';
-$ancho = (int) ($ancho ?? 260);
-$alto = (int) ($alto ?? 44);
-$enlace = $enlace ?? false;
-
-// Estilos armados aquí para no mezclar Blade dentro del CSS
-$estiloVml = "height:{$alto}px;v-text-anchor:middle;width:{$ancho}px;";
-$estiloTexto = 'color:#ffffff;font-family:Arial,sans-serif;font-size:15px;font-weight:bold;';
-$estiloBoton = "display:inline-block;width:{$ancho}px;background-color:{$color};"
-. "color:#ffffff;font-family:Arial,sans-serif;font-size:15px;font-weight:bold;"
-. "line-height:{$alto}px;text-align:center;text-decoration:none;border-radius:6px;"
-. "-webkit-text-size-adjust:none;mso-hide:all;";
-$atributoBoton = 'style="' . e($estiloBoton) . '"';
+$fondo = ($secundario ?? false) ? '#171e27' : '#d4681c';
+$rotulo = mb_strtoupper($texto);
+$ancho = (int) round(mb_strlen($rotulo) * 9.2 + 48);
 @endphp
-<table role="presentation" border="0" cellpadding="0" cellspacing="0" style="margin: 16px 0; border-collapse: collapse;">
+<!--[if mso]>
+<table role="presentation" border="0" cellpadding="0" cellspacing="0"><tr><td style="padding: 0 0 20px;">
+<v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="{{ $url }}" style="height: 42px; v-text-anchor: middle; width: {{ $ancho }}px;" arcsize="19%" stroked="f" fillcolor="{{ $fondo }}"><w:anchorlock/><center style="color: #ffffff; font-family: Arial, sans-serif; font-size: 14px; font-weight: bold; text-decoration: none;">{{ $rotulo }}</center></v:roundrect>
+</td></tr></table>
+<![endif]-->
+<!--[if !mso]><!-->
+<table role="presentation" class="boton" border="0" cellpadding="0" cellspacing="0" style="margin: 0 0 20px; border-collapse: separate;">
     <tr>
-        <td align="center">
-            <!--[if mso]>
-            <v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word"
-                href="{{ $url }}" style="{{ $estiloVml }}" arcsize="14%" stroke="f" fillcolor="{{ $color }}">
-                <w:anchorlock/>
-                <center style="{{ $estiloTexto }}">{{ $texto }}</center>
-            </v:roundrect>
-            <![endif]-->
-            <!--[if !mso]><!-- -->
-            <a href="{{ $url }}" target="_blank" {!! $atributoBoton !!}>{{ $texto }}</a>
-            <!--<![endif]-->
+        <td align="center" valign="middle" bgcolor="{{ $fondo }}" style="background-color: {{ $fondo }}; border-radius: 8px;">
+            <a href="{{ $url }}" target="_blank" style="display: inline-block; padding: 11px 22px; background-color: {{ $fondo }}; border-radius: 8px; font-family: Arial, sans-serif; font-size: 14px; line-height: 20px; font-weight: bold; color: #ffffff; text-decoration: none; text-align: center;"><span style="color: #ffffff; text-decoration: none;">{{ $rotulo }}</span></a>
         </td>
     </tr>
-    @if ($enlace)
-    <tr>
-        <td style="padding-top: 8px; font-family: Arial, sans-serif; font-size: 12px; color: #6b7280;">
-            Si el botón no abre, copie este enlace en su navegador:<br>
-            <a href="{{ $url }}" style="color: #6b7280; word-break: break-all;">{{ $url }}</a>
-        </td>
-    </tr>
-    @endif
 </table>
+<!--<![endif]-->
