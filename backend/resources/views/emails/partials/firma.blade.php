@@ -6,7 +6,7 @@
 @php
     $banner = [
         'milton' => ['firma-milton-montece.png', 'Milton Montecé, Partner Manager'],
-        'membresia' => ['firma-membresia-tributaria.png', 'MHORIZON, Membresía Tributaria'],
+        'membresia' => ['firma-membresia-tributaria.png', 'MHORIZON, Membresía Tributaria, consulta tributaria y contable'],
     ][$firma] ?? null;
 @endphp
 <p style="margin: 24px 0 14px;">Saludos cordiales,</p>

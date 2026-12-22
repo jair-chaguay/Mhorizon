@@ -138,7 +138,7 @@ class CorreosTest extends TestCase
             $this->assertStringContainsString('Saludos cordiales,', $texto, "$nombre: firma");
             $despedida = trim(explode('Saludos cordiales,', $texto)[1]);
             $banner = in_array($nombre, ['respuesta', 'info', 'aclaracion'], true) ? 'Milton Montecé, Partner Manager'
-                : (in_array($nombre, $membresia, true) ? 'MHORIZON, Membresía Tributaria' : null);
+                : (in_array($nombre, $membresia, true) ? 'MHORIZON, Membresía Tributaria, consulta tributaria y contable' : null);
             if ($banner) {
                 $this->assertSame('', $despedida, "$nombre: solo el banner");
                 $this->assertSame(1, substr_count($html, '<img'), "$nombre: una sola imagen");
