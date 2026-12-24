@@ -1322,7 +1322,7 @@ const Membresias: React.FC<Props> = ({ solicitudes, actualizarSolicitudes, abier
         document.body,
       )}
 
-      {solicitud && (
+      {solicitud && createPortal(
         <RevisarSolicitud
           key={solicitud.id}
           s={solicitud}
@@ -1333,7 +1333,8 @@ const Membresias: React.FC<Props> = ({ solicitudes, actualizarSolicitudes, abier
             void actualizarSolicitudes();
             void cargar();
           }}
-        />
+        />,
+        document.body,
       )}
       {nueva && <DialogoNueva onCerrar={() => setNueva(false)} onHecho={(texto) => { setNueva(false); setAviso({ tipo: 'ok', texto }); setPestana('todas'); cargar(); }} />}
       {dialogo?.tipo === 'activar' && <DialogoActivar m={dialogo.m} onCerrar={() => setDialogo(null)} onHecho={alTerminar} />}

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { ExternalLink, Loader2, X } from 'lucide-react';
 import { BOTON_SECUNDARIO } from './estilos';
 
@@ -38,7 +39,8 @@ export const VisorPdf = ({ titulo, obtener, onClose }: { titulo: string; obtener
     };
   }, [onClose]);
 
-  return (
+  // Fuera del contenido de la página: dentro quedaría debajo del menú lateral y del encabezado
+  return createPortal(
     <div className="font-intranet fixed inset-0 z-[150] flex items-center justify-center bg-slate-900/50 p-4 lg:p-8" onClick={onClose}>
       <div role="dialog" aria-modal="true" aria-label={titulo} onClick={(e) => e.stopPropagation()} className="flex h-full w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
         <header className="flex items-center gap-3 border-b border-slate-200 px-5 py-3">
@@ -60,6 +62,7 @@ export const VisorPdf = ({ titulo, obtener, onClose }: { titulo: string; obtener
           </p>
         )}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 };

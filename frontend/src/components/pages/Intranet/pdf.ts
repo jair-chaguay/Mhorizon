@@ -1,7 +1,10 @@
 import api from '../../../api/axios';
 
 // Informe que recibió el cliente con la respuesta de su consulta
-export const pdfEnviado = async (consultaId: number): Promise<Blob> => (await api.get(`/consultas-tributarias/${consultaId}/documento`, { responseType: 'blob' })).data;
+export const pdfEnviado = async (consultaId: number): Promise<Blob> => {
+  const { data } = await api.get(`/consultas-tributarias/${consultaId}/documento`, { responseType: 'blob' });
+  return new Blob([data as Blob], { type: 'application/pdf' });
+};
 
 // Abre un PDF en otra pestaña. La pestaña se abre antes de pedir el archivo para que el navegador no la bloquee
 export const abrirEnPestana = async (obtener: () => Promise<Blob>, alFallar: () => void) => {
