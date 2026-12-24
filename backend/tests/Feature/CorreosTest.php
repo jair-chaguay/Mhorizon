@@ -16,6 +16,7 @@ use App\Mail\NotificacionMembresia;
 use App\Mail\NuevoCorreoInformativoMail;
 use App\Mail\ObligacionSubidaMail;
 use App\Mail\PagoMembresiaMail;
+use App\Mail\AclaracionRecibidaMail;
 use App\Mail\RespuestaAclaracionMail;
 use App\Mail\RespuestaConsultaMail;
 use App\Mail\ResultadosCalculadoraMail;
@@ -69,11 +70,11 @@ class CorreosTest extends TestCase
         ], $cambios));
     }
 
-    private function aclaracion(string $respuesta): RespuestaAclaracionMail
+    private function aclaracion(string $respuesta, array $anteriores = []): RespuestaAclaracionMail
     {
         $a = (new ConsultaAclaracion)->forceFill(['id' => 1, 'consulta_id' => 18, 'pregunta' => '¿Aplica también al IVA?', 'respuesta' => $respuesta]);
 
-        return new RespuestaAclaracionMail($a->setRelation('consulta', $this->consulta()));
+        return new RespuestaAclaracionMail($a->setRelation('consulta', $this->consulta(['respondida_at' => '2026-12-22 09:30:00'])->setRelation('aclaraciones', collect($anteriores))));
     }
 
     /** @return array<string, Mailable> */
@@ -93,6 +94,7 @@ class CorreosTest extends TestCase
             'respuesta' => new RespuestaConsultaMail($this->consulta(), 'pdf'),
             'info' => new SolicitudInformacionMail($this->consulta(), "Estimado(a) Yofel Mera:\n\nIndique:\n\n- El monto\n- La fecha"),
             'aclaracion' => $this->aclaracion('Sí, aplica también al IVA.'),
+            'aclaracion_equipo' => new AclaracionRecibidaMail($this->aclaracion('')->aclaracion),
             'registro' => new MembresiaRegistroMail($this->membresia(), true, 'creada'),
             'registro_equipo_crea' => new MembresiaRegistroMail($this->membresia(['origen' => 'manual']), true, 'creada_por_equipo'),
             'registro_aviso' => new MembresiaRegistroMail($this->membresia(), false, 'creada'),
@@ -135,7 +137,11 @@ class CorreosTest extends TestCase
             $this->assertDoesNotMatchRegularExpression('/Si el botón no abre|MHORIZON ECUADOR S\.A\./u', $texto, "$nombre: pie de página");
 
             // Firma: solo el banner, el de Milton en sus tres correos y el del equipo en los demás
-            $this->assertSame('', trim(explode('Saludos cordiales,', $texto)[1] ?? 'sin firma'), "$nombre: solo el banner");
+            // (en la aclaración, después del banner van citados los mensajes anteriores del mismo correo)
+            $despues = trim(explode('Saludos cordiales,', $texto)[1] ?? 'sin firma');
+            $nombre === 'aclaracion'
+                ? $this->assertStringStartsWith('El 22 de diciembre de 2026, 09:30, Milton Montecé escribió: Estimado(a) Yofel Mera:', $despues)
+                : $this->assertSame('', $despues, "$nombre: solo el banner");
             $banner = in_array($nombre, ['respuesta', 'info', 'aclaracion'], true) ? 'Milton Montecé, Partner Manager'
                 : 'Equipo MHORIZON, consultoría empresarial';
             $this->assertSame(1, substr_count($html, '<img'), "$nombre: una sola imagen");
@@ -228,10 +234,43 @@ class CorreosTest extends TestCase
         (new MembresiaRecordatorioPagoMail($this->membresia(['origen' => 'pago'])))->assertDontSeeInHtml('oferta por lanzamiento')->assertSeeInHtml('Un asesor le enviará la factura.');
     }
 
+    public function test_las_aclaraciones_llegan_en_el_mismo_correo_de_la_respuesta(): void
+    {
+        $anterior = (new ConsultaAclaracion)->forceFill([
+            'id' => 7, 'consulta_id' => 18, 'pregunta' => '¿Y si pagué en efectivo?', 'respuesta' => "Estimado Yofel:\n\nEn efectivo no aplica.", 'estado' => 'enviada', 'respondida_at' => '2026-12-23 11:00:00',
+        ])->setRelation('consulta', $this->consulta());
+        $borrador = (new ConsultaAclaracion)->forceFill(['id' => 8, 'consulta_id' => 18, 'pregunta' => 'Sin responder', 'respuesta' => 'Borrador interno', 'estado' => 'por_revisar']);
+
+        foreach ([new RespuestaConsultaMail($this->consulta(), 'pdf'), $this->aclaracion('Sí, aplica.'), $this->aclaracion('Sí, aplica.', [$anterior, $borrador])] as $correo) {
+            CorreoMilton::enviar('yofel@empresa.ec', $correo);
+        }
+        [$respuesta, $primera, $segunda] = Mail::mailer('array')->getSymfonyTransport()->messages()->map(fn ($m) => $m->getOriginalMessage())->all();
+        $valor = fn ($correo, $campo) => $correo->getHeaders()->get($campo)?->getBodyAsString();
+        $id = $valor($respuesta, 'Message-ID');
+
+        // Mismo asunto con "Re:", mismo remitente y mismo destinatario, como respuesta al correo de la consulta
+        $this->assertMatchesRegularExpression('/^<ctc-18\.[0-9a-f]{20}@mhorizon\.com\.ec>$/', $id);
+        $this->assertStringNotContainsString(str_repeat('a', 10), $id);
+        $this->assertSame('Respuesta a su consulta tributaria N.º CTC-18', $respuesta->getSubject());
+        foreach ([$primera, $segunda] as $m) {
+            $this->assertSame('Re: ' . $respuesta->getSubject(), $m->getSubject());
+            $this->assertEquals($respuesta->getFrom(), $m->getFrom());
+            $this->assertEquals($respuesta->getTo(), $m->getTo());
+        }
+        $this->assertSame([$id, $id], [$valor($primera, 'In-Reply-To'), $valor($primera, 'References')]);
+
+        // La siguiente aclaración continúa la última que recibió el cliente; lo que sigue en revisión no se cita
+        $this->assertSame('<' . $anterior->idCorreo() . '>', $valor($segunda, 'In-Reply-To'));
+        $this->assertSame($id . ' <' . $anterior->idCorreo() . '>', $valor($segunda, 'References'));
+        $texto = preg_replace('/\s+/u', ' ', $segunda->getTextBody());
+        $this->assertStringContainsString('El 23 de diciembre de 2026, 11:00, Milton Montecé escribió: Su pregunta: ¿Y si pagué en efectivo? En efectivo no aplica. El 22 de diciembre de 2026, 09:30, Milton Montecé escribió:', $texto);
+        $this->assertStringNotContainsString('Borrador interno', $segunda->getHtmlBody() . $texto);
+    }
+
     public function test_aclaracion_no_repite_el_saludo(): void
     {
         $html = $this->aclaracion("Estimado(a) Yofel Mera:\n\nSí, aplica también al IVA.")->render();
-        $this->assertSame(1, substr_count($html, 'Estimado(a)'));
+        $this->assertSame(1, substr_count(explode('escribió:', $html)[0], 'Estimado(a)')); // antes de los mensajes citados
         $this->assertStringContainsString('Sí, aplica también al IVA.', $html);
     }
 

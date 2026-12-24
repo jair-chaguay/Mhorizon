@@ -3,9 +3,13 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Mail\AclaracionRecibidaMail;
 use App\Models\ConsultaTributaria;
+use App\Services\CorreoMilton;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 
 class ConsultaSeguimientoController extends Controller
 {
@@ -75,17 +79,26 @@ class ConsultaSeguimientoController extends Controller
             'pregunta.max'      => 'La pregunta debe ser breve (máximo 800 caracteres). Si es un tema nuevo, envíe una consulta nueva.',
         ]);
 
-        return DB::transaction(function () use ($token, $data) {
+        $aclaracion = DB::transaction(function () use ($token, $data) {
             $consulta = ConsultaTributaria::where('token', $token)->lockForUpdate()->firstOrFail();
 
-            if (!$consulta->admiteAclaraciones()) {
-                return response()->json(['message' => 'Podrá solicitar aclaraciones cuando reciba la respuesta de su consulta.'], 409);
-            }
-
-            $consulta->aclaraciones()->create(['pregunta' => trim($data['pregunta']), 'estado' => 'pendiente']);
-
-            return response()->json(['success' => true] + $this->formato($this->buscar($token)), 201);
+            return $consulta->admiteAclaraciones()
+                ? $consulta->aclaraciones()->create(['pregunta' => trim($data['pregunta']), 'estado' => 'pendiente'])
+                : null;
         });
+
+        if (!$aclaracion) {
+            return response()->json(['message' => 'Podrá solicitar aclaraciones cuando reciba la respuesta de su consulta.'], 409);
+        }
+
+        // Aviso al equipo. Si el correo falla, la aclaración igual queda registrada y se ve en la intranet
+        try {
+            Mail::to(CorreoMilton::EQUIPO)->send(new AclaracionRecibidaMail($aclaracion));
+        } catch (\Throwable $e) {
+            Log::error('No se pudo avisar al equipo de la aclaración', ['aclaracion' => $aclaracion->id, 'error' => $e->getMessage()]);
+        }
+
+        return response()->json(['success' => true] + $this->formato($this->buscar($token)), 201);
     }
 
     public function completar(Request $request, string $token)

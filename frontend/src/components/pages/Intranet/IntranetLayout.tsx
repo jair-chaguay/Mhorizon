@@ -1,5 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import Sidebar from './SideBar';
 import Header from './Header';
 import Directorio from './views/Directorio';
@@ -21,17 +22,27 @@ import ModalAñadirObligacion from './modals/ModalAñadirObligacion';
 import ModalEditarObligacion from './modals/ModalEditarObligacion';
 import { Usuario } from './views/Usuario';
 import ModalCrearUsuario from './modals/ModalCrearUsuario';
-import ConsultasTributarias from './views/ConsultasTributarias';
+import ConsultasTributarias, { type LugarConsultorias } from './views/ConsultasTributarias';
 import MisConsultorias from './views/MisConsultorias';
 import ConsultoriasEquipo from './views/ConsultoriasEquipo';
 import Membresias from './views/Membresias';
+import { AvisoNueva, Campana } from './Notificaciones';
+import { useAclaracionesPendientes, type RefAclaracion } from './aclaraciones';
+
+const aclaracionDelEnlace = (valor: string | null): RefAclaracion | null => {
+    const [, consulta, id] = valor?.match(/^(\d+)-(\d+)$/) ?? [];
+    return id ? { id: Number(id), consulta_id: Number(consulta) } : null;
+};
 
 const IntranetLayout: React.FC = () => {
     const [crearConfig, setCrearConfig] = useState<any>({ title: '', placeholder: '', type: 'ROOT', parentId: null });
     const [refreshSignal, setRefreshSignal] = useState(0);
     const triggerRefresh = () => setRefreshSignal(prev => prev + 1);
-    const [activeView, setActiveView] = useState<ViewID>('view-directorio');
-    const [bibliotecaDirectTo, setBibliotecaDirectTo] = useState<{ clienteId: number; periodoId: number } | null>(null); const [viewTitle, setViewTitle] = useState('Directorio de Clientes');
+    // El correo que recibe el equipo abre directamente la aclaración: /intranet?aclaracion=18-2 es la aclaración 2 de la CTC-18
+    const [parametros, setParametros] = useSearchParams();
+    const [enlazada] = useState(() => aclaracionDelEnlace(parametros.get('aclaracion')));
+    const [activeView, setActiveView] = useState<ViewID>(enlazada ? 'view-consultas' : 'view-directorio');
+    const [bibliotecaDirectTo, setBibliotecaDirectTo] = useState<{ clienteId: number; periodoId: number } | null>(null); const [viewTitle, setViewTitle] = useState(enlazada ? 'Consultorías' : 'Directorio de Clientes');
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
     const [infoAEditar, setInfoAEditar] = useState<any>(null);
 
@@ -55,6 +66,21 @@ const IntranetLayout: React.FC = () => {
     const [usuarioAEditar, setUsuarioAEditar] = useState<any>(null);
     const [isEditarObligacionOpen, setIsEditarObligacionOpen] = useState(false);
     const [obligacionAEditar, setObligacionAEditar] = useState<any>(null);
+
+    // Aclaraciones de los clientes: campana, aviso al llegar una nueva y sección de Consultorías
+    const { pendientes, error: errorPendientes, actualizar: actualizarPendientes, nueva, cerrarNueva } = useAclaracionesPendientes();
+    const [lugarConsultorias, setLugarConsultorias] = useState<LugarConsultorias>({ seccion: enlazada ? 'aclaraciones' : 'consultas', aclaracion: enlazada });
+    const abrirAclaraciones = (aclaracion: RefAclaracion | null) => {
+        cerrarNueva();
+        setLugarConsultorias({ seccion: 'aclaraciones', aclaracion: aclaracion && { id: aclaracion.id, consulta_id: aclaracion.consulta_id } });
+        setActiveView('view-consultas');
+        setViewTitle('Consultorías');
+    };
+
+    // Ya abierta, se quita de la dirección para que al recargar la página no vuelva a abrirse
+    useEffect(() => {
+        if (enlazada) setParametros({}, { replace: true });
+    }, [enlazada, setParametros]);
 
     const handleConfirmEliminar = async () => {
         try {
@@ -126,6 +152,7 @@ const IntranetLayout: React.FC = () => {
     const handleViewChange = (viewId: ViewID, title: string, isJump: boolean = false) => {
         setActiveView(viewId);
         setViewTitle(title);
+        setLugarConsultorias({ seccion: 'consultas', aclaracion: null });
         setIsSidebarOpen(false);
         if (!isJump) {
             setBibliotecaDirectTo(null);
@@ -141,10 +168,13 @@ const IntranetLayout: React.FC = () => {
                 setIsOpen={setIsSidebarOpen}
             />
 
+            {nueva && <AvisoNueva aclaracion={nueva} onAbrir={abrirAclaraciones} onCerrar={cerrarNueva} />}
+
             <div className="flex-1 min-w-0 flex flex-col h-screen overflow-hidden bg-[#f4f5f7] relative">
                 <Header
                     title={viewTitle}
                     onOpenSidebar={() => setIsSidebarOpen(true)}
+                    notificaciones={<Campana pendientes={pendientes ?? []} onAbrir={abrirAclaraciones} onVerTodas={() => abrirAclaraciones(null)} onDesplegar={cerrarNueva} />}
                 />
 
                 <main className="flex-1 overflow-y-auto p-4 lg:p-8 no-scrollbar relative z-10 bg-[#f4f5f7]">
@@ -157,7 +187,16 @@ const IntranetLayout: React.FC = () => {
                         )}
 
                         {activeView === 'view-consultas' && (
-                            <ConsultasTributarias />
+                            <ConsultasTributarias
+                                lugar={lugarConsultorias}
+                                onLugar={(l) => {
+                                    if (l.seccion === 'aclaraciones') cerrarNueva();
+                                    setLugarConsultorias(l);
+                                }}
+                                pendientes={pendientes}
+                                errorPendientes={errorPendientes}
+                                actualizarPendientes={actualizarPendientes}
+                            />
                         )}
 
                         {activeView === 'view-mis-consultorias' && (

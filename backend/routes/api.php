@@ -92,6 +92,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/cliente', [ClienteController::class, 'index']);
         Route::delete('/cliente/{id}', [ClienteController::class, 'destroy']);
          Route::get('/consultas-tributarias', [ConsultaTributariaAdminController::class, 'index']);
+        Route::get('/consultas-tributarias/aclaraciones-pendientes', [ConsultaTributariaAdminController::class, 'aclaracionesPendientes']);
         Route::get('/consultas-tributarias/{id}', [ConsultaTributariaAdminController::class, 'show']);
         Route::put('/consultas-tributarias/{id}', [ConsultaTributariaAdminController::class, 'guardar']);
         Route::get('/consultas-tributarias/{id}/archivo/{indice}', [ConsultaTributariaAdminController::class, 'archivo']);

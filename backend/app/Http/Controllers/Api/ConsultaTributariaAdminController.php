@@ -309,6 +309,26 @@ class ConsultaTributariaAdminController extends Controller
         return response()->json(['success' => true, 'message' => 'Se pidió la información a ' . $consulta->consultante->correo]);
     }
 
+    // Aclaraciones sin responder, de la más antigua a la más reciente: la lista y la campana de la intranet
+    public function aclaracionesPendientes()
+    {
+        return response()->json(
+            ConsultaAclaracion::with(['consulta:id,consultante_id,asunto', 'consulta.consultante:id,nombres,empresa'])
+                ->where('estado', '!=', 'enviada')
+                ->orderBy('id')
+                ->get()
+                ->map(fn ($a) => [
+                    'id'          => $a->id,
+                    'consulta_id' => $a->consulta_id,
+                    'pregunta'    => $a->pregunta,
+                    'estado'      => $a->estado,
+                    'creada'      => $a->created_at?->toIso8601String(),
+                    'cliente'     => $a->consulta->consultante?->nombres,
+                    'empresa'     => $a->consulta->consultante?->empresa,
+                ])
+        );
+    }
+
     public function guardarAclaracion(Request $request, int $id, int $aclaracion)
     {
         $data = $request->validate(['respuesta' => 'required|string|max:20000']);
@@ -347,7 +367,7 @@ class ConsultaTributariaAdminController extends Controller
             'enviada_por'   => $request->user()->id,
         ]);
 
-        return response()->json(['success' => true, 'message' => 'Aclaración enviada a ' . $a->consulta->consultante->correo]);
+        return response()->json(['success' => true, 'message' => 'Aclaración enviada a ' . $a->consulta->consultante->correo . ', en el mismo correo de la respuesta.']);
     }
 
     private function motivoCerrada(ConsultaTributaria $c): string

@@ -2,10 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Mail\AclaracionRecibidaMail;
+use App\Mail\RespuestaAclaracionMail;
 use App\Models\Consultante;
 use App\Models\ConsultaTributaria;
 use App\Models\Usuario;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
@@ -147,6 +150,69 @@ class ConsultaTributariaClienteTest extends TestCase
     {
         Sanctum::actingAs($this->usuario(1, null, 'colaborador@mhorizon.com'));
         $this->getJson('/api/mis-consultas')->assertForbidden();
+    }
+
+    public function test_la_aclaracion_se_revisa_en_la_intranet_antes_de_enviarse(): void
+    {
+        Mail::fake();
+        $consulta = $this->consulta('portal@andina.com', ['estado' => 'enviada', 'respuesta' => '<p>Respuesta</p>', 'respondida_at' => now()]);
+
+        // El cliente pregunta: se registra y sale un solo correo, el aviso al equipo
+        $seguimiento = "/api/consulta-tributaria/seguimiento/{$consulta->token}";
+        $this->postJson("$seguimiento/aclaracion", ['pregunta' => '¿Aplica también a los pagos en efectivo?'])->assertCreated();
+        $a = $consulta->aclaraciones()->first();
+        $ruta = "/api/consultas-tributarias/{$consulta->id}";
+        Mail::assertSentCount(1);
+        Mail::assertSent(AclaracionRecibidaMail::class, fn ($m) => $m->hasTo('consultores@mhorizon.com.ec')
+            && $m->hasSubject("Aclaración solicitada: X (CTC-{$consulta->id})")
+            && str_contains($m->render(), "https://mhorizon.com.ec/intranet?aclaracion={$consulta->id}-{$a->id}"));
+
+        // Colaborador: la ve en la lista y en el detalle
+        $colaborador = $this->usuario(1, null, 'colaborador@mhorizon.com');
+        Sanctum::actingAs($colaborador);
+        $this->getJson('/api/consultas-tributarias')->assertOk()
+            ->assertJsonPath('0.aclaraciones_por_revisar', 1);
+        $this->getJson('/api/consultas-tributarias/aclaraciones-pendientes')->assertOk()->assertJsonCount(1)->assertJson([[
+            'id' => $a->id, 'consulta_id' => $consulta->id, 'estado' => 'pendiente', 'empresa' => 'X',
+            'pregunta' => '¿Aplica también a los pagos en efectivo?', 'cliente' => 'Persona portal@andina.com',
+        ]]);
+
+        // Mientras la IA redacta no se envía; con el borrador listo, el cliente todavía no lo ve
+        $a->update(['estado' => 'procesando']);
+        $this->postJson("$ruta/aclaraciones/{$a->id}/enviar", ['respuesta' => 'Una respuesta suficientemente larga.'])->assertStatus(409);
+        $a->update(['estado' => 'por_revisar', 'respuesta_ia' => 'Borrador de la IA para revisar.']);
+        $this->getJson($ruta)->assertJsonPath('aclaraciones.0.respuesta_ia', 'Borrador de la IA para revisar.');
+        $this->getJson($seguimiento)->assertJsonPath('aclaraciones.0.estado', 'en_revision')->assertJsonPath('aclaraciones.0.respuesta', null);
+
+        // Corrige y guarda: sigue sin enviarse
+        $this->putJson("$ruta/aclaraciones/{$a->id}", ['respuesta' => 'Borrador corregido por el colaborador.'])->assertOk();
+        Mail::assertNotSent(RespuestaAclaracionMail::class);
+
+        // Un administrador la envía: sale una sola vez, con el texto corregido, al correo de la consulta
+        Sanctum::actingAs($this->usuario(3, null, 'admin@mhorizon.com'));
+        $this->postJson("$ruta/aclaraciones/{$a->id}/enviar", ['respuesta' => 'Borrador corregido por el colaborador.'])->assertOk();
+        $this->postJson("$ruta/aclaraciones/{$a->id}/enviar", ['respuesta' => 'Borrador corregido por el colaborador.'])->assertStatus(409);
+        Mail::assertSent(RespuestaAclaracionMail::class, 1);
+        Mail::assertSent(RespuestaAclaracionMail::class, fn ($m) => $m->hasTo('portal@andina.com')
+            && $m->hasSubject("Re: Respuesta a su consulta tributaria N.º CTC-{$consulta->id}")
+            && str_contains($m->render(), 'Borrador corregido por el colaborador.'));
+        $this->getJson('/api/consultas-tributarias')->assertJsonPath('0.aclaraciones_por_revisar', 0);
+        $this->getJson('/api/consultas-tributarias/aclaraciones-pendientes')->assertExactJson([]);
+        $this->getJson($seguimiento)->assertJsonPath('aclaraciones.0.respuesta', 'Borrador corregido por el colaborador.');
+
+        // El cliente no entra a la intranet
+        Sanctum::actingAs($this->usuario(2, 1, 'portal@andina.com'));
+        $this->getJson($ruta)->assertForbidden();
+        $this->getJson('/api/consultas-tributarias/aclaraciones-pendientes')->assertForbidden();
+    }
+
+    public function test_si_falla_el_aviso_al_equipo_la_aclaracion_igual_se_registra(): void
+    {
+        $consulta = $this->consulta('portal@andina.com', ['estado' => 'enviada', 'respondida_at' => now()]);
+        Mail::shouldReceive('to')->once()->andThrow(new \RuntimeException('sin conexión'));
+
+        $this->postJson("/api/consulta-tributaria/seguimiento/{$consulta->token}/aclaracion", ['pregunta' => '¿Aplica también al IVA?'])
+            ->assertCreated()->assertJsonCount(1, 'aclaraciones');
     }
 
     public function test_solo_un_administrador_puede_borrar_una_consulta(): void
