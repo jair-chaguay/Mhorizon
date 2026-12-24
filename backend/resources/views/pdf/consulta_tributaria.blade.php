@@ -46,6 +46,9 @@
 
     .cierre { page-break-inside: avoid; }
     .firma { margin-top: 36pt; line-height: 1.15; }
+    .sello { width: 215pt; margin: -14pt 0 8pt; padding: 5pt 8pt; border: 0.75pt solid #ED7D31; font-family: Helvetica, Arial, sans-serif; font-size: 7.5pt; line-height: 1.3; }
+    .sello strong { font-size: 9pt; }
+
 </style>
 </head>
 <body>
@@ -87,6 +90,13 @@
         <p>Cualquier inquietud al respecto quedamos a su disposición para ampliar el contenido del presente cuando ustedes lo consideren oportuno.</p>
         <p>Atentamente,</p>
         <div class="firma">
+            @if (!empty($firma))
+                <div class="sello" id="sello-firma">
+                Firmado electrónicamente por:<br>
+                <strong>{{ $firma['nombre'] }}</strong><br>
+                Fecha: {{ $firma['fecha'] }}
+                </div>
+            @endif
             <strong>Milton Montecé</strong><br>
             SOCIO
         </div>

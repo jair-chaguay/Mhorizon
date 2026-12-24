@@ -34,6 +34,9 @@ class ConsultaTributaria extends Model
         'documento',
         'enviada_por',
         'respondida_at',
+        'por_firmar_at',
+        'firmado_at',
+        'firmado_por',
     ];
 
     protected $casts = [
@@ -41,6 +44,8 @@ class ConsultaTributaria extends Model
         'requiere_especialista' => 'boolean',
         'respondida_at'         => 'datetime',
         'solicitud_enviada_at'  => 'datetime',
+        'por_firmar_at' => 'datetime',
+        'firmado_at' => 'datetime',
     ];
 
     // El token no sale en el JSON de la intranet: solo viaja en los correos al cliente

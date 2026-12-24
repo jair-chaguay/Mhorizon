@@ -18,6 +18,7 @@ import {
   Loader2,
   Mail,
   MessageSquareText,
+  PenLine,
   Phone,
   RefreshCw,
   RotateCcw,
@@ -30,6 +31,7 @@ import {
 } from 'lucide-react';
 import api from '../../../../api/axios';
 import EditorRichText from './EditorRichText';
+import FirmarInforme from './FirmarInforme';
 import { ListaDesplegable } from '../../../ListaDesplegable';
 
 // Solo los administradores (rol 3, "Administradores del Sistema") pueden borrar consultas
@@ -42,7 +44,7 @@ const rolActual = (): number | null => {
 };
 
 type Estado = 'pendiente' | 'procesando' | 'por_revisar' | 'enviada' | 'error' | 'esperando_info' | 'reestructurada';
-type Filtro = 'por_revisar' | 'en_cola' | 'esperando' | 'enviada' | 'todas';
+type Filtro = 'por_revisar' | 'por_firmar' | 'en_cola' | 'esperando' | 'enviada' | 'todas';
 type EstadoAclaracion = 'pendiente' | 'procesando' | 'por_revisar' | 'enviada' | 'error';
 
 // Estados en los que la respuesta ya no se edita
@@ -72,6 +74,8 @@ interface ConsultaResumen {
   respondida_at: string | null;
   consulta_origen_id?: number | null;
   aclaraciones_por_revisar?: number;
+  por_firmar_at?: string | null;
+  firmado_at?: string | null;
   consultante: Consultante;
 }
 
@@ -94,6 +98,7 @@ interface ConsultaDetalle extends ConsultaResumen {
   respuesta_ia: string | null;
   resumen_ia: string | null;
   documento: string | null;
+  firmado_por: string | null;
   archivos: { indice: number; nombre: string; tamano: number | null }[];
   enviada_por: { nombre: string; apellido: string } | null;
   informacion_faltante_ia: string | null;
@@ -127,6 +132,7 @@ const TIPOS: Record<string, string> = {
 
 const FILTROS: { id: Filtro; texto: string }[] = [
   { id: 'por_revisar', texto: 'Por revisar' },
+  { id: 'por_firmar', texto: 'Por firmar' },
   { id: 'en_cola', texto: 'En cola de la IA' },
   { id: 'esperando', texto: 'Esperando al cliente' },
   { id: 'enviada', texto: 'Enviadas' },
@@ -134,16 +140,20 @@ const FILTROS: { id: Filtro; texto: string }[] = [
 ];
 
 // Por revisar incluye las que dieron error y las que tienen aclaraciones del cliente: también necesitan a una persona
+const porFirmar = (c: ConsultaResumen) => !!c.por_firmar_at && !CERRADAS.includes(c.estado);
+
 const coincide = (c: ConsultaResumen, f: Filtro) =>
   f === 'todas'
     ? true
-    : f === 'enviada'
-      ? c.estado === 'enviada'
-      : f === 'en_cola'
-        ? c.estado === 'pendiente' || c.estado === 'procesando'
-        : f === 'esperando'
-          ? c.estado === 'esperando_info'
-          : c.estado === 'por_revisar' || c.estado === 'error' || (c.aclaraciones_por_revisar ?? 0) > 0;
+    : f === 'por_firmar'
+      ? porFirmar(c)
+      : f === 'enviada'
+        ? c.estado === 'enviada'
+        : f === 'en_cola'
+          ? c.estado === 'pendiente' || c.estado === 'procesando'
+          : f === 'esperando'
+            ? c.estado === 'esperando_info'
+            : ((c.estado === 'por_revisar' || c.estado === 'error') && !porFirmar(c)) || (c.aclaraciones_por_revisar ?? 0) > 0;
 
 // "consulta tributaria del 21 de diciembre de 2026", igual que en el correo de la respuesta
 const consultaConFecha = (d: ConsultaDetalle) => {
@@ -213,9 +223,15 @@ const abrirEnPestana = async (obtener: () => Promise<Blob>, alFallar: () => void
 
 // ------------------------------------------------------------------ Piezas
 
-const Insignia = ({ estado }: { estado: Estado }) => (
-  <span className={`whitespace-nowrap text-[13px] font-semibold ${ESTADOS[estado].clase}`}>{ESTADOS[estado].texto}</span>
-);
+const Insignia = ({ c }: { c: ConsultaResumen }) => {
+  const { texto, clase } = porFirmar(c) ? { texto: 'Por firmar', clase: 'text-brand-700' } : ESTADOS[c.estado];
+  return (
+    <span className={`whitespace-nowrap text-[13px] font-semibold ${clase}`}>
+      {texto}
+      {c.estado === 'enviada' && c.firmado_at && ' y firmada'}
+    </span>
+  );
+};
 
 // Cuánto lleva esperando una consulta sin responder
 const Espera = ({ desde }: { desde: string }) => {
@@ -298,6 +314,7 @@ const Confirmar = ({
 
 type Pregunta =
   | { tipo: 'enviar' }
+  | { tipo: 'firmar' }
   | { tipo: 'restaurar' }
   | { tipo: 'salir'; destino: number | null }
   | { tipo: 'solicitar' }
@@ -379,7 +396,7 @@ const ConsultasTributarias: React.FC = () => {
 
   // Lista visible: busca por cliente, empresa, correo o número; las por revisar van de la más antigua a la más nueva
   const visibles = useMemo(() => {
-    const q = busqueda.trim().toLowerCase().replace(/^ct-?/, '');
+    const q = busqueda.trim().toLowerCase().replace(/^ctc?-?/, '');
     const r = lista.filter(
       (c) =>
         coincide(c, filtro) &&
@@ -391,7 +408,7 @@ const ConsultasTributarias: React.FC = () => {
             .filter(Boolean)
             .some((v) => String(v).toLowerCase().includes(q)))
     );
-    return filtro === 'por_revisar' || filtro === 'en_cola'
+    return filtro === 'por_revisar' || filtro === 'por_firmar' || filtro === 'en_cola'
       ? [...r].sort((a, b) => +new Date(a.created_at) - +new Date(b.created_at))
       : r;
   }, [lista, filtro, busqueda, tipoFiltro, soloEspecialista]);
@@ -511,6 +528,22 @@ const ConsultasTributarias: React.FC = () => {
     }
   };
 
+  // El equipo la deja lista para la firma de Milton, o la devuelve a revisión
+  const marcarPorFirmar = async (lista: boolean) => {
+    if (!detalle) return;
+    setEnviando(true);
+    try {
+      await api.post(`/consultas-tributarias/${detalle.id}/por-firmar`, { respuesta: texto, lista });
+      setGuardado(texto);
+      setDetalle((d) => d && { ...d, por_firmar_at: lista ? new Date().toISOString() : null });
+      setAviso({ tipo: 'ok', texto: lista ? 'Quedó lista para la firma. Está en «Por firmar».' : 'Volvió a «Por revisar».' });
+    } catch (e) {
+      setAviso({ tipo: 'error', texto: mensajeError(e, 'No se pudo cambiar el estado. Intente de nuevo.') });
+    } finally {
+      setEnviando(false);
+    }
+  };
+
   const solicitarInformacion = async () => {
     if (!detalle) return;
     if (!solicitudCompleta(solicitud)) {
@@ -614,7 +647,7 @@ const ConsultasTributarias: React.FC = () => {
             </Boton>
             <span className="h-5 w-px bg-slate-200" />
             <h2 className="text-lg font-semibold text-slate-800">CTC-{detalle.id}</h2>
-            <Insignia estado={detalle.estado} />
+            <Insignia c={detalle} />
             {detalle.tipo && <span className="text-[13px] text-slate-500">· {TIPOS[detalle.tipo] ?? detalle.tipo}</span>}
             {editable && <Espera desde={detalle.created_at} />}
             <div className="ml-auto flex items-center gap-1">
@@ -648,7 +681,7 @@ const ConsultasTributarias: React.FC = () => {
                   <button onClick={() => irA(detalle.consulta_origen_id!)} className="cursor-pointer font-semibold underline">
                     CTC-{detalle.consulta_origen_id}
                   </button>
-                  : el cliente completó la información que se le pidió (está al final de la consulta). Ya se descontó de sus consultas.
+                  : el cliente completó la información que se le pidió (está al final de la consulta). No se descuenta
                 </span>
               </div>
             )}
@@ -797,6 +830,7 @@ const ConsultasTributarias: React.FC = () => {
                   <span className="flex-1">
                     Enviada a <b>{c.correo}</b> el {fecha(detalle.respondida_at)}
                     {detalle.enviada_por && ` por ${detalle.enviada_por.nombre} ${detalle.enviada_por.apellido}`}.
+                    {detalle.firmado_por && <> Firmada electrónicamente por <b>{detalle.firmado_por}</b>.</>}
                   </span>
                   <Boton
                     onClick={() =>
@@ -881,8 +915,14 @@ const ConsultasTributarias: React.FC = () => {
                   <Boton onClick={vistaPrevia} disabled={enviando || vacia}>
                     <Eye size={15} /> Vista previa PDF
                   </Boton>
-                  <Boton variante="principal" onClick={() => setPregunta({ tipo: 'enviar' })} disabled={enviando || vacia || detalle.estado === 'procesando'}>
-                    <Send size={15} /> Enviar al cliente
+                  <Boton onClick={() => marcarPorFirmar(!detalle.por_firmar_at)} disabled={enviando || vacia || detalle.estado === 'procesando'}>
+                    {detalle.por_firmar_at ? <><RotateCcw size={15} /> Volver a revisión</> : <><CheckCircle2 size={15} /> Lista para firmar</>}
+                  </Boton>
+                  <Boton onClick={() => setPregunta({ tipo: 'enviar' })} disabled={enviando || vacia || detalle.estado === 'procesando'}>
+                    <Send size={15} /> Enviar sin firma
+                  </Boton>
+                  <Boton variante="principal" onClick={() => setPregunta({ tipo: 'firmar' })} disabled={enviando || vacia || detalle.estado === 'procesando'}>
+                    <PenLine size={15} /> Firmar y enviar
                   </Boton>
                 </div>
               </>
@@ -967,6 +1007,20 @@ const ConsultasTributarias: React.FC = () => {
             )}
           </section>
         </div>
+
+        {pregunta?.tipo === 'firmar' && (
+          <FirmarInforme
+            id={detalle.id}
+            correo={c.correo}
+            respuesta={texto}
+            onCancelar={() => setPregunta(null)}
+            onListo={async (mensaje) => {
+              setPregunta(null);
+              await abrir(detalle.id);
+              setAviso({ tipo: 'ok', texto: mensaje });
+            }}
+          />
+        )}
 
         {pregunta?.tipo === 'enviar' && (
           <Confirmar
@@ -1224,7 +1278,7 @@ const ConsultasTributarias: React.FC = () => {
                           <Espera desde={c.created_at} />
                         )}
                       </td>
-                      <td className="whitespace-nowrap px-5 py-4"><Insignia estado={c.estado} /></td>
+                      <td className="whitespace-nowrap px-5 py-4"><Insignia c={c} /></td>
                       <td className="px-5 py-3">
                         <div className="flex items-center justify-end gap-2">
                           <button

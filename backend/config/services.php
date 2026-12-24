@@ -35,6 +35,11 @@ return [
         ],
     ],
 
+        // Nombre que debe constar en la firma electrónica de los informes
+    'firma' => [
+        'titular' => env('FIRMA_TITULAR', 'MILTON MONTECE'),
+    ],
+    
     'payphone' => [
         'token' => env('PAYPHONE_TOKEN'),
         'store_id' => env('PAYPHONE_STORE_ID'),

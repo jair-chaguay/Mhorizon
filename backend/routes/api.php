@@ -98,6 +98,9 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/consultas-tributarias/{id}/documento', [ConsultaTributariaAdminController::class, 'documento']);
         Route::post('/consultas-tributarias/{id}/vista-previa', [ConsultaTributariaAdminController::class, 'vistaPrevia']);
         Route::post('/consultas-tributarias/{id}/enviar', [ConsultaTributariaAdminController::class, 'enviar']);
+        Route::post('/consultas-tributarias/{id}/por-firmar', [ConsultaTributariaAdminController::class, 'porFirmar']);
+        Route::post('/consultas-tributarias/{id}/firma/preparar', [ConsultaTributariaAdminController::class, 'prepararFirma']);
+        Route::post('/consultas-tributarias/{id}/firma/enviar', [ConsultaTributariaAdminController::class, 'enviarFirmado']);
         Route::post('/consultas-tributarias/{id}/solicitar-informacion', [ConsultaTributariaAdminController::class, 'solicitarInformacion']);
         Route::put('/consultas-tributarias/{id}/aclaraciones/{aclaracion}', [ConsultaTributariaAdminController::class, 'guardarAclaracion']);
         Route::post('/consultas-tributarias/{id}/aclaraciones/{aclaracion}/enviar', [ConsultaTributariaAdminController::class, 'enviarAclaracion']);

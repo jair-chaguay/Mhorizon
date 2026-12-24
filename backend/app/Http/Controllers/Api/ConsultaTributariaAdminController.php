@@ -9,6 +9,8 @@ use App\Models\ConsultaAclaracion;
 use App\Models\ConsultaTributaria;
 use App\Services\CorreoMilton;
 use Dompdf\Dompdf;
+use App\Services\FirmaPdf;
+use Illuminate\Support\Str;
 use Dompdf\Options;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -23,7 +25,7 @@ class ConsultaTributariaAdminController extends Controller
     {
         return response()->json(
             ConsultaTributaria::query()
-                ->select(['id', 'consultante_id', 'consulta_origen_id', 'tipo', 'asunto', 'consulta', 'estado', 'requiere_especialista', 'created_at', 'respondida_at'])
+                ->select(['id', 'consultante_id', 'consulta_origen_id', 'tipo', 'asunto', 'consulta', 'estado', 'requiere_especialista', 'created_at', 'respondida_at', 'por_firmar_at', 'firmado_at'])
                 ->with('consultante:id,nombres,correo,empresa')
                 ->withCount(['aclaraciones as aclaraciones_por_revisar' => fn ($q) => $q->whereIn('estado', ['por_revisar', 'error', 'pendiente', 'procesando'])])
                 ->latest()
@@ -124,24 +126,131 @@ class ConsultaTributariaAdminController extends Controller
         ]);
     }
 
-    public function enviar(Request $request, int $id)
+        public function enviar(Request $request, int $id)
     {
         $data = $request->validate(['respuesta' => 'required|string|max:300000']);
         $consulta = ConsultaTributaria::with('consultante')->findOrFail($id);
+        $html = $this->limpiar($data['respuesta']);
 
+        if ($error = $this->noSePuedeEnviar($consulta, $html)) {
+            return $error;
+        }
+
+        $this->entregar($request, $consulta, $html, $this->generarPdf($consulta, $html));
+
+        return response()->json(['success' => true, 'message' => 'Respuesta enviada a ' . $consulta->consultante->correo]);
+    }
+
+    // El equipo ya la revisó y la deja lista para que Milton la firme (o la devuelve a revisión)
+    public function porFirmar(Request $request, int $id)
+    {
+        $data = $request->validate(['respuesta' => 'required|string|max:300000', 'lista' => 'required|boolean']);
+        $consulta = ConsultaTributaria::findOrFail($id);
+        $html = $this->limpiar($data['respuesta']);
+
+        if ($error = $this->noSePuedeEnviar($consulta, $html)) {
+            return $error;
+        }
+
+        $consulta->update(['respuesta' => $html, 'por_firmar_at' => $data['lista'] ? now() : null]);
+
+        return response()->json(['success' => true]);
+    }
+
+    // Firma electrónica, paso 1: genera el informe con el espacio de la firma y devuelve lo que hay que firmar.
+    // El .p12 y su contraseña se quedan en el navegador: aquí solo llegan los certificados, que son públicos.
+    public function prepararFirma(Request $request, int $id)
+    {
+        $data = $request->validate([
+            'respuesta'      => 'required|string|max:300000',
+            'certificados'   => 'required|array|min:1|max:6',
+            'certificados.*' => 'required|string|max:12000',
+        ]);
+        $consulta = ConsultaTributaria::with('consultante')->findOrFail($id);
+        $html = $this->limpiar($data['respuesta']);
+
+        if ($error = $this->noSePuedeEnviar($consulta, $html)) {
+            return $error;
+        }
+
+        try {
+            $certificados = array_map(fn ($c) => (string) base64_decode($c, true), array_values($data['certificados']));
+            $nombre = FirmaPdf::leerCertificado($certificados[0])['nombre'];
+
+            $lugar = null;
+            $pdf = $this->generarPdf($consulta, $html, ['nombre' => $nombre, 'fecha' => now()->format('d/m/Y H:i')], $lugar);
+            $firma = FirmaPdf::preparar($pdf, $certificados, $nombre, "Informe de la consulta CTC-{$consulta->id}", $lugar);
+        } catch (\RuntimeException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+
+        $consulta->update(['respuesta' => $html]);
+
+        // Queda guardado unos minutos, solo hasta que llegue la firma
+        $disco = Storage::disk('local');
+        $carpeta = "consultas-tributarias/{$consulta->id}/firma";
+        $token = Str::random(40);
+        $disco->deleteDirectory($carpeta);
+        $disco->put("{$carpeta}/{$token}.pdf", $firma['pdf']);
+        $disco->put("{$carpeta}/{$token}.json", json_encode([
+            'usuario' => $request->user()->id, 'nombre' => $nombre, 'certificados' => array_map('base64_encode', $certificados),
+            'respuesta' => sha1($html), 'vence' => now()->addMinutes(10)->timestamp,
+        ]));
+
+        return response()->json(['token' => $token, 'atributos' => base64_encode($firma['atributos'])]);
+    }
+
+    // Firma electrónica, paso 2: coloca la firma en el informe y lo envía al cliente
+    public function enviarFirmado(Request $request, int $id)
+    {
+        $data = $request->validate(['token' => 'required|string|alpha_num|size:40', 'firma' => 'required|string|max:2000']);
+        $consulta = ConsultaTributaria::with('consultante')->findOrFail($id);
+        $html = (string) $consulta->respuesta;
+
+        if ($error = $this->noSePuedeEnviar($consulta, $html)) {
+            return $error;
+        }
+
+        $disco = Storage::disk('local');
+        $carpeta = "consultas-tributarias/{$consulta->id}/firma";
+        $datos = json_decode($disco->get("{$carpeta}/{$data['token']}.json") ?? '', true);
+        if (!$datos || $datos['usuario'] !== $request->user()->id || $datos['vence'] < now()->timestamp || $datos['respuesta'] !== sha1($html)) {
+            return response()->json(['message' => 'El informe cambió o pasó mucho tiempo. Vuelva a firmarlo.'], 409);
+        }
+
+        try {
+            $pdf = FirmaPdf::completar(
+                $disco->get("{$carpeta}/{$data['token']}.pdf"),
+                array_map('base64_decode', $datos['certificados']),
+                (string) base64_decode($data['firma'], true)
+            );
+        } catch (\RuntimeException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+        $disco->deleteDirectory($carpeta);
+
+        $this->entregar($request, $consulta, $html, $pdf, $datos['nombre']);
+
+        return response()->json(['success' => true, 'message' => 'Informe firmado y enviado a ' . $consulta->consultante->correo]);
+    }
+
+    private function noSePuedeEnviar(ConsultaTributaria $consulta, string $html)
+    {
         if (in_array($consulta->estado, self::CERRADAS, true)) {
             return response()->json(['message' => $this->motivoCerrada($consulta)], 409);
         }
         if ($consulta->estado === 'procesando') {
             return response()->json(['message' => 'La IA todavía está trabajando en esta consulta. Espere un momento.'], 409);
         }
-
-        $html = $this->limpiar($data['respuesta']);
         if (mb_strlen(trim(strip_tags($html))) < 20) {
             return response()->json(['message' => 'La respuesta está vacía o es demasiado corta.'], 422);
         }
+        return null;
+    }
 
-        $pdf  = $this->generarPdf($consulta, $html);
+    // Guarda el informe, lo envía al cliente y cierra la consulta
+    private function entregar(Request $request, ConsultaTributaria $consulta, string $html, string $pdf, ?string $firmadoPor = null): void
+    {
         $ruta = "consultas-tributarias/{$consulta->id}/Informe_Consulta_CTC-{$consulta->id}.pdf";
         Storage::disk('local')->put($ruta, $pdf);
 
@@ -153,9 +262,10 @@ class ConsultaTributariaAdminController extends Controller
             'estado'        => 'enviada',
             'respondida_at' => now(),
             'enviada_por'   => $request->user()->id,
+            'por_firmar_at' => null,
+            'firmado_at'    => $firmadoPor ? now() : null,
+            'firmado_por'   => $firmadoPor,
         ]);
-
-        return response()->json(['success' => true, 'message' => 'Respuesta enviada a ' . $consulta->consultante->correo]);
     }
 
     // El revisor pide al cliente la información que falta. Con ella, la consulta se rehace como una nueva.
@@ -287,7 +397,8 @@ class ConsultaTributariaAdminController extends Controller
         }, $html);
     }
 
-    private function generarPdf(ConsultaTributaria $consulta, string $cuerpo): string
+        // $firma: nombre y fecha del sello, si va firmado. $lugar devuelve dónde quedó el sello, para poner ahí la firma
+    private function generarPdf(ConsultaTributaria $consulta, string $cuerpo, ?array $firma = null, ?array &$lugar = null): string
     {
         $opciones = new Options();
         $opciones->set('isRemoteEnabled', false);
@@ -298,8 +409,20 @@ class ConsultaTributariaAdminController extends Controller
             'consulta'    => $consulta,
             'consultante' => $consulta->consultante,
             'cuerpo'      => $cuerpo,
+            'firma'       => $firma,
         ])->render(), 'UTF-8');
         $dompdf->setPaper('A4');
+        $dompdf->setCallbacks([['event' => 'end_frame', 'f' => function ($frame, $canvas) use (&$lugar) {
+            $nodo = $frame->get_node();
+            if ($nodo instanceof \DOMElement && $nodo->getAttribute('id') === 'sello-firma') {
+                [$x, $y, $ancho, $alto] = $frame->get_border_box();
+                $lugar = [
+                    'pagina' => $canvas->get_page_number(),
+                    'x1' => $x, 'y1' => $canvas->get_height() - $y - $alto,
+                    'x2' => $x + $ancho, 'y2' => $canvas->get_height() - $y,
+                ];
+            }
+        }]]);
         $dompdf->render();
 
         return $dompdf->output();

@@ -64,7 +64,7 @@ class MembresiaAdminController extends Controller
             ->with('usuario:id,rol_id')
             ->withCount([
                 'consultas as consultas_total',
-                'consultas as usadas_periodo' => fn ($q) => $q->whereColumn('consultas_tributarias.created_at', '>=', 'membresias.periodo_inicia_at'),
+                'consultas as usadas_periodo' => fn ($q) => $q-> whereNull('consulta_orige_id')->whereColumn('consultas_tributarias.created_at', '>=', 'membresias.periodo_inicia_at'),
             ])
             ->latest('id')
             ->get();
