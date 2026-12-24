@@ -40,6 +40,8 @@ class MembresiaRegistroController extends Controller
             'restantes'         => $m->puedeConsultar() ? $m->restantes() : 0,
             'limite'            => $m->limite(),
             'vence'             => $m->periodo_vence_at?->toIso8601String(),
+            // Con varios meses pagados, cuándo vuelve a tener sus consultas del mes
+            'se_renuevan'       => $m->consultasSeRenuevanAt()?->toIso8601String(),
             'acceso_hasta'      => $m->accesoHasta()->toIso8601String(),
             'es_prueba'         => $m->origen === 'prueba',
             'empresa'           => $m->empresa,
@@ -52,11 +54,12 @@ class MembresiaRegistroController extends Controller
 
     // ---------------------------------------------------------------- Registro
 
-    public function registrar(Request $request)
+    // Los datos que se piden para tener usuario. Los usan la prueba gratis y la compra directa (SolicitudMembresiaController)
+    public static function validarDatos(Request $request, array $ademas = []): array
     {
         $request->merge(['ruc' => Membresia::limpiarRuc($request->input('ruc'))]);
 
-        $data = $request->validate([
+        return $request->validate($ademas + [
             'ruc'      => ['required', 'string', function ($atributo, $valor, $fallar) {
                 if (!ValidadorRuc::valido($valor)) {
                     $fallar('Este RUC no es válido. Revise que esté escrito igual que en su certificado del SRI.');
@@ -81,26 +84,41 @@ class MembresiaRegistroController extends Controller
             'password.regex' => 'La contraseña debe tener letras y números.',
             'acepta.accepted' => 'Debe aceptar los términos y condiciones y el aviso de privacidad para continuar.',
         ], ['telefono' => 'celular', 'ruc' => 'RUC', 'password' => 'contraseña']);
+    }
+
+    // Una membresía por RUC, por correo y por celular. Devuelve null si los tres están libres
+    public static function repetido(string $ruc, string $correo, string $telefono): ?array
+    {
+        if (Membresia::where('ruc', $ruc)->exists()) {
+            return ['error' => 409, 'codigo' => 'RUC_REGISTRADO',
+                'message' => 'Este RUC ya tiene una membresía registrada. Elija “Ingresar mi RUC” para hacer su consulta.'];
+        }
+        if (Membresia::where('correo', $correo)->exists()) {
+            return ['error' => 409, 'codigo' => 'CORREO_REGISTRADO',
+                'message' => 'Este correo ya está registrado con otro RUC. Use otro correo o escríbanos y lo resolvemos.'];
+        }
+        if ($telefono !== '' && ($otra = Membresia::where('telefono_normalizado', $telefono)->first())) {
+            return ['error' => 409, 'codigo' => 'CELULAR_REGISTRADO',
+                'message' => 'Este celular ya está registrado con el correo ' . Consultante::ocultarCorreo($otra->correo) . '. Use ese correo o corrija su celular.'];
+        }
+
+        return null;
+    }
+
+    public function registrar(Request $request)
+    {
+        $data = self::validarDatos($request);
 
         $correo = mb_strtolower(trim($data['correo']));
         $telefono = Consultante::normalizarTelefono($data['telefono']);
 
         try {
             $resultado = DB::transaction(function () use ($data, $correo, $telefono) {
-                // La contraseña elegida solo se usa si la cuenta es nueva: nunca se cambia la de una cuenta que ya existe
-                if (Membresia::where('ruc', $data['ruc'])->exists()) {
-                    return ['error' => 409, 'codigo' => 'RUC_REGISTRADO',
-                        'message' => 'Este RUC ya tiene una membresía registrada. Elija “Ingresar mi RUC” para hacer su consulta.'];
-                }
-                if (Membresia::where('correo', $correo)->exists()) {
-                    return ['error' => 409, 'codigo' => 'CORREO_REGISTRADO',
-                        'message' => 'Este correo ya está registrado con otro RUC. Use otro correo o escríbanos y lo resolvemos.'];
-                }
-                if ($telefono !== '' && ($otra = Membresia::where('telefono_normalizado', $telefono)->first())) {
-                    return ['error' => 409, 'codigo' => 'CELULAR_REGISTRADO',
-                        'message' => 'Este celular ya está registrado con el correo ' . Consultante::ocultarCorreo($otra->correo) . '. Use ese correo o corrija su celular.'];
+                if ($repetido = self::repetido($data['ruc'], $correo, $telefono)) {
+                    return $repetido;
                 }
 
+                // La contraseña elegida solo se usa si la cuenta es nueva: nunca se cambia la de una cuenta que ya existe
                 [$cuenta, $usuario] = CuentaMiembro::asegurar($data['nombre'], $correo, $data['perfil'], $data['password']);
                 if ($cuenta === 'conflicto') {
                     return ['error' => 409, 'codigo' => 'CORREO_EN_USO',

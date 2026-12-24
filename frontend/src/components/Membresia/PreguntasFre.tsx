@@ -12,7 +12,7 @@ const preguntas: { q: string; a: string }[] = [
     },
     {
         q: '¿Puedo cancelar cuando quiera?',
-        a: 'Sí. La membresía se paga mes a mes por anticipado (USD 110 más IVA con el precio de lanzamiento) y puede cancelarla sin penalidad antes del siguiente ciclo. El período ya pagado sigue activo hasta su vencimiento.',
+        a: 'Sí. La membresía se paga por anticipado: mes a mes (USD 110 más IVA con el precio de lanzamiento) o por varios meses, con 5 % de descuento desde 6 meses y 10 % por un año. Puede cancelarla sin penalidad antes del siguiente ciclo. El período ya pagado sigue activo hasta su vencimiento.',
     },
     {
         q: '¿Reemplaza a mi contador?',

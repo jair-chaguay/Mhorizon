@@ -21,7 +21,7 @@ $porCrear = $cuenta === 'creada_por_equipo';
     <p style="margin: 0 0 8px;">{{ $prueba ? 'La membresía gratuita' : 'Su membresía' }} le ofrece lo siguiente:</p>
     @include('emails.partials.datos', ['datos' => [
         ($prueba ? 'Prueba activa hasta' : 'Membresía activa hasta') => $m->periodo_vence_at->locale('es')->translatedFormat('j \d\e F \d\e Y'),
-        'Consultas incluidas' => $m->limite_consultas . ' tributarias o contables',
+        'Consultas incluidas' => $m->consultasTexto('tributarias o contables'),
         'Respuesta' => 'Por escrito, con informe en PDF',
         'Aclaraciones' => 'Usted podrá solicitar aclaraciones a la respuesta obtenida',
         'Su usuario' => $cuenta === 'cliente' ? 'El mismo de siempre' : $m->correo,
@@ -42,7 +42,7 @@ $porCrear = $cuenta === 'creada_por_equipo';
         @if ($prueba)
         La prueba finaliza de forma automática. Si usted desea continuar con nuestra membresía, solicite su activación a través de su portal.
         @else
-        Antes de que termine su período, puede solicitar la renovación a través de su portal. Las consultas de cada período no se acumulan.
+        Antes de que termine su período, puede solicitar la renovación a través de su portal. Las consultas de cada mes no se acumulan.
         @endif
     </p>
 

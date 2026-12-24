@@ -70,7 +70,7 @@ const CAMPO_DATOS =
 // Subtítulos de los campos: se distinguen del texto por el peso y el color, no por el tamaño
 const SUBTITULO = "text-sm font-semibold leading-snug text-navy-900";
 
-type Prueba = { restantes: number; limite: number; vence: string | null; esPrueba: boolean };
+type Prueba = { restantes: number; limite: number; vence: string | null; esPrueba: boolean; delMes?: boolean };
 
 let contador = 0;
 const nuevoId = () => ++contador;
@@ -83,6 +83,9 @@ const ETAPAS = ["Perfil de su empresa", "Su consulta", "Enviada"];
 const PREGUNTA_CONSULTA =
   "Cuéntenos su caso con el mayor detalle posible: qué pasó, fechas, montos y qué necesita decidir. " +
   `Si tiene documentos, adjunte hasta ${MAX_ARCHIVOS} PDF de ${MAX_MB} MB cada uno.`;
+
+// Hasta cuándo valen las consultas que le quedan: con varios meses pagados se renuevan cada mes
+const hastaCuando = (e: Pick<EstadoRuc, "vence" | "se_renuevan">) => e.se_renuevan ?? e.vence;
 
 const variantePara = (e: EstadoRuc): Variante =>
   e.estado === "desactivada" ? "desactivada" : e.estado === "vencida" ? (e.es_prueba ? "prueba_vencida" : "vencida") : "agotada";
@@ -482,12 +485,12 @@ export const ChatConsulta = ({ registro, onSalir, desdeAcceso = false }: PropsCh
     }
 
     setAgotado(false);
-    setPrueba({ restantes: e.restantes, limite: e.limite, vence: e.vence, esPrueba: !!e.es_prueba });
+    setPrueba({ restantes: e.restantes, limite: e.limite, vence: hastaCuando(e), esPrueba: !!e.es_prueba, delMes: !!e.se_renuevan });
     const que = e.es_prueba ? "Su prueba gratis" : "Su membresía";
     const empresa = e.empresa ? ` de ${e.empresa}` : "";
     await decir(
       `Bienvenido, ${e.nombre ?? ""}. ${que}${empresa} está activa: le quedan ${e.restantes} de ${e.limite} consultas` +
-        `${e.vence ? `, hasta el ${fechaLarga(e.vence)}` : ""}. ` +
+        `${e.vence ? `, hasta el ${fechaLarga(hastaCuando(e))}` : ""}. ` +
         (e.datos_completos === false ? PIDE_PERFIL : PREGUNTA_CONSULTA),
     );
     if (e.estado === "por_renovar" && e.acceso_hasta) {
@@ -747,7 +750,7 @@ export const ChatConsulta = ({ registro, onSalir, desdeAcceso = false }: PropsCh
       setEntrada("");
       setArchivos([]);
       if (typeof data.restantes === "number") {
-        setPrueba({ restantes: data.restantes, limite: data.limite, vence: data.vence ?? null, esPrueba: !!data.es_prueba });
+        setPrueba({ restantes: data.restantes, limite: data.limite, vence: hastaCuando(data) ?? null, esPrueba: !!data.es_prueba, delMes: !!data.se_renuevan });
       }
       setFase("espera");
       setEscribiendo(true);
@@ -826,7 +829,7 @@ export const ChatConsulta = ({ registro, onSalir, desdeAcceso = false }: PropsCh
               </div>
               {prueba.vence && prueba.restantes > 0 && (
                 <p className="mt-0.5 hidden text-[10px] text-slate-500 sm:block">
-                  {prueba.esPrueba ? "Prueba" : "Período"} hasta el {fechaCorta(prueba.vence)}
+                  {prueba.esPrueba ? "Prueba" : prueba.delMes ? "Este mes," : "Período"} hasta el {fechaCorta(prueba.vence)}
                 </p>
               )}
             </div>

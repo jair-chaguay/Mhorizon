@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\PrecioMembresia;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 
@@ -11,7 +12,8 @@ use Illuminate\Support\Carbon;
 //  - Cuando el cliente paga, el equipo la activa a mano por los días que elija (30 por defecto) con 10 consultas,
 //    y 10 días de plazo para el siguiente pago.
 //  - El equipo puede agregar consultas sueltas al período en curso.
-//  - Las consultas no se acumulan: cada período empieza de cero (también las extra).
+//  - Si paga varios meses juntos, las 10 consultas se renuevan cada 30 días dentro de ese período.
+//  - Las consultas no se acumulan: cada mes empieza de cero (también las extra).
 class Membresia extends Model
 {
     public const LIMITE = 10;
@@ -26,8 +28,8 @@ class Membresia extends Model
 
     protected $fillable = [
         'usuario_id', 'ruc', 'nombre', 'empresa', 'correo', 'telefono', 'telefono_normalizado', 'ciudad', 'perfil',
-        'origen', 'activa', 'limite_consultas', 'consultas_extra', 'periodo_inicia_at', 'periodo_vence_at', 'gracia_hasta_at',
-        'ultimo_pago_at', 'notas', 'solicitud_tipo', 'solicitud_at', 'aviso_fin_at', 'aviso_vence_at', 'actividad_economica', 'ingresos', 'info_adicional',
+        'origen', 'activa', 'limite_consultas', 'consultas_extra', 'consultas_extra_at', 'periodo_inicia_at', 'periodo_vence_at', 'gracia_hasta_at',
+        'ultimo_pago_at', 'notas', 'solicitud_tipo', 'solicitud_at', 'solicitud_meses', 'aviso_fin_at', 'aviso_vence_at', 'actividad_economica', 'ingresos', 'info_adicional',
         'tipo_contribuyente', 'regimen_tributario', 'condiciones',
     ];
 
@@ -80,6 +82,8 @@ class Membresia extends Model
         'aviso_fin_at'      => 'datetime',
         'aviso_vence_at'    => 'datetime',
         'condiciones'       => 'array',
+        'consultas_extra_at' => 'datetime',
+        'solicitud_meses'   => 'integer',
     ];
 
     public function eventos()
@@ -153,21 +157,60 @@ class Membresia extends Model
         return in_array($this->estado(), ['prueba', 'activa', 'por_renovar'], true);
     }
 
-    // Consultas hechas en el período en curso (al renovar el período empieza de cero: no se acumulan)
-    public function usadas(): int
+    // Meses de consultas que tiene el período pagado. La prueba y un período de un mes tienen uno solo
+    public function ciclos(): int
     {
-        return $this->consultas()->whereNull('consulta_origen_id')->where('created_at', '>=', $this->periodo_inicia_at)->count();
+        if ($this->origen === 'prueba' || !$this->periodo_inicia_at || !$this->periodo_vence_at) {
+            return 1;
+        }
+
+        return max(1, intdiv((int) $this->periodo_inicia_at->diffInDays($this->periodo_vence_at), self::DIAS_PERIODO));
     }
 
-    // Consultas del período en curso: las 10 de la membresía más las que el equipo agregó
+    // Cuándo empezó el mes de consultas en curso. El último mes dura hasta que vence el período
+    public function cicloIniciaAt(): Carbon
+    {
+        $pasados = intdiv(max(0, (int) $this->periodo_inicia_at->diffInDays(now())), self::DIAS_PERIODO);
+
+        return $this->periodo_inicia_at->copy()->addDays(self::DIAS_PERIODO * min($pasados, $this->ciclos() - 1));
+    }
+
+    // Próxima fecha en que vuelve a tener sus 10 consultas, si pagó varios meses
+    public function consultasSeRenuevanAt(): ?Carbon
+    {
+        $siguiente = $this->cicloIniciaAt()->addDays(self::DIAS_PERIODO);
+        $ultimo = $this->periodo_inicia_at->copy()->addDays(self::DIAS_PERIODO * ($this->ciclos() - 1));
+
+        return $siguiente->lessThanOrEqualTo($ultimo) ? $siguiente : null;
+    }
+
+    // Consultas hechas en el mes en curso (cada mes empieza de cero: no se acumulan)
+    public function usadas(): int
+    {
+        return $this->consultas()->whereNull('consulta_origen_id')->where('created_at', '>=', $this->cicloIniciaAt())->count();
+    }
+
+    // Las que agregó el equipo valen solo para el mes en que las agregó
+    public function extraVigentes(): int
+    {
+        return $this->consultas_extra_at && $this->consultas_extra_at->lessThan($this->cicloIniciaAt()) ? 0 : (int) $this->consultas_extra;
+    }
+
+    // Consultas del mes en curso: las 10 de la membresía más las que el equipo agregó
     public function limite(): int
     {
-        return (int) $this->limite_consultas + (int) $this->consultas_extra;
+        return (int) $this->limite_consultas + $this->extraVigentes();
     }
 
     public function restantes(): int
     {
         return max(0, $this->limite() - $this->usadas());
+    }
+
+    // "10 consultas" o, si pagó varios meses, "10 consultas al mes"
+    public function consultasTexto(string $que = 'consultas'): string
+    {
+        return $this->limite_consultas . ' ' . $que . ($this->ciclos() > 1 ? ' al mes' : '');
     }
 
     // Días que le quedan al período en curso (sin el plazo para pagar)
@@ -204,15 +247,17 @@ class Membresia extends Model
             'activa'            => true,
             'origen'            => 'pago',
             'consultas_extra'   => 0,
+            'consultas_extra_at' => null,
             'periodo_inicia_at' => $ahora,
             'periodo_vence_at'  => $vence,
             'gracia_hasta_at'   => $vence->copy()->addDays(self::DIAS_PLAZO_PAGO),
             'ultimo_pago_at'    => $ahora,
             'solicitud_tipo'    => null,
             'solicitud_at'      => null,
+            'solicitud_meses'   => null,
         ])->save();
 
-        $detalle = 'Pago registrado: ' . $dias . ($dias === 1 ? ' día' : ' días') . ' y ' . $this->limite_consultas . ' consultas';
+        $detalle = 'Pago registrado: ' . $dias . ($dias === 1 ? ' día' : ' días') . ' y ' . $this->consultasTexto();
         $this->registrar('pago', $nota ? $detalle . ' · ' . $nota : $detalle, $porUsuarioId);
     }
 
@@ -221,7 +266,8 @@ class Membresia extends Model
     {
         $cantidad = max(1, min(self::EXTRA_MAXIMO, $cantidad));
         $this->forceFill([
-            'consultas_extra' => (int) $this->consultas_extra + $cantidad,
+            'consultas_extra' => $this->extraVigentes() + $cantidad,
+            'consultas_extra_at' => now(),
             'solicitud_tipo'  => $this->solicitud_tipo === 'consultas' ? null : $this->solicitud_tipo,
             'solicitud_at'    => $this->solicitud_tipo === 'consultas' ? null : $this->solicitud_at,
         ])->save();
@@ -239,21 +285,24 @@ class Membresia extends Model
 
     public function desactivar(?int $porUsuarioId = null, ?string $motivo = null): void
     {
-        $this->forceFill(['activa' => false, 'solicitud_tipo' => null, 'solicitud_at' => null])->save();
+        $this->forceFill(['activa' => false, 'solicitud_tipo' => null, 'solicitud_at' => null, 'solicitud_meses' => null])->save();
         $this->registrar('desactivacion', $motivo ?: 'Desactivada por el equipo', $porUsuarioId);
     }
 
     // El cliente pide activar, renovar o más consultas. Devuelve false si ya lo había pedido hace menos de 3 días
-    // (así no se repite el correo al equipo cada vez que vuelve a tocar el botón).
-    public function solicitar(string $tipo): bool
+    // (así no se repite el correo al equipo cada vez que vuelve a tocar el botón), salvo que haya cambiado los meses.
+    public function solicitar(string $tipo, ?int $meses = null): bool
     {
-        if ($this->solicitud_tipo === $tipo && $this->solicitud_at && $this->solicitud_at->greaterThan(now()->subDays(3))) {
+        $meses = $tipo === 'consultas' ? null : $meses;
+        if ($this->solicitud_tipo === $tipo && ($meses === null || $meses === $this->solicitud_meses)
+            && $this->solicitud_at && $this->solicitud_at->greaterThan(now()->subDays(3))) {
             return false;
         }
-        $this->forceFill(['solicitud_tipo' => $tipo, 'solicitud_at' => now()])->save();
+        $this->forceFill(['solicitud_tipo' => $tipo, 'solicitud_at' => now(), 'solicitud_meses' => $meses])->save();
+        $plazo = $meses ? ' por ' . PrecioMembresia::plazo($meses) : '';
         $this->registrar('solicitud', match ($tipo) {
-            'activacion' => 'Pidió activar la membresía',
-            'renovacion' => 'Pidió renovar la membresía',
+            'activacion' => 'Pidió activar la membresía' . $plazo,
+            'renovacion' => 'Pidió renovar la membresía' . $plazo,
             default      => 'Pidió más consultas para este período',
         });
 
@@ -263,7 +312,7 @@ class Membresia extends Model
     public function solicitudPendiente(): ?array
     {
         return $this->solicitud_tipo
-            ? ['tipo' => $this->solicitud_tipo, 'fecha' => $this->solicitud_at?->toIso8601String()]
+            ? ['tipo' => $this->solicitud_tipo, 'fecha' => $this->solicitud_at?->toIso8601String(), 'meses' => $this->solicitud_meses]
             : null;
     }
 

@@ -7,6 +7,7 @@ use App\Mail\MembresiaSolicitudMail;
 use App\Models\ConsultaTributaria;
 use App\Models\Membresia;
 use App\Services\CorreoMilton;
+use App\Services\PrecioMembresia;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
@@ -40,6 +41,7 @@ class MiembroMembresiaController extends Controller
                 'restantes'      => $m->puedeConsultar() ? $m->restantes() : 0,
                 'periodo_inicia' => $m->periodo_inicia_at?->toIso8601String(),
                 'periodo_vence'  => $m->periodo_vence_at?->toIso8601String(),
+                'se_renuevan'    => $m->consultasSeRenuevanAt()?->toIso8601String(),
                 'acceso_hasta'   => $m->accesoHasta()->toIso8601String(),
                 'puede_consultar' => $m->puedeConsultar(),
                 // Lo que ya pidió (activar, renovar o más consultas) y todavía no se atiende
@@ -65,19 +67,22 @@ class MiembroMembresiaController extends Controller
         if (!$m) {
             return response()->json(['message' => 'Su usuario no tiene una membresía registrada.'], 404);
         }
-        $data = $request->validate(['tipo' => ['required', Rule::in(Membresia::SOLICITUDES)]]);
+        $data = $request->validate([
+            'tipo'  => ['required', Rule::in(Membresia::SOLICITUDES)],
+            'meses' => 'nullable|integer|min:1|max:' . PrecioMembresia::MESES_MAXIMO,
+        ]);
 
-        return self::registrarSolicitud($m, $data['tipo'], 'el Portal Cliente');
+        return self::registrarSolicitud($m, $data['tipo'], 'el Portal Cliente', isset($data['meses']) ? (int) $data['meses'] : null);
     }
 
     // También la usa el chat de consultoría (con el RUC) cuando la prueba o el período terminaron
-    public static function registrarSolicitud(Membresia $m, string $tipo, string $desde)
+    public static function registrarSolicitud(Membresia $m, string $tipo, string $desde, ?int $meses = null)
     {
         if ($m->estado() === 'desactivada') {
             return response()->json(['message' => 'Esta membresía está desactivada. Escríbanos y la revisamos con usted.', 'codigo' => 'SUSCRIPCION_DESACTIVADA'], 409);
         }
 
-        if ($m->solicitar($tipo)) {
+        if ($m->solicitar($tipo, $meses)) {
             try {
                 CorreoMilton::avisarMembresia(new MembresiaSolicitudMail($m, $tipo, $desde));
             } catch (\Throwable $e) {

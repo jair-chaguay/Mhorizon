@@ -35,6 +35,7 @@ use App\Http\Controllers\Api\PagoMembresiaController;
 use App\Http\Controllers\Api\MembresiaRegistroController;
 use App\Http\Controllers\Api\MembresiaAdminController;
 use App\Http\Controllers\Api\MiembroMembresiaController;
+use App\Http\Controllers\Api\SolicitudMembresiaController;
 use App\Http\Controllers\Api\SesionController;
 
 
@@ -113,6 +114,10 @@ Route::middleware('auth:sanctum')->group(function () {
         // Membresías tributarias: clientes registrados, su prueba de 30 días, activar y desactivar
         Route::get('/membresias', [MembresiaAdminController::class, 'index']);
         Route::post('/membresias', [MembresiaAdminController::class, 'crear']);
+        // Compra directa: solicitudes que esperan que el equipo las acepte
+        Route::get('/membresias/solicitudes', [SolicitudMembresiaController::class, 'index']);
+        Route::post('/membresias/solicitudes/{id}/aceptar', [SolicitudMembresiaController::class, 'aceptar']);
+        Route::post('/membresias/solicitudes/{id}/rechazar', [SolicitudMembresiaController::class, 'rechazar']);
         Route::get('/membresias/usuarios', [MembresiaAdminController::class, 'usuarios']);
         Route::get('/membresias/{id}', [MembresiaAdminController::class, 'show']);
         Route::post('/membresias/{id}/activar', [MembresiaAdminController::class, 'activar']);
@@ -259,6 +264,7 @@ Route::post('/membresia/solicitar', [MembresiaController::class, 'solicitar']);
 
 // Membresía tributaria: registro con 30 días de prueba, "Ingresar mi RUC" y consulta de un miembro (cada límite con su prefijo)
 Route::post('/membresia/registro', [MembresiaRegistroController::class, 'registrar'])->middleware('throttle:10,1,membresia-registro');
+Route::post('/membresia/contratar', [SolicitudMembresiaController::class, 'contratar'])->middleware('throttle:10,1,membresia-contratar');
 Route::post('/membresia/ruc', [MembresiaRegistroController::class, 'verificar'])->middleware('throttle:20,1,membresia-ruc');
 Route::post('/membresia/consulta', [MembresiaRegistroController::class, 'consultar'])->middleware('throttle:10,1,membresia-consulta');
 Route::post('/membresia/datos', [MembresiaRegistroController::class, 'actualizarDatos'])->middleware('throttle:10,1,membresia-datos');

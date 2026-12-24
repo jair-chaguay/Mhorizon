@@ -8,6 +8,9 @@ import {
 import api from '../../../../api/axios';
 import { ListaDesplegable } from '../../../ListaDesplegable';
 import { CIUDADES, PERFILES } from '../../../Membresia/membresiaApi';
+import { calcularPrecio, dinero, textoPlazo } from '../../../Membresia/plazo';
+import type { SolicitudMembresia } from '../solicitudesMembresia';
+import { RevisarSolicitud, SolicitudesMembresia } from './SolicitudesMembresia';
 
 // Intranet (roles 1 y 3): clientes registrados en la consultoría. Se abre en "Por atender": cada fila dice qué
 // necesita el cliente y ofrece ese botón. Todo lo demás (contacto, notas, historial) está en el panel de la membresía.
@@ -42,7 +45,9 @@ interface Membresia {
   // Con qué entra al Portal Cliente: cliente con servicios (rol 2), miembro (rol 4) o sin usuario
   acceso?: 'cliente' | 'miembro' | null;
   // El cliente pidió activar, renovar o más consultas (pago manual): hay que enviarle la factura
-  solicitud?: { tipo: 'activacion' | 'renovacion' | 'consultas'; fecha: string | null } | null;
+  solicitud?: { tipo: 'activacion' | 'renovacion' | 'consultas'; fecha: string | null; meses?: number | null } | null;
+  // Con varios meses pagados, cuándo vuelve a tener sus consultas del mes
+  consultas_se_renuevan?: string | null;
   notas: string | null;
   actividad_economica?: string | null;
   creada: string;
@@ -64,6 +69,7 @@ const ESTADOS: Record<Estado, { texto: string; clase: string }> = {
 
 const TIPO_EVENTO: Record<string, string> = {
   registro: 'Se registró',
+  solicitud: 'Envió una solicitud',
   pago: 'Activada con pago',
   consultas: 'Consultas agregadas',
   reactivacion: 'Reactivada',
@@ -129,7 +135,9 @@ const Vence = ({ m }: { m: Membresia }) => (
 
 // ------------------------------------------------------------------------------------------- Activar días
 const DialogoActivar = ({ m, onCerrar, onHecho }: { m: Membresia; onCerrar: () => void; onHecho: (texto: string) => void }) => {
-  const [dias, setDias] = useState('30');
+  // Si el cliente pidió varios meses, se propone ese plazo
+  const pedidos = m.solicitud?.tipo === 'consultas' ? null : m.solicitud?.meses;
+  const [dias, setDias] = useState(String(pedidos === 12 ? 365 : (pedidos ?? 1) * 30));
   const [desde, setDesde] = useState<'hoy' | 'vencimiento'>(m.estado === 'activa' && m.origen === 'pago' ? 'vencimiento' : 'hoy');
   const [nota, setNota] = useState('');
   const [avisar, setAvisar] = useState(true);
@@ -141,6 +149,7 @@ const DialogoActivar = ({ m, onCerrar, onHecho }: { m: Membresia; onCerrar: () =
   const valido = Number.isInteger(n) && n >= 1 && n <= DIAS_MAXIMO;
   const base = desde === 'vencimiento' && vigente(m) ? new Date(m.periodo_vence).getTime() : ahora;
   const vence = base + (valido ? n : 0) * DIA;
+  const consultas = `${m.limite_base} consultas${(vence - ahora) / DIA >= 60 ? ' al mes' : ''}`;
 
   const activar = async () => {
     if (!valido) return setError(`Escriba un número de días entre 1 y ${DIAS_MAXIMO}.`);
@@ -149,7 +158,7 @@ const DialogoActivar = ({ m, onCerrar, onHecho }: { m: Membresia; onCerrar: () =
     try {
       const { data } = await api.post(`/membresias/${m.id}/activar`, { modo: 'pago', dias: n, desde: vigente(m) ? desde : 'hoy', nota: nota.trim() || undefined, avisar });
       const aviso = data.correo_enviado === true ? ` Se le avisó a ${m.correo}.` : data.correo_enviado === false ? ' No se pudo enviar el correo de aviso al cliente.' : '';
-      onHecho(`${m.empresa}: activa hasta el ${fecha(vence)} con ${m.limite_base} consultas.${aviso}`);
+      onHecho(`${m.empresa}: activa hasta el ${fecha(vence)} con ${consultas}.${aviso}`);
     } catch (e) {
       setError(mensajeError(e, 'No se pudo activar. Intente de nuevo.'));
       setEnviando(false);
@@ -188,6 +197,7 @@ const DialogoActivar = ({ m, onCerrar, onHecho }: { m: Membresia; onCerrar: () =
             días
           </label>
         </div>
+        {pedidos && <p className="mt-2 text-[13px] text-slate-600">El cliente solicitó {textoPlazo(pedidos)}: {dinero(calcularPrecio(pedidos).total)} con IVA.</p>}
       </fieldset>
 
       {vigente(m) && (
@@ -223,7 +233,7 @@ const DialogoActivar = ({ m, onCerrar, onHecho }: { m: Membresia; onCerrar: () =
       <div className="mt-4 rounded-lg bg-slate-50 px-4 py-3 text-sm text-slate-600" aria-live="polite">
         {valido ? (
           <>
-            Activa hasta el <b className="text-slate-800">{fecha(vence)}</b> con <b className="text-slate-800">{m.limite_base} consultas</b>.
+            Activa hasta el <b className="text-slate-800">{fecha(vence)}</b> con <b className="text-slate-800">{consultas}</b>.
             Plazo para el siguiente pago: hasta el {fecha(vence + PLAZO_PAGO * DIA)}.
             <span className="mt-1 block text-xs text-slate-500">Las consultas que no usó en el período anterior no se acumulan.</span>
           </>
@@ -818,7 +828,7 @@ const atencion = (m: Membresia, ahora: number): Atencion | null => {
   // Lo primero: lo que el cliente pidió. Se le envía la factura y, con el pago confirmado, se activa
   if (m.solicitud && m.estado !== 'desactivada') {
     const cuando = m.solicitud.fecha ? ` · ${haceDias(Math.floor((ahora - new Date(m.solicitud.fecha).getTime()) / DIA))}` : '';
-    return { motivo: SOLICITO[m.solicitud.tipo] + cuando, accion: m.solicitud.tipo === 'consultas' ? 'consultas' : 'activar' };
+    return { motivo: SOLICITO[m.solicitud.tipo] + (m.solicitud.meses ? ` por ${textoPlazo(m.solicitud.meses)}` : '') + cuando, accion: m.solicitud.tipo === 'consultas' ? 'consultas' : 'activar' };
   }
   if (m.estado === 'por_renovar') return { motivo: 'Pendiente de pago', accion: 'activar' };
   if (puedeConsultar(m) && m.usadas >= m.limite) return { motivo: `Usó sus ${m.limite} consultas`, accion: 'consultas' };
@@ -834,7 +844,7 @@ const atencion = (m: Membresia, ahora: number): Atencion | null => {
 // La situación en una frase, para no leer cuatro fechas
 const situacion = (m: Membresia) => {
   const pedido = m.solicitud && m.estado !== 'desactivada'
-    ? ` ${SOLICITO[m.solicitud.tipo]}${m.solicitud.fecha ? ` el ${fecha(m.solicitud.fecha)}` : ''}: envíele la factura y, con el pago confirmado, ${m.solicitud.tipo === 'consultas' ? 'agregue las consultas' : 'active los días'}.`
+    ? ` ${SOLICITO[m.solicitud.tipo]}${m.solicitud.meses ? ` por ${textoPlazo(m.solicitud.meses)}` : ''}${m.solicitud.fecha ? ` el ${fecha(m.solicitud.fecha)}` : ''}: envíele la factura y, con el pago confirmado, ${m.solicitud.tipo === 'consultas' ? 'agregue las consultas' : 'active los días'}.`
     : '';
   return situacionBase(m) + pedido;
 };
@@ -842,7 +852,7 @@ const situacion = (m: Membresia) => {
 const situacionBase = (m: Membresia) => {
   switch (m.estado) {
     case 'prueba': return `Prueba gratis hasta el ${fecha(m.periodo_vence)}.`;
-    case 'activa': return `Activa hasta el ${fecha(m.periodo_vence)}.`;
+    case 'activa': return `Activa hasta el ${fecha(m.periodo_vence)}.${m.consultas_se_renuevan ? ` Sus consultas del mes se renuevan el ${fecha(m.consultas_se_renuevan)}.` : ''}`;
     case 'por_renovar': return `Su período terminó el ${fecha(m.periodo_vence)}. Puede seguir consultando mientras paga, hasta el ${fecha(m.gracia_hasta)}.`;
     case 'vencida': return `Sin acceso desde el ${fecha(m.gracia_hasta ?? m.periodo_vence)}. Para que vuelva a consultar, active los días que pagó.`;
     default: return m.puede_reactivar
@@ -891,7 +901,15 @@ const BotonAccion = ({ m, accion, onDialogo, compacto }: { m: Membresia; accion:
 };
 
 // ------------------------------------------------------------------------------------------- Vista
-const Membresias: React.FC = () => {
+interface Props {
+  // Compra directa desde la web: esperan que alguien del equipo las acepte
+  solicitudes: SolicitudMembresia[] | null;
+  actualizarSolicitudes: () => Promise<void>;
+  abierta: number | null;
+  onAbrir: (id: number | null) => void;
+}
+
+const Membresias: React.FC<Props> = ({ solicitudes, actualizarSolicitudes, abierta, onAbrir }) => {
   const [lista, setLista] = useState<Membresia[]>([]);
   const [cargando, setCargando] = useState(true);
   const [aviso, setAviso] = useState<{ tipo: 'ok' | 'error'; texto: string } | null>(null);
@@ -992,6 +1010,7 @@ const Membresias: React.FC = () => {
   }, [detalle, dialogo]);
 
   const abrirDialogo = (tipo: Dialogo, m: Membresia) => setDialogo({ tipo, m });
+  const solicitud = solicitudes?.find((s) => s.id === abierta);
 
   const atencionDetalle = detalle ? atencion(detalle, ahora) : null;
   // Acción principal del panel: la que pide la situación; si no pide ninguna, activar días
@@ -1008,6 +1027,14 @@ const Membresias: React.FC = () => {
           <button type="button" onClick={() => setAviso(null)} aria-label="Cerrar aviso" className="cursor-pointer opacity-60 hover:opacity-100"><X size={16} /></button>
         </div>
       )}
+
+      {abierta !== null && solicitudes && !solicitud && (
+        <div role="status" className="flex items-start gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600">
+          <span className="flex-1">Esa solicitud ya fue atendida.</span>
+          <button type="button" onClick={() => onAbrir(null)} aria-label="Cerrar aviso" className="cursor-pointer text-slate-400 hover:text-slate-700"><X size={16} /></button>
+        </div>
+      )}
+      {!!solicitudes?.length && <SolicitudesMembresia solicitudes={solicitudes} onRevisar={onAbrir} />}
 
       <section className="rounded-xl border border-slate-200 bg-white">
         <div className="flex flex-wrap items-center gap-3 px-4 pt-4">
@@ -1295,10 +1322,23 @@ const Membresias: React.FC = () => {
         document.body,
       )}
 
+      {solicitud && (
+        <RevisarSolicitud
+          key={solicitud.id}
+          s={solicitud}
+          onCerrar={() => onAbrir(null)}
+          onHecho={(texto) => {
+            onAbrir(null);
+            setAviso({ tipo: 'ok', texto });
+            void actualizarSolicitudes();
+            void cargar();
+          }}
+        />
+      )}
       {nueva && <DialogoNueva onCerrar={() => setNueva(false)} onHecho={(texto) => { setNueva(false); setAviso({ tipo: 'ok', texto }); setPestana('todas'); cargar(); }} />}
       {dialogo?.tipo === 'activar' && <DialogoActivar m={dialogo.m} onCerrar={() => setDialogo(null)} onHecho={alTerminar} />}
       {dialogo?.tipo === 'consultas' && <DialogoConsultas m={dialogo.m} onCerrar={() => setDialogo(null)} onHecho={alTerminar} />}
-        {dialogo?.tipo === 'cliente' && <DialogoCliente m={dialogo.m} onCerrar={() => setDialogo(null)} onHecho={alTerminar} />}
+      {dialogo?.tipo === 'cliente' && <DialogoCliente m={dialogo.m} onCerrar={() => setDialogo(null)} onHecho={alTerminar} />}
       {(dialogo?.tipo === 'desactivar' || dialogo?.tipo === 'reactivar') && (
         <DialogoEstado m={dialogo.m} modo={dialogo.tipo} onCerrar={() => setDialogo(null)} onHecho={alTerminar} />
       )}

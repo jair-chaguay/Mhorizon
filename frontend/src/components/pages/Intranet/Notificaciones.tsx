@@ -1,13 +1,29 @@
 import { useEffect, useRef, useState } from 'react';
 import { Bell, X } from 'lucide-react';
-import { hace, type AclaracionPendiente, type RefAclaracion } from './aclaraciones';
+import { hace } from './aclaraciones';
 
-// Campana de la barra superior: aclaraciones que esperan respuesta. El número baja cuando se responden.
-export const Campana = ({ pendientes, onAbrir, onVerTodas, onDesplegar }: { pendientes: AclaracionPendiente[]; onAbrir: (a: RefAclaracion) => void; onVerTodas: () => void; onDesplegar: () => void }) => {
+export interface Notificacion {
+  id: number;
+  titulo: string;
+  texto: string;
+  creada: string;
+}
+
+// Cada tipo de pendiente (solicitudes de membresía, aclaraciones) va en su propio grupo, con su acceso a la lista completa
+export interface GrupoNotificaciones {
+  titulo: string;
+  items: Notificacion[];
+  onAbrir: (id: number) => void;
+  onVerTodas: () => void;
+}
+
+// Campana de la barra superior: lo que espera a una persona del equipo. El número baja cuando se atiende.
+export const Campana = ({ grupos, onDesplegar }: { grupos: GrupoNotificaciones[]; onDesplegar: () => void }) => {
   const [abierta, setAbierta] = useState(false);
   const raiz = useRef<HTMLDivElement>(null);
   const boton = useRef<HTMLButtonElement>(null);
-  const n = pendientes.length;
+  const conItems = grupos.filter((g) => g.items.length > 0);
+  const n = conItems.reduce((total, g) => total + g.items.length, 0);
 
   useEffect(() => {
     if (!abierta) return;
@@ -40,7 +56,7 @@ export const Campana = ({ pendientes, onAbrir, onVerTodas, onDesplegar }: { pend
           onDesplegar();
         }}
         aria-expanded={abierta}
-        aria-label={n ? `Notificaciones: ${n} ${n === 1 ? 'aclaración' : 'aclaraciones'} por responder` : 'Notificaciones'}
+        aria-label={n ? `Notificaciones: ${n} por atender` : 'Notificaciones'}
         className="relative grid h-10 w-10 cursor-pointer place-items-center rounded-lg text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-brand-600"
       >
         <Bell size={20} />
@@ -52,49 +68,50 @@ export const Campana = ({ pendientes, onAbrir, onVerTodas, onDesplegar }: { pend
       </button>
 
       {abierta && (
-        <div className="fixed inset-x-3 top-[68px] z-50 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-12 sm:w-96">
-          <p className="border-b border-slate-100 px-5 py-3.5 text-sm font-semibold text-slate-900">Aclaraciones por responder</p>
-          {n === 0 ? (
-            <p className="px-5 py-8 text-center text-sm text-slate-500">No hay aclaraciones pendientes.</p>
-          ) : (
-            <>
-              <ul className="max-h-80 divide-y divide-slate-100 overflow-y-auto">
-                {[...pendientes].reverse().slice(0, 5).map((a) => (
-                  <li key={a.id}>
-                    <button type="button" onClick={() => ir(() => onAbrir(a))} className="block w-full cursor-pointer px-5 py-3.5 text-left transition hover:bg-slate-50 focus-visible:bg-slate-50 focus-visible:outline-none">
+        <div className="fixed inset-x-3 top-[68px] z-50 max-h-[70vh] overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-12 sm:w-96">
+          {n === 0 && <p className="px-5 py-8 text-center text-sm text-slate-500">No hay notificaciones pendientes.</p>}
+          {conItems.map((g) => (
+            <section key={g.titulo} className="border-b border-slate-200 last:border-0">
+              <div className="flex items-baseline justify-between gap-3 px-5 pb-1.5 pt-4">
+                <h2 className="text-sm font-semibold text-slate-900">{g.titulo}</h2>
+                <button type="button" onClick={() => ir(g.onVerTodas)} className="shrink-0 cursor-pointer text-[13px] font-semibold text-brand-700 hover:underline">
+                  Ver todas
+                </button>
+              </div>
+              <ul className="divide-y divide-slate-100">
+                {[...g.items].reverse().slice(0, 4).map((x) => (
+                  <li key={x.id}>
+                    <button type="button" onClick={() => ir(() => g.onAbrir(x.id))} className="block w-full cursor-pointer px-5 py-3 text-left transition hover:bg-slate-50 focus-visible:bg-slate-50 focus-visible:outline-none">
                       <span className="flex items-baseline justify-between gap-3">
-                        <span className="truncate text-sm font-semibold text-slate-900">{a.cliente}</span>
-                        <span className="shrink-0 text-xs text-slate-500">{hace(a.creada)}</span>
+                        <span className="truncate text-sm font-medium text-slate-800">{x.titulo}</span>
+                        <span className="shrink-0 text-xs text-slate-500">{hace(x.creada)}</span>
                       </span>
-                      <span className="mt-0.5 line-clamp-2 text-[13px] leading-snug text-slate-600">{a.pregunta}</span>
+                      <span className="mt-0.5 line-clamp-2 text-[13px] leading-snug text-slate-600">{x.texto}</span>
                     </button>
                   </li>
                 ))}
               </ul>
-              <button type="button" onClick={() => ir(onVerTodas)} className="w-full cursor-pointer border-t border-slate-100 px-5 py-3 text-sm font-semibold text-brand-700 transition hover:bg-slate-50">
-                Ver todas
-              </button>
-            </>
-          )}
+            </section>
+          ))}
         </div>
       )}
     </div>
   );
 };
 
-// Aviso que aparece unos segundos cuando llega una aclaración con la intranet abierta
-export const AvisoNueva = ({ aclaracion, onAbrir, onCerrar }: { aclaracion: AclaracionPendiente; onAbrir: (a: RefAclaracion) => void; onCerrar: () => void }) => {
+// Aviso que aparece unos segundos cuando llega algo nuevo con la intranet abierta
+export const AvisoNueva = ({ titulo, texto, onAbrir, onCerrar }: { titulo: string; texto: string; onAbrir: () => void; onCerrar: () => void }) => {
   useEffect(() => {
     const t = setTimeout(onCerrar, 12_000);
     return () => clearTimeout(t);
-  }, [aclaracion.id, onCerrar]);
+  }, [onCerrar]);
 
   return (
     <div role="status" className="fixed inset-x-3 top-[76px] z-30 flex items-start gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-xl sm:inset-x-auto sm:right-6 sm:w-96">
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-semibold text-slate-900">{aclaracion.cliente} pidió una aclaración</p>
-        <p className="mt-0.5 line-clamp-2 text-[13px] leading-snug text-slate-600">{aclaracion.pregunta}</p>
-        <button type="button" onClick={() => onAbrir(aclaracion)} className="mt-2 cursor-pointer text-sm font-semibold text-brand-700 hover:underline">
+        <p className="text-sm font-semibold text-slate-900">{titulo}</p>
+        <p className="mt-0.5 line-clamp-2 text-[13px] leading-snug text-slate-600">{texto}</p>
+        <button type="button" onClick={onAbrir} className="mt-2 cursor-pointer text-sm font-semibold text-brand-700 hover:underline">
           Abrir
         </button>
       </div>

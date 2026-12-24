@@ -104,7 +104,7 @@ const PREGUNTAS = [
   },
   {
     p: "¿Qué pasa cuando termina la prueba?",
-    r: "Su prueba se desactiva sola. Si desea seguir, un asesor de MHORIZON coordina con usted la Membresía: hasta 10 consultas al mes por una cuota fija; al pagar, se activa por 30 días más y tiene 10 días de plazo para el siguiente pago. Las consultas de cada período no se acumulan.",
+    r: "Su prueba se desactiva sola. Si desea seguir, un asesor de MHORIZON coordina con usted la Membresía: hasta 10 consultas al mes por una cuota fija; al pagar, se activa por los meses que elija y tiene 10 días de plazo para el siguiente pago. Las consultas de cada mes no se acumulan.",
   },
   {
     p: "¿Dónde veo mis consultas?",

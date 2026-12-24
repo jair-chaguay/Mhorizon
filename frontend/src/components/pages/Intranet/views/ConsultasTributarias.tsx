@@ -33,6 +33,7 @@ import EditorRichText from './EditorRichText';
 import FirmarInforme from './FirmarInforme';
 import { ListaDesplegable } from '../../../ListaDesplegable';
 import { ESTADO_ACLARACION, type Aclaracion, type AclaracionPendiente, type RefAclaracion } from '../aclaraciones';
+import { abrirEnPestana, pdfEnviado } from '../pdf';
 import { ListaAclaraciones } from './ListaAclaraciones';
 import { RevisarAclaracion } from './RevisarAclaracion';
 
@@ -195,19 +196,6 @@ const textoPlano = (html: string) => html.replace(/<[^>]+>/g, ' ').replace(/&nbs
 
 const mensajeError = (e: unknown, porDefecto: string) =>
   axios.isAxiosError(e) && e.response?.data?.message ? String(e.response.data.message) : porDefecto;
-
-// Abre un PDF en otra pestaña. La pestaña se abre antes de pedir el archivo para que el navegador no la bloquee
-const abrirEnPestana = async (obtener: () => Promise<Blob>, alFallar: () => void) => {
-  const ventana = window.open('', '_blank');
-  try {
-    const url = URL.createObjectURL(await obtener());
-    if (ventana) ventana.location.href = url;
-    else window.location.href = url;
-  } catch {
-    ventana?.close();
-    alFallar();
-  }
-};
 
 // ------------------------------------------------------------------ Piezas
 
@@ -816,7 +804,7 @@ const ConsultasTributarias: React.FC<Props> = ({ lugar, onLugar, pendientes, err
                   <Boton
                     onClick={() =>
                       abrirEnPestana(
-                        async () => (await api.get(`/consultas-tributarias/${detalle.id}/documento`, { responseType: 'blob' })).data,
+                        () => pdfEnviado(detalle.id),
                         () => setAviso({ tipo: 'error', texto: 'No se pudo abrir el PDF enviado.' })
                       )
                     }

@@ -17,6 +17,8 @@ export interface MembresiaPortal {
     restantes: number;
     periodo_inicia: string | null;
     periodo_vence: string | null;
+    // Con varios meses pagados, cuándo vuelve a tener sus consultas del mes
+    se_renuevan?: string | null;
     acceso_hasta: string | null;
     puede_consultar: boolean;
     // Ya pidió activar, renovar o más consultas (pago manual) y el equipo aún no lo atiende
@@ -83,7 +85,7 @@ export const TarjetaMembresia = ({ m: inicial }: { m: MembresiaPortal }) => {
 
     const aviso = (() => {
         if (solicitud?.tipo === 'consultas' && sinConsultas) return { clase: 'border-emerald-200 bg-emerald-50 text-emerald-900', titulo: 'Recibimos su pedido de más consultas', texto: 'Un asesor le escribirá para coordinarlas.', listo: true };
-        if (sinConsultas && !pedida) return { clase: 'border-amber-200 bg-amber-50 text-amber-900', titulo: 'Usó todas sus consultas de este período', texto: 'Si necesita más antes de renovar, pídalas y se las agregamos.', mas: true };
+        if (sinConsultas && !pedida) return { clase: 'border-amber-200 bg-amber-50 text-amber-900', titulo: `Usó todas sus consultas de este ${m.se_renuevan ? 'mes' : 'período'}`, texto: m.se_renuevan ? `El ${fechaLarga(m.se_renuevan)} vuelve a tener 10. Si necesita más antes, pídalas y se las agregamos.` : 'Si necesita más antes de renovar, pídalas y se las agregamos.', mas: true };
         if (pedida) return { clase: 'border-emerald-200 bg-emerald-50 text-emerald-900', titulo: `Recibimos su solicitud${solicitud?.fecha ? ` del ${fechaLarga(solicitud.fecha)}` : ''}`, texto: 'Un asesor le enviará la factura y coordinará el pago. Activamos su membresía apenas se confirme.', listo: true };
         if (porRenovar) return { clase: 'border-amber-200 bg-amber-50 text-amber-900', titulo: `Renueve antes del ${fechaLarga(m.acceso_hasta)}`, texto: 'Su período terminó. Mientras tanto puede usar las consultas que le quedan.' };
         if (m.estado === 'vencida') return { clase: 'border-rose-200 bg-rose-50 text-rose-900', titulo: m.es_prueba ? 'Su prueba gratis terminó' : 'Su membresía venció', texto: 'Sus consultas e informes siguen aquí. Para volver a consultar, active su membresía.' };
@@ -122,13 +124,13 @@ export const TarjetaMembresia = ({ m: inicial }: { m: MembresiaPortal }) => {
 
             <div className="grid border-t border-slate-100 sm:grid-cols-2">
                 <div className="p-5">
-                    <p className="text-sm text-slate-500">Consultas de este período</p>
+                    <p className="text-sm text-slate-500">Consultas de este {m.se_renuevan ? 'mes' : 'período'}</p>
                     <p className="mt-1 text-slate-900">
                         <span className="text-2xl font-bold">{m.restantes}</span>
                         <span className="text-sm text-slate-500"> de {m.limite} disponibles</span>
                     </p>
                     <Medidor restantes={m.restantes} limite={m.limite} />
-                    <p className="mt-2 text-xs text-slate-500">No se acumulan para el siguiente período.</p>
+                    <p className="mt-2 text-xs text-slate-500">{m.se_renuevan ? `Vuelve a tener 10 el ${fechaLarga(m.se_renuevan)}. No se acumulan.` : 'No se acumulan para el siguiente período.'}</p>
                 </div>
                 <div className="border-t border-slate-100 p-5 sm:border-l sm:border-t-0">
                     <p className="text-sm text-slate-500">{porRenovar ? 'Plazo para renovar' : m.es_prueba ? 'Prueba gratis hasta' : 'Membresía hasta'}</p>

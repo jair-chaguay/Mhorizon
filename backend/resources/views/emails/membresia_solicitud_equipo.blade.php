@@ -17,7 +17,7 @@
         'Celular' => $m->telefono,
         'Ciudad' => $m->ciudad,
         'Solicitado desde' => ucfirst($desde),
-    ]])
+    ] + ($m->solicitud_meses ? \App\Services\PrecioMembresia::detalle(\App\Services\PrecioMembresia::calcular($m->solicitud_meses)) : [])])
     <p style="margin: 0 0 8px;"><strong>Siguientes pasos</strong></p>
     @include('emails.partials.lista', ['numerada' => true, 'items' => [
         'Enviar la factura al cliente y coordinar el pago.',

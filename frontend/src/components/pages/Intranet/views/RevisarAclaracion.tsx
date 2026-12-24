@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import axios from 'axios';
 import DOMPurify from 'dompurify';
-import { ArrowLeft, ChevronDown, Loader2, RotateCcw, Send } from 'lucide-react';
+import { ArrowLeft, ChevronDown, FileText, Loader2, RotateCcw, Send } from 'lucide-react';
 import api from '../../../../api/axios';
 import { fechaHora, hace, iaTrabajando, type Aclaracion, type RefAclaracion } from '../aclaraciones';
 import { Aviso, Dialogo } from '../Dialogo';
 import { BOTON_PRIMARIO, BOTON_SECUNDARIO, CAMPO } from '../estilos';
+import { abrirEnPestana, muestraPdfDentro, pdfEnviado } from '../pdf';
+import { VisorPdf } from '../VisorPdf';
 
 interface Detalle {
   id: number;
@@ -13,6 +15,7 @@ interface Detalle {
   consulta: string;
   respuesta: string | null;
   respondida_at: string | null;
+  documento: string | null;
   consultante: { nombres: string; empresa: string; correo: string };
   aclaraciones: Aclaracion[];
 }
@@ -40,6 +43,8 @@ export const RevisarAclaracion = ({ aclaracion, onVolver, onEnviada, onVerConsul
   const [mio, setMio] = useState<string | null>(null); // lo que había escrito antes de volver al borrador de la IA
   const [confirmar, setConfirmar] = useState(false);
   const [enviando, setEnviando] = useState(false);
+  const [verPdf, setVerPdf] = useState(false);
+  const cerrarPdf = useCallback(() => setVerPdf(false), []);
 
   const ruta = `/consultas-tributarias/${aclaracion.consulta_id}`;
   const rutaAclaracion = `${ruta}/aclaraciones/${aclaracion.id}`;
@@ -222,6 +227,15 @@ export const RevisarAclaracion = ({ aclaracion, onVolver, onEnviada, onVerConsul
         </section>
 
         <aside aria-label="Información de apoyo" className="border-t border-slate-200 lg:border-t-0">
+          {detalle.documento && (
+            <button
+              type="button"
+              onClick={() => (muestraPdfDentro() ? setVerPdf(true) : void abrirEnPestana(() => pdfEnviado(detalle.id), () => setError('No se pudo abrir el PDF.')))}
+              className={`${BOTON_SECUNDARIO} mb-2 mt-5 w-full lg:mt-0`}
+            >
+              <FileText size={15} /> Ver el PDF enviado al cliente
+            </button>
+          )}
           <Apoyo titulo="Consulta original" abierto>
             {detalle.asunto && <p className="mb-1 font-medium text-slate-800">{detalle.asunto}</p>}
             <p className="whitespace-pre-wrap">{detalle.consulta}</p>
@@ -246,6 +260,8 @@ export const RevisarAclaracion = ({ aclaracion, onVolver, onEnviada, onVerConsul
           </button>
         </aside>
       </div>
+
+      {verPdf && <VisorPdf titulo={`CTC-${detalle.id}: PDF enviado al cliente`} obtener={() => pdfEnviado(detalle.id)} onClose={cerrarPdf} />}
 
       {confirmar && (
         <Dialogo

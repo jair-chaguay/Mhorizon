@@ -7,6 +7,7 @@ use App\Mail\AlertaScoreCliente;
 use App\Mail\ContactFormMail;
 use App\Mail\MembresiaActivadaMail;
 use App\Mail\MembresiaClienteMail;
+use App\Mail\MembresiaContratarMail;
 use App\Mail\MembresiaFinPruebaMail;
 use App\Mail\MembresiaRecordatorioPagoMail;
 use App\Mail\MembresiaRegistroMail;
@@ -32,8 +33,10 @@ use App\Models\Membresia;
 use App\Models\MensajeContacto;
 use App\Models\ObligacionTributaria;
 use App\Models\PagoMembresia;
+use App\Models\SolicitudMembresia;
 use App\Models\Usuario;
 use App\Services\CorreoMilton;
+use App\Services\PrecioMembresia;
 use Illuminate\Mail\Mailable;
 use Illuminate\Support\Facades\Mail;
 use Symfony\Component\Mailer\Exception\TransportException;
@@ -68,6 +71,14 @@ class CorreosTest extends TestCase
             'telefono' => '0991234567', 'ciudad' => 'Guayaquil', 'origen' => 'prueba', 'activa' => true, 'limite_consultas' => 10,
             'periodo_inicia_at' => now()->subDays(25), 'periodo_vence_at' => now()->addDays(5),
         ], $cambios));
+    }
+
+    private function contratar(int $meses): SolicitudMembresia
+    {
+        return (new SolicitudMembresia)->forceFill([
+            'id' => 7, 'ruc' => '0992345678001', 'empresa' => 'Andina S.A.', 'ciudad' => 'Guayaquil', 'nombre' => 'María López', 'perfil' => 'Contador',
+            'correo' => 'maria@andina.ec', 'telefono' => '0991234567', 'meses' => $meses, 'precio' => PrecioMembresia::calcular($meses),
+        ]);
     }
 
     private function aclaracion(string $respuesta, array $anteriores = []): RespuestaAclaracionMail
@@ -105,6 +116,9 @@ class CorreosTest extends TestCase
             'recordatorio_prueba' => new MembresiaRecordatorioPagoMail($this->membresia()),
             'recordatorio_pago' => new MembresiaRecordatorioPagoMail($this->membresia(['origen' => 'manual', 'gracia_hasta_at' => now()->addDays(15)])),
             'solicitud' => new MembresiaSolicitudMail($this->membresia(), 'renovacion', 'el Portal Cliente'),
+            'solicitud_varios_meses' => new MembresiaSolicitudMail($this->membresia(['solicitud_meses' => 6]), 'activacion', 'el Portal Cliente'),
+            'contratar_equipo' => new MembresiaContratarMail($this->contratar(12), false),
+            'contratar_cliente' => new MembresiaContratarMail($this->contratar(12), true),
             'pago' => new PagoMembresiaMail($pago, true, 'creada'),
             'pago_aviso' => new PagoMembresiaMail($pago, false, 'creada'),
             'solicitud_web' => new NotificacionMembresia([
@@ -317,5 +331,22 @@ class CorreosTest extends TestCase
         foreach ([self::MILTON, 'consultores@mhorizon.com.ec'] as $para) {
             Mail::assertSent(MembresiaSolicitudMail::class, fn ($m) => $m->hasTo($para) && count($m->to) === 1);
         }
+    }
+
+    public function test_compra_directa_muestra_el_plazo_y_el_total_en_los_dos_correos(): void
+    {
+        foreach ([true, false] as $paraCliente) {
+            $correo = new MembresiaContratarMail($this->contratar(12), $paraCliente);
+            $texto = preg_replace('/\s+/u', ' ', strip_tags($correo->render()));
+            $this->assertStringContainsString('Plazo: 1 año', $texto);
+            $this->assertStringContainsString('Valor: USD 1.320,00 (12 × USD 110,00)', $texto);
+            $this->assertStringContainsString('Descuento: −USD 132,00 (10 %)', $texto);
+            $this->assertStringContainsString('IVA 15 %: USD 178,20', $texto);
+            $this->assertStringContainsString('Total a pagar: USD 1.366,20', $texto);
+        }
+
+        // El equipo entra directo a la solicitud; al cliente se le explica que todavía falta la activación
+        $this->assertStringContainsString('https://mhorizon.com.ec/intranet?solicitud=7', (new MembresiaContratarMail($this->contratar(1), false))->render());
+        $this->assertStringContainsString('crearemos su usuario', (new MembresiaContratarMail($this->contratar(1), true))->render());
     }
 }

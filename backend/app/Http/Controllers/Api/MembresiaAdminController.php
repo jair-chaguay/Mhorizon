@@ -18,7 +18,7 @@ use Illuminate\Validation\Rule;
 // Intranet (roles 1 y 3): clientes registrados en la membresía, con su prueba, sus consultas y el botón de activar o desactivar.
 class MembresiaAdminController extends Controller
 {
-    private function formato(Membresia $m): array
+    public static function formato(Membresia $m): array
     {
         $acceso = $m->accesoHasta();
 
@@ -36,8 +36,10 @@ class MembresiaAdminController extends Controller
             'activa'            => $m->activa,
             'limite'            => $m->limite(),
             'limite_base'       => (int) $m->limite_consultas,
-            'consultas_extra'   => (int) $m->consultas_extra,
-            'usadas'            => isset($m->usadas_periodo) ? (int) $m->usadas_periodo : $m->usadas(),
+            'consultas_extra'   => $m->extraVigentes(),
+            // Con varios meses pagados se cuentan las del mes en curso, no las de todo el período
+            'usadas'            => isset($m->usadas_periodo) && $m->ciclos() === 1 ? (int) $m->usadas_periodo : $m->usadas(),
+            'consultas_se_renuevan' => $m->consultasSeRenuevanAt()?->toIso8601String(),
             'consultas_total'   => isset($m->consultas_total) ? (int) $m->consultas_total : $m->consultas()->count(),
             'periodo_inicia'    => $m->periodo_inicia_at?->toIso8601String(),
             'periodo_vence'     => $m->periodo_vence_at?->toIso8601String(),
@@ -69,7 +71,7 @@ class MembresiaAdminController extends Controller
             ->latest('id')
             ->get();
 
-        $lista = $membresias->map(fn ($m) => $this->formato($m))->values();
+        $lista = $membresias->map(fn ($m) => self::formato($m))->values();
 
         return response()->json([
             'resumen' => [
@@ -202,7 +204,7 @@ class MembresiaAdminController extends Controller
             }
         }
 
-        return response()->json(['success' => true, 'cuenta' => $resultado['cuenta'], 'membresia' => $this->formato($m->fresh())], 201);
+        return response()->json(['success' => true, 'cuenta' => $resultado['cuenta'], 'membresia' => self::formato($m->fresh())], 201);
     }
 
     // Clientes que ya tenemos y todavía no tienen membresía: usuarios del Portal Cliente (rol 2) y miembros (rol 4)
@@ -243,7 +245,7 @@ class MembresiaAdminController extends Controller
 
         $consultas = $m->consultas()->latest('id')->limit(50)->get(['id', 'tipo', 'asunto', 'consulta', 'estado', 'created_at', 'respondida_at']);
 
-        return response()->json($this->formato($m) + [
+        return response()->json(self::formato($m) + [
             'eventos' => $m->eventos->map(fn ($e) => [
                 'id'      => $e->id,
                 'tipo'    => $e->tipo,
@@ -308,7 +310,7 @@ class MembresiaAdminController extends Controller
             }
         }
 
-        return response()->json(['success' => true, 'membresia' => $this->formato($m->fresh()), 'correo_enviado' => $correoEnviado]);
+        return response()->json(['success' => true, 'membresia' => self::formato($m->fresh()), 'correo_enviado' => $correoEnviado]);
     }
 
     // Consultas sueltas para el período en curso. No pasan al período siguiente.
@@ -329,7 +331,7 @@ class MembresiaAdminController extends Controller
         }
         $m->agregarConsultas((int) $data['cantidad'], $request->user()->id, $data['motivo'] ?? null);
 
-        return response()->json(['success' => true, 'membresia' => $this->formato($m->fresh())]);
+        return response()->json(['success' => true, 'membresia' => self::formato($m->fresh())]);
     }
 
     public function desactivar(Request $request, int $id)
@@ -342,7 +344,7 @@ class MembresiaAdminController extends Controller
         }
         $m->desactivar($request->user()->id, $data['motivo'] ?? null);
 
-        return response()->json(['success' => true, 'membresia' => $this->formato($m->fresh())]);
+        return response()->json(['success' => true, 'membresia' => self::formato($m->fresh())]);
     }
 
     public function notas(Request $request, int $id)

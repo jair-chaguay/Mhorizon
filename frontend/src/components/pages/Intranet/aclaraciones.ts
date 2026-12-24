@@ -1,5 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import api from '../../../api/axios';
+import { usePendientes } from './pendientes';
 
 // Aclaraciones que piden los clientes sobre una respuesta ya enviada. La IA prepara el borrador y una persona lo revisa y lo envía.
 
@@ -51,41 +50,4 @@ export const hace = (f: string) => {
   return d === 1 ? 'hace 1 día' : `hace ${d} días`;
 };
 
-const CADA = 60_000;
-
-// Lista de pendientes, al día mientras la intranet está abierta. "nueva" es la que acaba de llegar, para avisar en pantalla
-export const useAclaracionesPendientes = () => {
-  const [pendientes, setPendientes] = useState<AclaracionPendiente[] | null>(null);
-  const [nueva, setNueva] = useState<AclaracionPendiente | null>(null);
-  const [error, setError] = useState(false);
-  const vistas = useRef<Set<number> | null>(null);
-
-  const actualizar = useCallback(async () => {
-    try {
-      const { data } = await api.get('/consultas-tributarias/aclaraciones-pendientes');
-      const lista = data as AclaracionPendiente[];
-      const recien = vistas.current ? lista.filter((a) => !vistas.current!.has(a.id)) : [];
-      vistas.current = new Set([...(vistas.current ?? []), ...lista.map((a) => a.id)]);
-      setPendientes(lista);
-      setNueva((n) => recien.at(-1) ?? (n && lista.some((a) => a.id === n.id) ? n : null));
-      setError(false);
-    } catch {
-      setError(true);
-    }
-  }, []);
-
-  useEffect(() => {
-    const siSeVe = () => document.visibilityState === 'visible' && void actualizar();
-    siSeVe();
-    const cada = setInterval(siSeVe, CADA);
-    document.addEventListener('visibilitychange', siSeVe);
-    return () => {
-      clearInterval(cada);
-      document.removeEventListener('visibilitychange', siSeVe);
-    };
-  }, [actualizar]);
-
-  const cerrarNueva = useCallback(() => setNueva(null), []);
-
-  return { pendientes, error, actualizar, nueva, cerrarNueva };
-};
+export const useAclaracionesPendientes = () => usePendientes<AclaracionPendiente>('/consultas-tributarias/aclaraciones-pendientes');

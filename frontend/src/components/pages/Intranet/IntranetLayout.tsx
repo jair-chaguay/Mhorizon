@@ -28,6 +28,8 @@ import ConsultoriasEquipo from './views/ConsultoriasEquipo';
 import Membresias from './views/Membresias';
 import { AvisoNueva, Campana } from './Notificaciones';
 import { useAclaracionesPendientes, type RefAclaracion } from './aclaraciones';
+import { useSolicitudesMembresia } from './solicitudesMembresia';
+import { textoPlazo } from '../../Membresia/plazo';
 
 const aclaracionDelEnlace = (valor: string | null): RefAclaracion | null => {
     const [, consulta, id] = valor?.match(/^(\d+)-(\d+)$/) ?? [];
@@ -38,11 +40,13 @@ const IntranetLayout: React.FC = () => {
     const [crearConfig, setCrearConfig] = useState<any>({ title: '', placeholder: '', type: 'ROOT', parentId: null });
     const [refreshSignal, setRefreshSignal] = useState(0);
     const triggerRefresh = () => setRefreshSignal(prev => prev + 1);
-    // El correo que recibe el equipo abre directamente la aclaración: /intranet?aclaracion=18-2 es la aclaración 2 de la CTC-18
+    // Los correos que recibe el equipo abren directamente lo que hay que atender: /intranet?aclaracion=18-2 es la aclaración 2
+    // de la CTC-18 y /intranet?solicitud=7, la solicitud de membresía 7
     const [parametros, setParametros] = useSearchParams();
     const [enlazada] = useState(() => aclaracionDelEnlace(parametros.get('aclaracion')));
-    const [activeView, setActiveView] = useState<ViewID>(enlazada ? 'view-consultas' : 'view-directorio');
-    const [bibliotecaDirectTo, setBibliotecaDirectTo] = useState<{ clienteId: number; periodoId: number } | null>(null); const [viewTitle, setViewTitle] = useState(enlazada ? 'Consultorías' : 'Directorio de Clientes');
+    const [solicitudEnlazada] = useState(() => Number(parametros.get('solicitud')) || null);
+    const [activeView, setActiveView] = useState<ViewID>(enlazada ? 'view-consultas' : solicitudEnlazada ? 'view-membresias' : 'view-directorio');
+    const [bibliotecaDirectTo, setBibliotecaDirectTo] = useState<{ clienteId: number; periodoId: number } | null>(null); const [viewTitle, setViewTitle] = useState(enlazada ? 'Consultorías' : solicitudEnlazada ? 'Membresías tributarias' : 'Directorio de Clientes');
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
     const [infoAEditar, setInfoAEditar] = useState<any>(null);
 
@@ -77,10 +81,19 @@ const IntranetLayout: React.FC = () => {
         setViewTitle('Consultorías');
     };
 
+    // Empresas que quieren contratar la membresía sin la prueba: se atienden en Membresías
+    const { pendientes: solicitudes, actualizar: actualizarSolicitudes, nueva: solicitudNueva, cerrarNueva: cerrarSolicitudNueva } = useSolicitudesMembresia();
+    const [solicitudAbierta, setSolicitudAbierta] = useState<number | null>(solicitudEnlazada);
+    const abrirSolicitud = (id: number | null) => {
+        cerrarSolicitudNueva();
+        handleViewChange('view-membresias', 'Membresías tributarias');
+        setSolicitudAbierta(id);
+    };
+
     // Ya abierta, se quita de la dirección para que al recargar la página no vuelva a abrirse
     useEffect(() => {
-        if (enlazada) setParametros({}, { replace: true });
-    }, [enlazada, setParametros]);
+        if (enlazada || solicitudEnlazada) setParametros({}, { replace: true });
+    }, [enlazada, solicitudEnlazada, setParametros]);
 
     const handleConfirmEliminar = async () => {
         try {
@@ -153,6 +166,7 @@ const IntranetLayout: React.FC = () => {
         setActiveView(viewId);
         setViewTitle(title);
         setLugarConsultorias({ seccion: 'consultas', aclaracion: null });
+        setSolicitudAbierta(null);
         setIsSidebarOpen(false);
         if (!isJump) {
             setBibliotecaDirectTo(null);
@@ -168,13 +182,41 @@ const IntranetLayout: React.FC = () => {
                 setIsOpen={setIsSidebarOpen}
             />
 
-            {nueva && <AvisoNueva aclaracion={nueva} onAbrir={abrirAclaraciones} onCerrar={cerrarNueva} />}
+            {solicitudNueva ? (
+                <AvisoNueva
+                    key={`solicitud-${solicitudNueva.id}`}
+                    titulo={`${solicitudNueva.empresa} solicitó la membresía`}
+                    texto={`${textoPlazo(solicitudNueva.meses)}, sin período de prueba.`}
+                    onAbrir={() => abrirSolicitud(solicitudNueva.id)}
+                    onCerrar={cerrarSolicitudNueva}
+                />
+            ) : nueva && (
+                <AvisoNueva key={`aclaracion-${nueva.id}`} titulo={`${nueva.cliente} pidió una aclaración`} texto={nueva.pregunta} onAbrir={() => abrirAclaraciones(nueva)} onCerrar={cerrarNueva} />
+            )}
 
             <div className="flex-1 min-w-0 flex flex-col h-screen overflow-hidden bg-[#f4f5f7] relative">
                 <Header
                     title={viewTitle}
                     onOpenSidebar={() => setIsSidebarOpen(true)}
-                    notificaciones={<Campana pendientes={pendientes ?? []} onAbrir={abrirAclaraciones} onVerTodas={() => abrirAclaraciones(null)} onDesplegar={cerrarNueva} />}
+                    notificaciones={
+                        <Campana
+                            onDesplegar={() => { cerrarNueva(); cerrarSolicitudNueva(); }}
+                            grupos={[
+                                {
+                                    titulo: 'Solicitudes de membresía',
+                                    items: (solicitudes ?? []).map((s) => ({ id: s.id, titulo: s.empresa, texto: `Quiere contratar por ${textoPlazo(s.meses)}, sin la prueba.`, creada: s.creada })),
+                                    onAbrir: abrirSolicitud,
+                                    onVerTodas: () => abrirSolicitud(null),
+                                },
+                                {
+                                    titulo: 'Aclaraciones por responder',
+                                    items: (pendientes ?? []).map((a) => ({ id: a.id, titulo: a.cliente ?? a.empresa ?? 'Cliente', texto: a.pregunta, creada: a.creada })),
+                                    onAbrir: (id) => abrirAclaraciones(pendientes?.find((a) => a.id === id) ?? null),
+                                    onVerTodas: () => abrirAclaraciones(null),
+                                },
+                            ]}
+                        />
+                    }
                 />
 
                 <main className="flex-1 overflow-y-auto p-4 lg:p-8 no-scrollbar relative z-10 bg-[#f4f5f7]">
@@ -208,7 +250,7 @@ const IntranetLayout: React.FC = () => {
                         )}
 
                         {activeView === 'view-membresias' && (
-                            <Membresias />
+                            <Membresias solicitudes={solicitudes} actualizarSolicitudes={actualizarSolicitudes} abierta={solicitudAbierta} onAbrir={setSolicitudAbierta} />
                         )}
 
                         {activeView === 'view-perfil-cliente' && clienteSeleccionado && (

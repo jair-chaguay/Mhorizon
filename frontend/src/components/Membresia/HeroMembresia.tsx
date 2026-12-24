@@ -69,7 +69,7 @@ export const HeroMembresia = () => {
                             </div>
 
                             <p className="text-blue-200 text-[0.98rem] font-light mb-8 pb-6 border-b border-gray-200 texto-desc">
-                                Pensado para PYMES con dudas tributarias todos los meses. Pago mensual anticipado, sin penalidad por cancelar.
+                                Pensado para PYMES con dudas tributarias todos los meses. Pago anticipado por mes o por varios meses, sin penalidad por cancelar.
 
                             </p>
 
