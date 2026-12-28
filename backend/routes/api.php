@@ -107,6 +107,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::put('/consultas-tributarias/{id}/aclaraciones/{aclaracion}', [ConsultaTributariaAdminController::class, 'guardarAclaracion']);
         Route::post('/consultas-tributarias/{id}/aclaraciones/{aclaracion}/enviar', [ConsultaTributariaAdminController::class, 'enviarAclaracion']);
         Route::get('/usuario', [UsuarioController::class, 'index']);
+        // Borrar un archivo de la biblioteca de un cliente
+        Route::delete('/deleteDocumento/{id}', [BibliotecaController::class, 'deleteDocumento']);
         Route::get('/mis-consultorias', [MisConsultoriasController::class, 'index']);
         Route::post('/mis-consultorias', [MisConsultoriasController::class, 'store']);
         Route::get('/mis-consultorias/{id}/documento', [MisConsultoriasController::class, 'documento']);
@@ -159,6 +161,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Personal, o el propio cliente / usuario: el controlador revisa a quién pertenece
     Route::get('/cliente/{id}', [ClienteController::class, 'show']);
+    Route::get('/biblioteca/arbol/{cliente_id}', [BibliotecaController::class, 'getArbolBiblioteca']);
     Route::get('/usuario/{id}', [UsuarioController::class, 'show']);
     Route::put('/usuario/{id}', [UsuarioController::class, 'update']);
 });
@@ -276,11 +279,6 @@ Route::middleware('throttle:10,1')->group(function () {
     Route::post('/membresia/pago/confirmar', [PagoMembresiaController::class, 'confirmar']);
 });
 Route::post('/contacto', [ContactoController::class, 'store']);
-
-
-Route::get('/biblioteca/arbol/{cliente_id}', [BibliotecaController::class, 'getArbolBiblioteca']);
-
-Route::delete('/deleteDocumento/{id}', [BibliotecaController::class, 'deleteDocumento']);
 
 
 
