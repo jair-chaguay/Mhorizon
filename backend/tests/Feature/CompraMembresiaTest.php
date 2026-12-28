@@ -268,6 +268,21 @@ class CompraMembresiaTest extends TestCase
         Carbon::setTestNow();
     }
 
+    public function test_las_consultas_agregadas_antes_de_guardar_la_fecha_valen_solo_el_primer_mes(): void
+    {
+        Carbon::setTestNow('2026-12-24 10:00:00');
+        $s = $this->contratar(['meses' => 6]);
+        $this->equipo();
+        $this->postJson("/api/membresias/solicitudes/{$s->id}/aceptar")->assertOk();
+        $m = Membresia::sole();
+        $m->forceFill(['consultas_extra' => 3, 'consultas_extra_at' => null])->save();
+        $this->assertSame(13, $m->limite());
+
+        Carbon::setTestNow('2027-01-23 10:00:01');
+        $this->assertSame(10, $m->fresh()->limite());
+        Carbon::setTestNow();
+    }
+
     public function test_la_prueba_y_el_periodo_de_un_mes_siguen_igual(): void
     {
         $this->postJson('/api/membresia/registro', $this->datos())->assertCreated();

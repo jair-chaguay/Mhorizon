@@ -193,7 +193,10 @@ class Membresia extends Model
     // Las que agregó el equipo valen solo para el mes en que las agregó
     public function extraVigentes(): int
     {
-        return $this->consultas_extra_at && $this->consultas_extra_at->lessThan($this->cicloIniciaAt()) ? 0 : (int) $this->consultas_extra;
+        // Las agregadas antes de que se guardara la fecha cuentan como del primer mes
+        $desde = $this->consultas_extra_at ?? $this->periodo_inicia_at;
+
+        return $desde->lessThan($this->cicloIniciaAt()) ? 0 : (int) $this->consultas_extra;
     }
 
     // Consultas del mes en curso: las 10 de la membresía más las que el equipo agregó
