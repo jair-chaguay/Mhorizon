@@ -17,7 +17,6 @@ import {
   Link2,
   Loader2,
   Mail,
-  MessageSquareText,
   PenLine,
   Phone,
   RefreshCw,
@@ -33,6 +32,10 @@ import api from '../../../../api/axios';
 import EditorRichText from './EditorRichText';
 import FirmarInforme from './FirmarInforme';
 import { ListaDesplegable } from '../../../ListaDesplegable';
+import { ESTADO_ACLARACION, type Aclaracion, type AclaracionPendiente, type RefAclaracion } from '../aclaraciones';
+import { abrirEnPestana, pdfEnviado } from '../pdf';
+import { ListaAclaraciones } from './ListaAclaraciones';
+import { RevisarAclaracion } from './RevisarAclaracion';
 
 // Solo los administradores (rol 3, "Administradores del Sistema") pueden borrar consultas
 const rolActual = (): number | null => {
@@ -45,7 +48,6 @@ const rolActual = (): number | null => {
 
 type Estado = 'pendiente' | 'procesando' | 'por_revisar' | 'enviada' | 'error' | 'esperando_info' | 'reestructurada';
 type Filtro = 'por_revisar' | 'por_firmar' | 'en_cola' | 'esperando' | 'enviada' | 'todas';
-type EstadoAclaracion = 'pendiente' | 'procesando' | 'por_revisar' | 'enviada' | 'error';
 
 // Estados en los que la respuesta ya no se edita
 const CERRADAS: Estado[] = ['enviada', 'esperando_info', 'reestructurada'];
@@ -77,19 +79,6 @@ interface ConsultaResumen {
   por_firmar_at?: string | null;
   firmado_at?: string | null;
   consultante: Consultante;
-}
-
-interface Aclaracion {
-  id: number;
-  pregunta: string;
-  estado: EstadoAclaracion;
-  respuesta: string | null;
-  respuesta_ia: string | null;
-  fuera_de_tema: boolean;
-  resumen_ia: string | null;
-  created_at: string;
-  respondida_at: string | null;
-  enviada_por: { nombre: string; apellido: string } | null;
 }
 
 interface ConsultaDetalle extends ConsultaResumen {
@@ -139,9 +128,9 @@ const FILTROS: { id: Filtro; texto: string }[] = [
   { id: 'todas', texto: 'Todas' },
 ];
 
-// Por revisar incluye las que dieron error y las que tienen aclaraciones del cliente: también necesitan a una persona
 const porFirmar = (c: ConsultaResumen) => !!c.por_firmar_at && !CERRADAS.includes(c.estado);
 
+// Por revisar incluye las que dieron error: también necesitan a una persona. Las aclaraciones van en su propia sección
 const coincide = (c: ConsultaResumen, f: Filtro) =>
   f === 'todas'
     ? true
@@ -153,7 +142,7 @@ const coincide = (c: ConsultaResumen, f: Filtro) =>
           ? c.estado === 'pendiente' || c.estado === 'procesando'
           : f === 'esperando'
             ? c.estado === 'esperando_info'
-            : ((c.estado === 'por_revisar' || c.estado === 'error') && !porFirmar(c)) || (c.aclaraciones_por_revisar ?? 0) > 0;
+            : (c.estado === 'por_revisar' || c.estado === 'error') && !porFirmar(c);
 
 // "consulta tributaria del 21 de diciembre de 2026", igual que en el correo de la respuesta
 const consultaConFecha = (d: ConsultaDetalle) => {
@@ -207,19 +196,6 @@ const textoPlano = (html: string) => html.replace(/<[^>]+>/g, ' ').replace(/&nbs
 
 const mensajeError = (e: unknown, porDefecto: string) =>
   axios.isAxiosError(e) && e.response?.data?.message ? String(e.response.data.message) : porDefecto;
-
-// Abre un PDF en otra pestaña. La pestaña se abre antes de pedir el archivo para que el navegador no la bloquee
-const abrirEnPestana = async (obtener: () => Promise<Blob>, alFallar: () => void) => {
-  const ventana = window.open('', '_blank');
-  try {
-    const url = URL.createObjectURL(await obtener());
-    if (ventana) ventana.location.href = url;
-    else window.location.href = url;
-  } catch {
-    ventana?.close();
-    alFallar();
-  }
-};
 
 // ------------------------------------------------------------------ Piezas
 
@@ -316,11 +292,24 @@ type Pregunta =
   | { tipo: 'enviar' }
   | { tipo: 'firmar' }
   | { tipo: 'restaurar' }
-  | { tipo: 'salir'; destino: number | null }
-  | { tipo: 'solicitar' }
-  | { tipo: 'aclaracion'; id: number };
+  | { tipo: 'salir'; destino: number | null | RefAclaracion }
+  | { tipo: 'solicitar' };
 
-const ConsultasTributarias: React.FC = () => {
+// La sección abierta y la aclaración que se revisa las lleva la intranet, porque también se llega desde la campana
+export interface LugarConsultorias {
+  seccion: 'consultas' | 'aclaraciones';
+  aclaracion: RefAclaracion | null;
+}
+
+interface Props {
+  lugar: LugarConsultorias;
+  onLugar: (l: LugarConsultorias) => void;
+  pendientes: AclaracionPendiente[] | null;
+  errorPendientes: boolean;
+  actualizarPendientes: () => Promise<void>;
+}
+
+const ConsultasTributarias: React.FC<Props> = ({ lugar, onLugar, pendientes, errorPendientes, actualizarPendientes }) => {
   // Alto visible de la barra superior fija: la barra del editor se queda justo debajo al bajar
   const [altoBarra, setAltoBarra] = useState(0);
   const observador = useRef<ResizeObserver | null>(null);
@@ -352,10 +341,6 @@ const ConsultasTributarias: React.FC = () => {
   const [copiado, setCopiado] = useState(false);
   const [solicitud, setSolicitud] = useState('');
   const [solicitando, setSolicitando] = useState(false);
-  // Respuestas a las aclaraciones: lo que está escrito y lo último guardado
-  const [aclTextos, setAclTextos] = useState<Record<number, string>>({});
-  const [aclGuardados, setAclGuardados] = useState<Record<number, string>>({});
-  const [aclOcupada, setAclOcupada] = useState<number | null>(null);
   const esAdmin = rolActual() === 3;
   const [borrar, setBorrar] = useState<{ id: number; cliente: string } | null>(null);
   const [borrando, setBorrando] = useState(false);
@@ -390,9 +375,7 @@ const ConsultasTributarias: React.FC = () => {
   );
 
   const editable = !!detalle && !CERRADAS.includes(detalle.estado);
-  const aclSinGuardar =
-    !!detalle && detalle.aclaraciones.some((a) => a.estado !== 'enviada' && (aclTextos[a.id] ?? '') !== (aclGuardados[a.id] ?? ''));
-  const sinGuardar = (editable && texto !== guardado) || aclSinGuardar;
+  const sinGuardar = editable && texto !== guardado;
 
   // Lista visible: busca por cliente, empresa, correo o número; las por revisar van de la más antigua a la más nueva
   const visibles = useMemo(() => {
@@ -440,14 +423,9 @@ const ConsultasTributarias: React.FC = () => {
     try {
       const { data } = await api.get(`/consultas-tributarias/${id}`);
       const inicial = data.respuesta ?? data.respuesta_ia ?? '';
-      const acl = Object.fromEntries(
-        ((data.aclaraciones ?? []) as Aclaracion[]).map((a) => [a.id, a.respuesta ?? a.respuesta_ia ?? ''])
-      );
       setDetalle(data);
       setTexto(inicial);
       setGuardado(inicial);
-      setAclTextos(acl);
-      setAclGuardados(acl);
       setGuardadoEn(null);
       document.querySelector('main')?.scrollTo({ top: 0 });
     } catch (e) {
@@ -458,13 +436,19 @@ const ConsultasTributarias: React.FC = () => {
   };
 
   // Ir a otra consulta (o a la lista) avisando si hay cambios sin guardar
-  const irA = (destino: number | null) => {
+  const irA = (destino: number | null | RefAclaracion) => {
     if (sinGuardar) return setPregunta({ tipo: 'salir', destino });
     salir(destino);
   };
 
-  const salir = (destino: number | null) => {
+  const irAAclaracion = (a: RefAclaracion) => irA(a);
+
+  const salir = (destino: number | null | RefAclaracion) => {
     setPregunta(null);
+    if (destino !== null && typeof destino === 'object') {
+      setDetalle(null);
+      return onLugar({ seccion: 'aclaraciones', aclaracion: destino });
+    }
     if (destino !== null) return abrir(destino);
     setDetalle(null);
     setAviso(null);
@@ -472,12 +456,7 @@ const ConsultasTributarias: React.FC = () => {
   };
 
   const guardar = async () => {
-    if (!detalle || guardando) return;
-    // Guarda también las aclaraciones con cambios
-    for (const a of detalle.aclaraciones) {
-      if (a.estado !== 'enviada' && (aclTextos[a.id] ?? '') !== (aclGuardados[a.id] ?? '')) await guardarAclaracion(a.id);
-    }
-    if (!editable || texto === guardado) return;
+    if (!detalle || guardando || !editable || texto === guardado) return;
     setGuardando(true);
     try {
       await api.put(`/consultas-tributarias/${detalle.id}`, { respuesta: texto });
@@ -491,9 +470,9 @@ const ConsultasTributarias: React.FC = () => {
     }
   };
 
-  // Ctrl/Cmd + S guarda el borrador (y las aclaraciones)
+  // Ctrl/Cmd + S guarda el borrador
   useEffect(() => {
-    if (!detalle || (!editable && !detalle.aclaraciones.some((a) => a.estado !== 'enviada'))) return;
+    if (!detalle || !editable) return;
     const k = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
         e.preventDefault();
@@ -565,42 +544,6 @@ const ConsultasTributarias: React.FC = () => {
     }
   };
 
-  const guardarAclaracion = async (id: number) => {
-    if (!detalle) return;
-    const valor = aclTextos[id] ?? '';
-    if (!valor.trim()) return;
-    setAclOcupada(id);
-    try {
-      await api.put(`/consultas-tributarias/${detalle.id}/aclaraciones/${id}`, { respuesta: valor });
-      setAclGuardados((g) => ({ ...g, [id]: valor }));
-      setGuardadoEn(new Date());
-    } catch (e) {
-      setAviso({ tipo: 'error', texto: mensajeError(e, 'No se pudo guardar la aclaración.') });
-    } finally {
-      setAclOcupada(null);
-    }
-  };
-
-  const enviarAclaracion = async (id: number) => {
-    if (!detalle) return;
-    setAclOcupada(id);
-    try {
-      const { data } = await api.post(`/consultas-tributarias/${detalle.id}/aclaraciones/${id}/enviar`, { respuesta: aclTextos[id] ?? '' });
-      setPregunta(null);
-      // Conserva lo que esté escrito (sin guardar) en la respuesta principal
-      const textoActual = texto;
-      const eraEditable = editable;
-      await abrir(detalle.id);
-      if (eraEditable) setTexto(textoActual);
-      setAviso({ tipo: 'ok', texto: data.message || 'Aclaración enviada al cliente.' });
-    } catch (e) {
-      setPregunta(null);
-      setAviso({ tipo: 'error', texto: mensajeError(e, 'No se pudo enviar la aclaración. Intente de nuevo.') });
-    } finally {
-      setAclOcupada(null);
-    }
-  };
-
   const copiarCorreo = async (correo: string) => {
     try {
       await navigator.clipboard.writeText(correo);
@@ -624,8 +567,34 @@ const ConsultasTributarias: React.FC = () => {
     </div>
   );
 
+  // ================================================================ Una aclaración
+  if (lugar.aclaracion) {
+    return (
+      <RevisarAclaracion
+        key={lugar.aclaracion.id}
+        aclaracion={lugar.aclaracion}
+        onVolver={() => {
+          onLugar({ seccion: 'aclaraciones', aclaracion: null });
+          void actualizarPendientes();
+        }}
+        onEnviada={(mensaje) => {
+          onLugar({ seccion: 'aclaraciones', aclaracion: null });
+          setAviso({ tipo: 'ok', texto: mensaje });
+          void actualizarPendientes();
+          void cargarLista();
+        }}
+        onVerConsulta={(id) => {
+          onLugar({ seccion: 'consultas', aclaracion: null });
+          // Si había otra consulta abierta con cambios sin guardar, avisa antes de cambiarla
+          if (!sinGuardar) void abrir(id);
+          else if (detalle?.id !== id) irA(id);
+        }}
+      />
+    );
+  }
+
   // ================================================================ Detalle
-  if (detalle) {
+  if (detalle && lugar.seccion === 'consultas') {
     const enviada = detalle.estado === 'enviada';
     const cerrada = !editable;
     const puedeSolicitar = detalle.estado === 'por_revisar' || detalle.estado === 'error';
@@ -835,7 +804,7 @@ const ConsultasTributarias: React.FC = () => {
                   <Boton
                     onClick={() =>
                       abrirEnPestana(
-                        async () => (await api.get(`/consultas-tributarias/${detalle.id}/documento`, { responseType: 'blob' })).data,
+                        () => pdfEnviado(detalle.id),
                         () => setAviso({ tipo: 'error', texto: 'No se pudo abrir el PDF enviado.' })
                       )
                     }
@@ -928,81 +897,21 @@ const ConsultasTributarias: React.FC = () => {
               </>
             )}
 
-            {/* Aclaraciones del cliente sobre la respuesta enviada */}
+            {/* Aclaraciones del cliente: cada una se responde en su propia pantalla */}
             {detalle.aclaraciones.length > 0 && (
               <div className="rounded-xl border border-slate-200 bg-white">
-                <p className="flex items-center gap-1.5 border-b border-slate-100 px-4 py-2.5 text-sm font-semibold text-slate-800">
-                  <MessageSquareText size={15} className="text-brand-600" /> Aclaraciones del cliente ({detalle.aclaraciones.length})
-                </p>
-                <ol className="divide-y divide-slate-100">
-                  {detalle.aclaraciones.map((a, i) => {
-                    const valor = aclTextos[a.id] ?? '';
-                    const ocupada = aclOcupada === a.id;
-                    const trabajando = a.estado === 'pendiente' || a.estado === 'procesando';
-                    return (
-                      <li key={a.id} className="space-y-2.5 p-4">
-                        <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400">
-                          <span className="font-semibold text-slate-600">Pregunta {i + 1}</span>· {fecha(a.created_at)}
-                          {a.estado === 'enviada' && (
-                            <span className="rounded-full bg-emerald-50 px-2 py-0.5 font-medium text-emerald-700">
-                              Enviada {fecha(a.respondida_at)}
-                              {a.enviada_por && ` · ${a.enviada_por.nombre} ${a.enviada_por.apellido}`}
-                            </span>
-                          )}
-                          {a.estado === 'error' && <span className="rounded-full bg-rose-50 px-2 py-0.5 font-medium text-rose-700">Error de la IA</span>}
-                          {a.estado === 'por_revisar' && <span className="rounded-full bg-amber-50 px-2 py-0.5 font-medium text-amber-700">Por revisar</span>}
-                        </div>
-                        <p className="whitespace-pre-wrap rounded-lg bg-slate-50 px-3 py-2 text-[0.92rem] text-slate-800">{a.pregunta}</p>
-
-                        {a.fuera_de_tema && a.estado !== 'enviada' && (
-                          <p className="flex items-start gap-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">
-                            <AlertTriangle size={14} className="mt-px shrink-0" />
-                            La IA cree que es un tema nuevo: el borrador le sugiere enviarlo como consulta nueva.
-                          </p>
-                        )}
-                        {a.resumen_ia && a.estado !== 'enviada' && (
-                          <p className="flex items-start gap-1.5 text-xs text-sky-700">
-                            <Sparkles size={12} className="mt-0.5 shrink-0" /> {a.resumen_ia}
-                          </p>
-                        )}
-
-                        {a.estado === 'enviada' ? (
-                          <p className="whitespace-pre-wrap text-sm leading-relaxed text-slate-700">{a.respuesta}</p>
-                        ) : trabajando && !valor ? (
-                          <p className="flex flex-wrap items-center gap-2 text-sm text-sky-700">
-                            <Loader2 size={14} className="animate-spin" /> La IA está preparando la respuesta.
-                            <button onClick={() => abrir(detalle.id)} className="cursor-pointer underline">
-                              Revisar de nuevo
-                            </button>
-                          </p>
-                        ) : (
-                          <>
-                            <textarea
-                              value={valor}
-                              onChange={(e) => setAclTextos((t) => ({ ...t, [a.id]: e.target.value }))}
-                              rows={8}
-                              aria-label={`Respuesta a la pregunta ${i + 1}`}
-                              placeholder="Redacte la respuesta (texto simple). El saludo, la pregunta del cliente y la firma se agregan solos."
-                              className="w-full resize-y rounded-lg border border-slate-200 px-3 py-2 text-sm leading-relaxed text-slate-800 outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15"
-                            />
-                            <div className="flex flex-wrap justify-end gap-2">
-                              <Boton onClick={() => guardarAclaracion(a.id)} disabled={ocupada || valor === (aclGuardados[a.id] ?? '') || !valor.trim()}>
-                                {ocupada ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />} Guardar
-                              </Boton>
-                              <Boton
-                                variante="principal"
-                                onClick={() => setPregunta({ tipo: 'aclaracion', id: a.id })}
-                                disabled={ocupada || valor.trim().length < 20 || a.estado === 'procesando'}
-                              >
-                                <Send size={15} /> Enviar aclaración
-                              </Boton>
-                            </div>
-                          </>
-                        )}
-                      </li>
-                    );
-                  })}
-                </ol>
+                <p className="border-b border-slate-100 px-5 py-2.5 text-xs font-semibold text-slate-400">Aclaraciones del cliente ({detalle.aclaraciones.length})</p>
+                <ul className="divide-y divide-slate-100">
+                  {[...detalle.aclaraciones].reverse().map((a) => (
+                    <li key={a.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-4">
+                      <div className="min-w-0 flex-1 basis-64">
+                        <p className="text-sm leading-relaxed text-slate-800">{a.pregunta}</p>
+                        <p className={`mt-0.5 text-[13px] font-semibold ${ESTADO_ACLARACION[a.estado].clase}`}>{ESTADO_ACLARACION[a.estado].texto}</p>
+                      </div>
+                      <Boton onClick={() => irAAclaracion({ consulta_id: detalle.id, id: a.id })}>{a.estado === 'enviada' ? 'Ver' : 'Revisar'}</Boton>
+                    </li>
+                  ))}
+                </ul>
               </div>
             )}
           </section>
@@ -1056,16 +965,6 @@ const ConsultasTributarias: React.FC = () => {
             onCancelar={() => setPregunta(null)}
           />
         )}
-        {pregunta?.tipo === 'aclaracion' && (
-          <Confirmar
-            titulo="¿Enviar la aclaración al cliente?"
-            texto={<>Se enviará por correo a <b>{c.correo}</b>. Después ya no se podrá editar.</>}
-            aceptar={aclOcupada !== null ? 'Enviando…' : 'Enviar'}
-            ocupado={aclOcupada !== null}
-            onAceptar={() => enviarAclaracion(pregunta.id)}
-            onCancelar={() => setPregunta(null)}
-          />
-        )}
         {pregunta?.tipo === 'restaurar' && (
           <Confirmar
             titulo="¿Restaurar el texto de la IA?"
@@ -1094,24 +993,20 @@ const ConsultasTributarias: React.FC = () => {
   }
 
   // ================================================================ Lista
-  const resumenes = [
-    { id: 'por_revisar' as Filtro, titulo: 'Por revisar', valor: conteo.por_revisar, nota: atrasadas ? `${atrasadas} con más de 2 días` : 'Al día', alerta: atrasadas > 0 },
-    { id: 'en_cola' as Filtro, titulo: 'En cola de la IA', valor: conteo.en_cola, nota: 'Esperando el borrador', alerta: false },
-    { id: 'todas' as Filtro, titulo: 'Para especialista', valor: especialista, nota: 'Marcadas por la IA', alerta: especialista > 0 },
-    { id: 'enviada' as Filtro, titulo: 'Enviadas', valor: conteo.enviada, nota: 'Respondidas al cliente', alerta: false },
+  const secciones = [
+    { id: 'consultas' as const, texto: 'Consultas', n: conteo.por_revisar },
+    { id: 'aclaraciones' as const, texto: 'Aclaraciones', n: pendientes?.length ?? 0 },
   ];
+  const enAclaraciones = lugar.seccion === 'aclaraciones';
 
   return (
     <div className="mx-auto max-w-350 space-y-5">
       {/* Encabezado */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <h1 className="text-[22px] font-semibold tracking-tight text-slate-900">Consultorías</h1>
-          <p className="mt-1 text-sm text-slate-500">Consultas de los clientes: revise el borrador, complételo y envíe la respuesta.</p>
-        </div>
+      <div className="flex items-end justify-between gap-3">
+        <h1 className="text-[22px] font-semibold tracking-tight text-slate-900">Consultorías</h1>
         <button
           type="button"
-          onClick={cargarLista}
+          onClick={() => void (enAclaraciones ? actualizarPendientes() : cargarLista())}
           disabled={cargando}
           className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-[13px] font-semibold text-slate-700 transition hover:border-slate-300 hover:text-slate-900 disabled:opacity-60"
         >
@@ -1119,198 +1014,219 @@ const ConsultasTributarias: React.FC = () => {
         </button>
       </div>
 
+      {/* Dos secciones separadas: lo que preguntan por primera vez y las dudas sobre una respuesta ya enviada */}
+      <nav aria-label="Secciones de Consultorías" className="flex gap-7 border-b border-slate-200">
+        {secciones.map((x) => (
+          <button
+            key={x.id}
+            type="button"
+            aria-current={lugar.seccion === x.id ? 'page' : undefined}
+            onClick={() => {
+              setAviso(null);
+              onLugar({ seccion: x.id, aclaracion: null });
+            }}
+            className={`-mb-px cursor-pointer border-b-2 pb-3 text-[15px] font-semibold transition ${lugar.seccion === x.id ? 'border-brand-600 text-slate-900' : 'border-transparent text-slate-500 hover:text-slate-900'}`}
+          >
+            {x.texto}
+            {x.n > 0 && <span className="ml-2 text-sm font-semibold tabular-nums text-brand-700">{x.n}<span className="sr-only"> por revisar</span></span>}
+          </button>
+        ))}
+      </nav>
+
       {avisoHtml}
       {dialogoBorrar}
 
-      {/* Resumen */}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {resumenes.map((r) => (
-          <button
-            key={r.titulo}
-            onClick={() => {
-              setFiltro(r.id);
-              setSoloEspecialista(r.titulo === 'Para especialista');
-            }}
-            aria-pressed={r.titulo === 'Para especialista' ? soloEspecialista : filtro === r.id && !soloEspecialista}
-            className={`cursor-pointer rounded-xl border bg-white p-4 text-left transition hover:border-brand-300 ${(r.titulo === 'Para especialista' ? soloEspecialista : filtro === r.id && !soloEspecialista) ? 'border-brand-500 ring-2 ring-brand-500/15' : 'border-slate-200'}`}
-          >
-            <p className="text-xs font-medium text-slate-500">{r.titulo}</p>
-            <p className="mt-1 text-2xl font-semibold text-slate-800">{cargando ? '·' : r.valor}</p>
-            <p className={`mt-0.5 text-xs ${r.alerta ? 'text-rose-600' : 'text-slate-400'}`}>{r.nota}</p>
-          </button>
-        ))}
-      </div>
-
-      {/* Filtros */}
-      <div className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-white p-2 md:flex-row md:items-center">
-        <div className="flex overflow-x-auto rounded-lg bg-slate-100 p-1">
-          {FILTROS.map((f) => (
-            <button
-              key={f.id}
-              onClick={() => {
-                setFiltro(f.id);
-                setSoloEspecialista(false);
-              }}
-              className={`cursor-pointer whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium transition ${filtro === f.id ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
-            >
-              {f.texto} <span className="text-slate-400">{conteo[f.id]}</span>
-            </button>
-          ))}
-        </div>
-        <div className="relative flex-1">
-          <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-          <input
-            type="search"
-            value={busqueda}
-            onChange={(e) => setBusqueda(e.target.value)}
-            placeholder="Buscar por cliente, empresa, correo o número"
-            aria-label="Buscar consultas"
-            className="w-full rounded-lg border border-slate-200 py-2 pl-9 pr-3 text-sm outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15"
-          />
-        </div>
-        <div className="md:w-56">
-          <span id="filtro-tipo" className="sr-only">Filtrar por tipo</span>
-          <ListaDesplegable
-            labelledBy="filtro-tipo"
-            opciones={[{ valor: '', texto: 'Todos los tipos' }, ...Object.entries(TIPOS).map(([k, v]) => ({ valor: k, texto: v }))]}
-            value={tipoFiltro}
-            onChange={setTipoFiltro}
-            className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:border-brand-500"
-          />
-        </div>
-      </div>
-
-      {/* Lista */}
-      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-        {filtro === 'por_revisar' && !cargando && visibles.length > 0 && (
-          <p className="border-b border-slate-100 bg-slate-50 px-4 py-2 text-xs text-slate-500">Ordenadas de la más antigua a la más reciente.</p>
-        )}
-
-        {cargando ? (
-          <ul aria-label="Cargando">
-            {[0, 1, 2].map((i) => (
-              <li key={i} className="flex animate-pulse gap-4 border-b border-slate-100 px-4 py-4 last:border-0">
-                <div className="h-4 w-16 rounded bg-slate-100" />
-                <div className="flex-1 space-y-2">
-                  <div className="h-4 w-1/3 rounded bg-slate-100" />
-                  <div className="h-3 w-2/3 rounded bg-slate-100" />
-                </div>
-              </li>
-            ))}
-          </ul>
-        ) : errorLista ? (
-          <div className="flex flex-col items-center gap-3 px-4 py-12 text-center">
-            <AlertTriangle className="text-rose-500" />
-            <p className="text-sm text-slate-600">{errorLista}</p>
-            <Boton onClick={cargarLista}><RefreshCw size={15} /> Reintentar</Boton>
+      {enAclaraciones ? (
+        <ListaAclaraciones pendientes={pendientes} error={errorPendientes} onAbrir={(a) => { setAviso(null); onLugar({ seccion: 'aclaraciones', aclaracion: { id: a.id, consulta_id: a.consulta_id } }); }} onReintentar={() => void actualizarPendientes()} />
+      ) : (
+        <>
+          {/* Filtros */}
+          <div className="flex flex-col gap-2 rounded-xl border border-slate-200 bg-white p-2 md:flex-row md:flex-wrap md:items-center">
+            <div className="flex max-w-full overflow-x-auto rounded-lg bg-slate-100 p-1">
+              {FILTROS.map((f) => (
+                <button
+                  key={f.id}
+                  onClick={() => {
+                    setFiltro(f.id);
+                    setSoloEspecialista(false);
+                  }}
+                  className={`cursor-pointer whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium transition ${filtro === f.id && !soloEspecialista ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
+                >
+                  {f.texto} {conteo[f.id] > 0 && <span className="text-slate-400">{conteo[f.id]}</span>}
+                </button>
+              ))}
+              {especialista > 0 && (
+                <button
+                  onClick={() => {
+                    setFiltro('todas');
+                    setSoloEspecialista(true);
+                  }}
+                  className={`cursor-pointer whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium transition ${soloEspecialista ? 'bg-white text-slate-800 shadow-sm' : 'text-slate-500 hover:text-slate-800'}`}
+                >
+                  Para especialista <span className="text-slate-400">{especialista}</span>
+                </button>
+              )}
+            </div>
+            <div className="flex flex-col gap-2 md:flex-1 md:basis-96 md:flex-row">
+              <div className="relative flex-1">
+                <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                <input
+                  type="search"
+                  value={busqueda}
+                  onChange={(e) => setBusqueda(e.target.value)}
+                  placeholder="Buscar por cliente, empresa, correo o número"
+                  aria-label="Buscar consultas"
+                  className="w-full rounded-lg border border-slate-200 py-2 pl-9 pr-3 text-sm outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15"
+                />
+              </div>
+              <div className="md:w-48">
+                <span id="filtro-tipo" className="sr-only">Filtrar por tipo</span>
+                <ListaDesplegable
+                  labelledBy="filtro-tipo"
+                  opciones={[{ valor: '', texto: 'Todos los tipos' }, ...Object.entries(TIPOS).map(([k, v]) => ({ valor: k, texto: v }))]}
+                  value={tipoFiltro}
+                  onChange={setTipoFiltro}
+                  className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 outline-none focus:border-brand-500"
+                />
+              </div>
+            </div>
           </div>
-        ) : visibles.length === 0 ? (
-          <div className="flex flex-col items-center gap-2 px-4 py-14 text-center">
-            <Inbox className="text-slate-300" size={32} />
-            <p className="text-sm font-medium text-slate-600">
-              {busqueda || tipoFiltro || soloEspecialista ? 'Ninguna consulta coincide con la búsqueda.' : filtro === 'por_revisar' ? 'No hay consultas por revisar. ¡Todo al día!' : 'No hay consultas en esta lista.'}
-            </p>
-            {(busqueda || tipoFiltro || soloEspecialista) && (
-              <button onClick={() => { setBusqueda(''); setTipoFiltro(''); setSoloEspecialista(false); }} className="cursor-pointer text-sm text-brand-600 hover:underline">
-                Quitar filtros
-              </button>
+
+          {/* Lista */}
+          <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+            {filtro === 'por_revisar' && !cargando && visibles.length > 0 && (
+              <p className="border-b border-slate-100 bg-slate-50 px-4 py-2 text-xs text-slate-500">Ordenadas de la más antigua a la más reciente.
+                {atrasadas > 0 && <span className="font-medium text-rose-600"> {atrasadas === 1 ? '1 lleva' : `${atrasadas} llevan`} más de 2 días en espera.</span>}
+              </p>
             )}
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[880px] text-left">
-              <thead className="border-b border-slate-100 bg-slate-50/60 text-xs text-slate-500">
-                <tr>
-                  <th scope="col" className="whitespace-nowrap px-5 py-3 font-medium">N.º</th>
-                  <th scope="col" className="whitespace-nowrap px-5 py-3 font-medium">Cliente</th>
-                  <th scope="col" className="whitespace-nowrap px-5 py-3 font-medium">Consulta</th>
-                  <th scope="col" className="whitespace-nowrap px-5 py-3 font-medium">Recibida</th>
-                  <th scope="col" className="whitespace-nowrap px-5 py-3 font-medium">Estado</th>
-                  <th scope="col" className="px-5 py-3"><span className="sr-only">Acciones</span></th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100 text-sm">
-                {visibles.map((c) => {
-                  const extracto = c.asunto || c.consulta || '';
-                  const notas = [
-                    c.tipo ? TIPOS[c.tipo] ?? c.tipo : null,
-                    (c.aclaraciones_por_revisar ?? 0) > 0
-                      ? `${c.aclaraciones_por_revisar} ${c.aclaraciones_por_revisar === 1 ? 'aclaración' : 'aclaraciones'} por responder`
-                      : null,
-                    c.consulta_origen_id ? `Reestructura la CTC-${c.consulta_origen_id}` : null,
-                  ].filter(Boolean);
-                  const paraEspecialista = c.requiere_especialista && !CERRADAS.includes(c.estado);
-                  return (
-                    <tr key={c.id} className="group align-top transition-colors hover:bg-slate-50/70">
-                      <td className="whitespace-nowrap px-5 py-4 font-semibold tabular-nums text-slate-700">CTC-{c.id}</td>
-                      <td className="px-5 py-4">
-                        <p className="max-w-52 truncate font-medium text-slate-900">{c.consultante?.nombres}</p>
-                        <p className="max-w-52 truncate text-xs text-slate-500">{c.consultante?.empresa}</p>
-                      </td>
-                      <td className="px-5 py-4">
-                        <button
-                          type="button"
-                          onClick={() => abrir(c.id)}
-                          disabled={abriendo !== null}
-                          className="block max-w-xl cursor-pointer text-left text-slate-800 group-hover:text-brand-700"
-                        >
-                          <span className="line-clamp-2">{extracto || '—'}</span>
-                        </button>
-                        {(notas.length > 0 || paraEspecialista) && (
-                          <p className="mt-1 text-xs text-slate-500">
-                            {notas.join(' · ')}
-                            {paraEspecialista && <span className="text-rose-600">{notas.length ? ' · ' : ''}Sugerida para especialista</span>}
-                          </p>
-                        )}
-                      </td>
-                      <td className="whitespace-nowrap px-5 py-4">
-                        {c.estado === 'enviada' ? (
-                          <span className="block" title={`Recibida el ${fecha(c.created_at)}. Enviada el ${fecha(c.respondida_at)}`}>
-                            <span className="block text-[13px] tabular-nums text-slate-700">{fechaCorta(c.created_at)}</span>
-                            <span className="block text-xs text-slate-500">Enviada {hace(c.respondida_at)}</span>
-                          </span>
-                        ) : c.estado === 'esperando_info' || c.estado === 'reestructurada' ? (
-                          <span className="block" title={`Recibida el ${fecha(c.created_at)}`}>
-                            <span className="block text-[13px] tabular-nums text-slate-700">{fechaCorta(c.created_at)}</span>
-                            <span className="block text-xs text-slate-500">{hace(c.created_at)}</span>
-                          </span>
-                        ) : (
-                          <Espera desde={c.created_at} />
-                        )}
-                      </td>
-                      <td className="whitespace-nowrap px-5 py-4"><Insignia c={c} /></td>
-                      <td className="px-5 py-3">
-                        <div className="flex items-center justify-end gap-2">
-                          <button
-                            type="button"
-                            onClick={() => abrir(c.id)}
-                            disabled={abriendo !== null}
-                            className="inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:border-brand-600 hover:text-brand-700 disabled:cursor-not-allowed disabled:opacity-60"
-                          >
-                            {abriendo === c.id ? <Loader2 size={14} className="animate-spin" /> : <Eye size={14} />}
-                            {coincide(c, 'por_revisar') ? 'Revisar' : 'Ver'}
-                          </button>
-                          {esAdmin && (
+
+            {cargando ? (
+              <ul aria-label="Cargando">
+                {[0, 1, 2].map((i) => (
+                  <li key={i} className="flex animate-pulse gap-4 border-b border-slate-100 px-4 py-4 last:border-0">
+                    <div className="h-4 w-16 rounded bg-slate-100" />
+                    <div className="flex-1 space-y-2">
+                      <div className="h-4 w-1/3 rounded bg-slate-100" />
+                      <div className="h-3 w-2/3 rounded bg-slate-100" />
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            ) : errorLista ? (
+              <div className="flex flex-col items-center gap-3 px-4 py-12 text-center">
+                <AlertTriangle className="text-rose-500" />
+                <p className="text-sm text-slate-600">{errorLista}</p>
+                <Boton onClick={cargarLista}><RefreshCw size={15} /> Reintentar</Boton>
+              </div>
+            ) : visibles.length === 0 ? (
+              <div className="flex flex-col items-center gap-2 px-4 py-14 text-center">
+                <Inbox className="text-slate-300" size={32} />
+                <p className="text-sm font-medium text-slate-600">
+                  {busqueda || tipoFiltro || soloEspecialista ? 'Ninguna consulta coincide con la búsqueda.' : filtro === 'por_revisar' ? 'No hay consultas por revisar. ¡Todo al día!' : 'No hay consultas en esta lista.'}
+                </p>
+                {(busqueda || tipoFiltro || soloEspecialista) && (
+                  <button onClick={() => { setBusqueda(''); setTipoFiltro(''); setSoloEspecialista(false); }} className="cursor-pointer text-sm text-brand-600 hover:underline">
+                    Quitar filtros
+                  </button>
+                )}
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full min-w-[880px] text-left">
+                  <thead className="border-b border-slate-100 bg-slate-50/60 text-xs text-slate-500">
+                    <tr>
+                      <th scope="col" className="whitespace-nowrap px-5 py-3 font-medium">N.º</th>
+                      <th scope="col" className="whitespace-nowrap px-5 py-3 font-medium">Cliente</th>
+                      <th scope="col" className="whitespace-nowrap px-5 py-3 font-medium">Consulta</th>
+                      <th scope="col" className="whitespace-nowrap px-5 py-3 font-medium">Recibida</th>
+                      <th scope="col" className="whitespace-nowrap px-5 py-3 font-medium">Estado</th>
+                      <th scope="col" className="px-5 py-3"><span className="sr-only">Acciones</span></th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 text-sm">
+                    {visibles.map((c) => {
+                      const extracto = c.asunto || c.consulta || '';
+                      const notas = [
+                        c.tipo ? TIPOS[c.tipo] ?? c.tipo : null,
+                        (c.aclaraciones_por_revisar ?? 0) > 0
+                          ? `${c.aclaraciones_por_revisar} ${c.aclaraciones_por_revisar === 1 ? 'aclaración' : 'aclaraciones'} por responder`
+                          : null,
+                        c.consulta_origen_id ? `Reestructura la CTC-${c.consulta_origen_id}` : null,
+                      ].filter(Boolean);
+                      const paraEspecialista = c.requiere_especialista && !CERRADAS.includes(c.estado);
+                      return (
+                        <tr key={c.id} className="group align-top transition-colors hover:bg-slate-50/70">
+                          <td className="whitespace-nowrap px-5 py-4 font-semibold tabular-nums text-slate-700">CTC-{c.id}</td>
+                          <td className="px-5 py-4">
+                            <p className="max-w-52 truncate font-medium text-slate-900">{c.consultante?.nombres}</p>
+                            <p className="max-w-52 truncate text-xs text-slate-500">{c.consultante?.empresa}</p>
+                          </td>
+                          <td className="px-5 py-4">
                             <button
                               type="button"
-                              onClick={() => setBorrar({ id: c.id, cliente: c.consultante?.nombres ?? '' })}
-                              title="Borrar consulta"
-                              aria-label={`Borrar la consulta CTC-${c.id}`}
-                              className="grid h-8 w-8 cursor-pointer place-items-center rounded-lg border border-slate-200 text-slate-500 transition hover:border-rose-400 hover:bg-rose-50 hover:text-rose-600"
+                              onClick={() => abrir(c.id)}
+                              disabled={abriendo !== null}
+                              className="block max-w-xl cursor-pointer text-left text-slate-800 group-hover:text-brand-700"
                             >
-                              <Trash2 size={15} />
+                              <span className="line-clamp-2">{extracto || '—'}</span>
                             </button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+                            {(notas.length > 0 || paraEspecialista) && (
+                              <p className="mt-1 text-xs text-slate-500">
+                                {notas.join(' · ')}
+                                {paraEspecialista && <span className="text-rose-600">{notas.length ? ' · ' : ''}Sugerida para especialista</span>}
+                              </p>
+                            )}
+                          </td>
+                          <td className="whitespace-nowrap px-5 py-4">
+                            {c.estado === 'enviada' ? (
+                              <span className="block" title={`Recibida el ${fecha(c.created_at)}. Enviada el ${fecha(c.respondida_at)}`}>
+                                <span className="block text-[13px] tabular-nums text-slate-700">{fechaCorta(c.created_at)}</span>
+                                <span className="block text-xs text-slate-500">Enviada {hace(c.respondida_at)}</span>
+                              </span>
+                            ) : c.estado === 'esperando_info' || c.estado === 'reestructurada' ? (
+                              <span className="block" title={`Recibida el ${fecha(c.created_at)}`}>
+                                <span className="block text-[13px] tabular-nums text-slate-700">{fechaCorta(c.created_at)}</span>
+                                <span className="block text-xs text-slate-500">{hace(c.created_at)}</span>
+                              </span>
+                            ) : (
+                              <Espera desde={c.created_at} />
+                            )}
+                          </td>
+                          <td className="whitespace-nowrap px-5 py-4"><Insignia c={c} /></td>
+                          <td className="px-5 py-3">
+                            <div className="flex items-center justify-end gap-2">
+                              <button
+                                type="button"
+                                onClick={() => abrir(c.id)}
+                                disabled={abriendo !== null}
+                                className="inline-flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:border-brand-600 hover:text-brand-700 disabled:cursor-not-allowed disabled:opacity-60"
+                              >
+                                {abriendo === c.id ? <Loader2 size={14} className="animate-spin" /> : <Eye size={14} />}
+                                {coincide(c, 'por_revisar') ? 'Revisar' : 'Ver'}
+                              </button>
+                              {esAdmin && (
+                                <button
+                                  type="button"
+                                  onClick={() => setBorrar({ id: c.id, cliente: c.consultante?.nombres ?? '' })}
+                                  title="Borrar consulta"
+                                  aria-label={`Borrar la consulta CTC-${c.id}`}
+                                  className="grid h-8 w-8 cursor-pointer place-items-center rounded-lg border border-slate-200 text-slate-500 transition hover:border-rose-400 hover:bg-rose-50 hover:text-rose-600"
+                                >
+                                  <Trash2 size={15} />
+                                </button>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </div>
-        )}
-      </div>
+        </>
+      )}
     </div>
   );
 };

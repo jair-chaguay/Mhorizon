@@ -1,11 +1,12 @@
-import React from 'react';
+import React, { type ReactNode } from 'react';
 
 interface HeaderProps {
   title: string;
   onOpenSidebar: () => void;
+  notificaciones?: ReactNode;
 }
 
-const Header: React.FC<HeaderProps> = ({ title, onOpenSidebar }) => {
+const Header: React.FC<HeaderProps> = ({ title, onOpenSidebar, notificaciones }) => {
   return (
     <header className="h-16 bg-white border-b border-slate-200/80 flex items-center justify-between gap-3 px-4 lg:px-8 shrink-0 z-30 relative">
       <button 
@@ -24,7 +25,8 @@ const Header: React.FC<HeaderProps> = ({ title, onOpenSidebar }) => {
         </span>
       </div>
 
-      <div className="flex items-center gap-5 ml-auto">
+      <div className="flex items-center gap-4 ml-auto">
+        {notificaciones}
         <div className="text-right hidden sm:block leading-tight">
           <p className="text-sm font-semibold text-slate-900">MHORIZON Admin</p>
           <p className="text-xs text-slate-500">Colaborador</p>

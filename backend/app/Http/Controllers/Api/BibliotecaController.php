@@ -19,8 +19,14 @@ use Illuminate\Support\Facades\Auth;
  */
 class BibliotecaController extends Controller
 {
-    public function getArbolBiblioteca($cliente_id) 
+    public function getArbolBiblioteca(Request $request, $cliente_id) 
     {
+        // El personal (1 colaborador, 3 administrador) ve la biblioteca de cualquier cliente; un cliente, solo la suya
+        $yo = $request->user();
+        if (!in_array((int) $yo->rol_id, [1, 3], true) && (int) $yo->cliente_id !== (int) $cliente_id) {
+            return response()->json(['message' => 'No tienes permiso para ver esta biblioteca', 'status' => 403], 403);
+        }
+
         $cliente = Cliente::withTrashed()
             ->with([
                 'carpetasRaiz' => function($query) {

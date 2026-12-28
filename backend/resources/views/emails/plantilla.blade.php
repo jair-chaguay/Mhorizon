@@ -6,6 +6,7 @@
   Uso:
     @extends('emails.plantilla', ['firma' => 'milton'])     firma: 'milton' | 'equipo' (por defecto)
     @section('contenido') ... @endsection
+    @section('anteriores') ... @endsection                   opcional: mensajes anteriores citados, debajo de la firma
 --}}
 <!DOCTYPE html>
 <html lang="es" xmlns="http://www.w3.org/1999/xhtml" xmlns:o="urn:schemas-microsoft-com:office:office">
@@ -25,6 +26,7 @@
 <div style="max-width: 680px; font-family: Arial, sans-serif; font-size: 15px; line-height: 23px; color: #1f2933; text-align: left;">
     @yield('contenido')
     @include('emails.partials.firma', ['firma' => $firma ?? 'equipo'])
+    @yield('anteriores')
 </div>
 </body>
 </html>

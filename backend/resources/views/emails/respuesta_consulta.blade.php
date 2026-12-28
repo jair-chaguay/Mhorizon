@@ -4,8 +4,7 @@
     @include('emails.partials.saludo', ['nombre' => $consultante->nombres])
 
     <p style="margin: 0 0 16px;">
-        En atención a su {{ $descripcion }} del {{ $fecha }} (<span style="white-space: nowrap;">N.º CTC-{{ $consulta->id }}</span>), adjuntamos el informe que contiene el
-        sustento normativo, el análisis y nuestra opinión profesional, elaborado por nuestros especialistas y revisado por un socio de la firma.
+        @include('emails.partials.informe_adjunto')
     </p>
 
     <p style="margin: 0 0 4px;"><strong>¿Necesita alguna aclaración sobre nuestra respuesta?</strong></p>

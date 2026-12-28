@@ -38,6 +38,7 @@ class MembresiaTributariaTest extends TestCase
             'database/migrations/2026_12_18_100000_add_datos_empresa_a_membresias.php',
             'database/migrations/2026_12_19_100000_add_aviso_vence_a_membresias.php',
             'database/migrations/2026_12_21_100000_add_perfil_tributario_a_membresias.php',
+            'database/migrations/2026_12_24_120000_solicitudes_membresia.php',
             'database/migrations/2026_03_20_230947_create_personal_access_tokens_table.php',
         ]]);
 
@@ -312,7 +313,7 @@ class MembresiaTributariaTest extends TestCase
         $m = $m->fresh();
         $this->assertTrue($m->periodo_vence_at->isSameDay(now()->addDays(90)));
         $this->assertTrue($m->gracia_hasta_at->isSameDay(now()->addDays(100)));
-        $this->assertSame('Pago registrado: 90 días y 10 consultas · Transferencia 12/01', $m->eventos()->first()->detalle);
+        $this->assertSame('Pago registrado: 90 días y 10 consultas al mes · Transferencia 12/01', $m->eventos()->first()->detalle);
 
         // Con días pendientes, el equipo puede pedir que cuenten desde hoy en lugar de sumarse
         $this->postJson("/api/membresias/{$m->id}/activar", ['modo' => 'pago', 'dias' => 15, 'desde' => 'hoy'])->assertOk();

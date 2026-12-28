@@ -2,11 +2,10 @@ import { useId } from 'react'
 import { Link } from 'react-router-dom'
 import { ScrollReveal } from '../ScrollReveal'
 import { useFormMembresia } from './useFormMembresia'; 
-import { PLAN_MEMBRESIA } from './ModalMembresia';
 import { ListaDesplegable } from '../ListaDesplegable';
-import { CIUDADES_SOLICITUD, PERFILES_SOLICITUD } from './membresiaApi';
+import { CIUDADES_SOLICITUD, PERFILES_SOLICITUD, PLAN_MEMBRESIA } from './membresiaApi';
 
-export const Invitacion = () => {
+export const Invitacion = ({ onContratar }: { onContratar: () => void }) => {
     const { isLoading, isSuccess, errorMessage, handleSubmit } = useFormMembresia();
     const idForm = useId();
 
@@ -32,11 +31,18 @@ export const Invitacion = () => {
                             <p className="text-gray-400 text-sm font-light">Precio regular: <span className="line-through">USD 150 + IVA</span> · Sin penalidad por cancelar</p>
                         </div>
 
-                        <p className="mt-8">
-                            <Link to="/consulta-tributaria" className="inline-flex items-center gap-2 text-orange-400 font-bold underline underline-offset-4 hover:text-orange-300 font-jakarta">
+                        <div className="mt-8 flex flex-col sm:flex-row items-center justify-center xl:justify-start gap-x-8 gap-y-5 font-jakarta">
+                            <button
+                                type="button"
+                                onClick={onContratar}
+                                className="cursor-pointer w-full sm:w-auto bg-white text-[#151E28] font-bold tracking-wider uppercase text-sm px-7 py-4 rounded-sm hover:bg-orange-500 hover:text-white transition-colors duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                            >
+                                Contratar la membresía
+                            </button>
+                            <Link to="/consulta-tributaria" className="inline-flex items-center gap-2 text-orange-400 font-bold underline underline-offset-4 hover:text-orange-300">
                                 Probar 30 días sin costo <span aria-hidden="true">→</span>
                             </Link>
-                        </p>
+                        </div>
                     </div>
 
                     <div className="w-full xl:w-1/2 relative z-10">

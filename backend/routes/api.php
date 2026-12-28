@@ -35,6 +35,7 @@ use App\Http\Controllers\Api\PagoMembresiaController;
 use App\Http\Controllers\Api\MembresiaRegistroController;
 use App\Http\Controllers\Api\MembresiaAdminController;
 use App\Http\Controllers\Api\MiembroMembresiaController;
+use App\Http\Controllers\Api\SolicitudMembresiaController;
 use App\Http\Controllers\Api\SesionController;
 
 
@@ -92,6 +93,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/cliente', [ClienteController::class, 'index']);
         Route::delete('/cliente/{id}', [ClienteController::class, 'destroy']);
          Route::get('/consultas-tributarias', [ConsultaTributariaAdminController::class, 'index']);
+        Route::get('/consultas-tributarias/aclaraciones-pendientes', [ConsultaTributariaAdminController::class, 'aclaracionesPendientes']);
         Route::get('/consultas-tributarias/{id}', [ConsultaTributariaAdminController::class, 'show']);
         Route::put('/consultas-tributarias/{id}', [ConsultaTributariaAdminController::class, 'guardar']);
         Route::get('/consultas-tributarias/{id}/archivo/{indice}', [ConsultaTributariaAdminController::class, 'archivo']);
@@ -105,6 +107,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::put('/consultas-tributarias/{id}/aclaraciones/{aclaracion}', [ConsultaTributariaAdminController::class, 'guardarAclaracion']);
         Route::post('/consultas-tributarias/{id}/aclaraciones/{aclaracion}/enviar', [ConsultaTributariaAdminController::class, 'enviarAclaracion']);
         Route::get('/usuario', [UsuarioController::class, 'index']);
+        // Borrar un archivo de la biblioteca de un cliente
+        Route::delete('/deleteDocumento/{id}', [BibliotecaController::class, 'deleteDocumento']);
         Route::get('/mis-consultorias', [MisConsultoriasController::class, 'index']);
         Route::post('/mis-consultorias', [MisConsultoriasController::class, 'store']);
         Route::get('/mis-consultorias/{id}/documento', [MisConsultoriasController::class, 'documento']);
@@ -112,6 +116,10 @@ Route::middleware('auth:sanctum')->group(function () {
         // Membresías tributarias: clientes registrados, su prueba de 30 días, activar y desactivar
         Route::get('/membresias', [MembresiaAdminController::class, 'index']);
         Route::post('/membresias', [MembresiaAdminController::class, 'crear']);
+        // Compra directa: solicitudes que esperan que el equipo las acepte
+        Route::get('/membresias/solicitudes', [SolicitudMembresiaController::class, 'index']);
+        Route::post('/membresias/solicitudes/{id}/aceptar', [SolicitudMembresiaController::class, 'aceptar']);
+        Route::post('/membresias/solicitudes/{id}/rechazar', [SolicitudMembresiaController::class, 'rechazar']);
         Route::get('/membresias/usuarios', [MembresiaAdminController::class, 'usuarios']);
         Route::get('/membresias/{id}', [MembresiaAdminController::class, 'show']);
         Route::post('/membresias/{id}/activar', [MembresiaAdminController::class, 'activar']);
@@ -153,6 +161,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Personal, o el propio cliente / usuario: el controlador revisa a quién pertenece
     Route::get('/cliente/{id}', [ClienteController::class, 'show']);
+    Route::get('/biblioteca/arbol/{cliente_id}', [BibliotecaController::class, 'getArbolBiblioteca']);
     Route::get('/usuario/{id}', [UsuarioController::class, 'show']);
     Route::put('/usuario/{id}', [UsuarioController::class, 'update']);
 });
@@ -258,6 +267,7 @@ Route::post('/membresia/solicitar', [MembresiaController::class, 'solicitar']);
 
 // Membresía tributaria: registro con 30 días de prueba, "Ingresar mi RUC" y consulta de un miembro (cada límite con su prefijo)
 Route::post('/membresia/registro', [MembresiaRegistroController::class, 'registrar'])->middleware('throttle:10,1,membresia-registro');
+Route::post('/membresia/contratar', [SolicitudMembresiaController::class, 'contratar'])->middleware('throttle:10,1,membresia-contratar');
 Route::post('/membresia/ruc', [MembresiaRegistroController::class, 'verificar'])->middleware('throttle:20,1,membresia-ruc');
 Route::post('/membresia/consulta', [MembresiaRegistroController::class, 'consultar'])->middleware('throttle:10,1,membresia-consulta');
 Route::post('/membresia/datos', [MembresiaRegistroController::class, 'actualizarDatos'])->middleware('throttle:10,1,membresia-datos');
@@ -269,11 +279,6 @@ Route::middleware('throttle:10,1')->group(function () {
     Route::post('/membresia/pago/confirmar', [PagoMembresiaController::class, 'confirmar']);
 });
 Route::post('/contacto', [ContactoController::class, 'store']);
-
-
-Route::get('/biblioteca/arbol/{cliente_id}', [BibliotecaController::class, 'getArbolBiblioteca']);
-
-Route::delete('/deleteDocumento/{id}', [BibliotecaController::class, 'deleteDocumento']);
 
 
 

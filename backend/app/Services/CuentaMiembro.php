@@ -23,9 +23,11 @@ class CuentaMiembro
      * El correo de contacto de un cliente (rol 2) no cuenta: quien se registra con él recibe su propia cuenta, aparte.
      * Para dar la membresía a un cliente, el equipo lo elige en la intranet o usa "Convertir en cliente".
      *
+     * $hash: la contraseña ya cifrada, cuando la persona la eligió antes de que el equipo aceptara su solicitud.
+     *
      * @return array{0: string, 1: ?Usuario}
      */
-    public static function asegurar(string $nombre, string $correo, ?string $cargo, ?string $password = null): array
+    public static function asegurar(string $nombre, string $correo, ?string $cargo, ?string $password = null, ?string $hash = null): array
     {
         $correo = mb_strtolower(trim($correo));
         $existente = Usuario::withTrashed()->conCorreoDeAcceso($correo)->first();
@@ -50,7 +52,7 @@ class CuentaMiembro
                 'apellido'      => $partes[1] ?? '',
                 'correo'        => $correo,
                 // Sin contraseña elegida (la crea el equipo), el cliente crea la suya con "Recuperar credenciales"
-                'password_hash' => Hash::make($password ?? Str::random(40)),
+                'password_hash' => $hash ?? Hash::make($password ?? Str::random(40)),
                 'cargo'         => $cargo,
                 'activo'        => true,
             ]);

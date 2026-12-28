@@ -57,7 +57,7 @@ export const Terminos = () => {
                             <li>Cada empresa puede tener una sola membresía, asociada a su RUC, a un correo y a un número de celular. El usuario declara que los datos que registra son verdaderos y que está autorizado para consultar en nombre de la empresa.</li>
                             <li>El acceso al Portal Cliente es personal. El usuario es responsable de mantener su contraseña en reserva y de las consultas que se envíen con su cuenta.</li>
                             <li>La prueba sin costo dura 30 días e incluye hasta 10 consultas. Al terminar, no se pueden enviar nuevas consultas hasta que se active la membresía; las consultas y los informes anteriores siguen disponibles en el Portal Cliente.</li>
-                            <li>La membresía incluye hasta 10 consultas por período. Las consultas que no se usan en un período no se acumulan para el siguiente. Al terminar cada período hay un plazo de 10 días para el pago de la renovación.</li>
+                            <li>La membresía incluye hasta 10 consultas al mes y se paga por anticipado, por un mes o por varios meses juntos. Las consultas que no se usan en un mes no se acumulan para el siguiente. Al terminar el período pagado hay un plazo de 10 días para el pago de la renovación.</li>
                             <li>Las respuestas se entregan por escrito y se basan en la información y los documentos que el usuario envía. Si la información está incompleta, MHORIZON puede pedir que se complete antes de responder.</li>
                             <li>MHORIZON puede desactivar el acceso de una cuenta que se use de forma contraria a estos términos.</li>
                         </ul>

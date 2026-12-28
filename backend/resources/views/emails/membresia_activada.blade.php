@@ -9,7 +9,7 @@
     </p>
     @include('emails.partials.datos', ['datos' => [
         'Membresía activa hasta' => $m->periodo_vence_at->locale('es')->translatedFormat('j \d\e F \d\e Y'),
-        'Consultas incluidas' => $m->limite_consultas . ' tributarias o contables',
+        'Consultas incluidas' => $m->consultasTexto('tributarias o contables'),
         'Respuesta' => 'Por escrito, con informe en PDF',
         'Aclaraciones' => 'Usted podrá solicitar aclaraciones a la respuesta obtenida',
     ]])
@@ -19,7 +19,7 @@
 
     <p style="margin: 0 0 16px;">
         Ingrese con su usuario y su contraseña de siempre. En su portal encontrará sus consultas, sus informes en PDF y la fecha de vencimiento de su membresía.
-        Las consultas de cada período no se acumulan.
+        Las consultas de cada mes no se acumulan.
     </p>
     <p style="margin: 0;">
         {{ $renovacion ? 'Agradecemos que continúe confiando en MHORIZON.' : 'Agradecemos la confianza depositada en MHORIZON.' }}

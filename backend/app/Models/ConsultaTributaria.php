@@ -122,6 +122,25 @@ class ConsultaTributaria extends Model
         return rtrim(Str::limit(Str::squish($texto), 120, '…', preserveWords: true), ' .');
     }
 
+    // "consulta tributaria", "consulta contable"… o solo "consulta" si es de otro tema
+    public function descripcion(): string
+    {
+        return $this->tipo === 'otros' ? 'consulta' : 'consulta ' . $this->tipoTexto();
+    }
+
+    // Asunto del correo con el que se envía la respuesta. Las aclaraciones lo repiten con "Re:" para quedar en el mismo correo
+    public function asuntoRespuesta(): string
+    {
+        return 'Respuesta a su ' . $this->descripcion() . ' N.º CTC-' . $this->id;
+    }
+
+    // Identificador (Message-ID) del correo de la respuesta: las aclaraciones lo citan y el programa de correo las muestra ahí mismo.
+    // Se calcula siempre igual a partir de la consulta, sin guardarlo; el token no se puede obtener a partir de él.
+    public function idCorreo(): string
+    {
+        return "ctc-{$this->id}." . substr(hash('sha256', "respuesta-{$this->token}"), 0, 20) . '@mhorizon.com.ec';
+    }
+
     public function urlSeguimiento(): string
     {
         return self::URL_SITIO . '/consulta-tributaria/seguimiento/' . $this->token;

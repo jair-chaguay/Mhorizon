@@ -9,6 +9,7 @@ use Illuminate\Mail\Mailables\Address;
 use Illuminate\Mail\Mailables\Attachment;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
+use Illuminate\Mail\Mailables\Headers;
 use Illuminate\Queue\SerializesModels;
 
 class RespuestaConsultaMail extends Mailable
@@ -24,8 +25,14 @@ class RespuestaConsultaMail extends Mailable
         return new Envelope(
             from: $this->remitente(),
             replyTo: [new Address('consultores@mhorizon.com.ec', 'MHORIZON')],
-            subject: 'Respuesta a su ' . $this->descripcion() . ' N.º CTC-' . $this->consulta->id,
+            subject: $this->consulta->asuntoRespuesta(),
         );
+    }
+
+    // Identificador fijo: las aclaraciones de esta consulta se envían como respuesta a este mismo correo
+    public function headers(): Headers
+    {
+        return new Headers(messageId: $this->consulta->idCorreo());
     }
 
     public function content(): Content
@@ -35,17 +42,11 @@ class RespuestaConsultaMail extends Mailable
             text: 'emails.respuesta_consulta_texto',
             with: [
                 'consultante' => $this->consulta->consultante,
-                'descripcion' => $this->descripcion(),
+                'descripcion' => $this->consulta->descripcion(),
                 'fecha' => $this->consulta->created_at->locale('es')->translatedFormat('j \d\e F \d\e Y'),
                 'url'       => $this->consulta->urlSeguimiento(),
             ],
         );
-    }
-
-    // "consulta tributaria", "consulta contable"… o solo "consulta" si es de otro tema
-    private function descripcion(): string
-    {
-        return $this->consulta->tipo === 'otros' ? 'consulta' : 'consulta ' . $this->consulta->tipoTexto();
     }
 
     public function attachments(): array

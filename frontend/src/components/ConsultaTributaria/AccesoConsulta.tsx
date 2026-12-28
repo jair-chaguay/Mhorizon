@@ -30,6 +30,7 @@ export const Consultoria = () => {
   const [vista, setVista] = useState<Vista>(() => (hayToken() ? { tipo: "chat", desdeAcceso: false, clave: 0 } : { tipo: "acceso" }));
   const [modo, setModo] = useState<"elegir" | "ingresar">("elegir");
   const [registroAbierto, setRegistroAbierto] = useState(false);
+  const [compraAbierta, setCompraAbierta] = useState(false);
   const raiz = useRef<HTMLDivElement>(null);
 
   const abrirChat = (registro?: RegistroOk) => {
@@ -71,6 +72,7 @@ export const Consultoria = () => {
             modo={modo}
             onModo={setModo}
             onCrear={() => setRegistroAbierto(true)}
+            onContratar={() => setCompraAbierta(true)}
             onIngreso={() => abrirChat()}
           />
           <ComoFunciona enFila />
@@ -92,6 +94,7 @@ export const Consultoria = () => {
           setModo("ingresar");
         }}
       />
+      <ModalRegistro compra isOpen={compraAbierta} onClose={() => setCompraAbierta(false)} onYaTengoCuenta={() => setModo("ingresar")} />
     </div>
   );
 };
@@ -137,11 +140,13 @@ const AccesoConsulta = ({
   modo,
   onModo,
   onCrear,
+  onContratar,
   onIngreso,
 }: {
   modo: "elegir" | "ingresar";
   onModo: (m: "elegir" | "ingresar") => void;
   onCrear: () => void;
+  onContratar: () => void;
   onIngreso: () => void;
 }) => (
   <section
@@ -171,6 +176,18 @@ const AccesoConsulta = ({
           texto="Si ya tiene un usuario registrado y no es su primera vez. Entre con su correo y su contraseña."
           onClick={() => onModo("ingresar")}
         />
+        <div className="flex flex-col gap-3 border-t border-slate-200 pt-4 sm:flex-row sm:items-center sm:justify-between sm:gap-6 sm:pt-5 md:col-span-2">
+          <p className="text-[0.95rem] leading-relaxed text-slate-600">
+            <span className="font-semibold text-navy-900">¿Prefiere contratar sin hacer la prueba?</span> Elija los meses y vea el total a pagar.
+          </p>
+          <button
+            type="button"
+            onClick={onContratar}
+            className="shrink-0 cursor-pointer rounded-xl bg-navy-900 px-5 py-3 text-sm font-semibold text-white transition hover:bg-navy-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
+          >
+            Contratar la membresía
+          </button>
+        </div>
       </div>
     ) : (
       <div className="px-5 py-8 sm:px-10">

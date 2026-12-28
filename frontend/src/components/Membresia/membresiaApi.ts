@@ -2,6 +2,7 @@
 // Los límites coinciden con MembresiaRegistroController.php y Membresia.php.
 import api from '../../api/axios';
 import { validarEstructuraRUC } from '../../validarRuc';
+import type { Precio } from './plazo';
 
 export const LIMITE_CONSULTAS = 10;
 export const DIAS_PRUEBA = 30;
@@ -15,6 +16,8 @@ export interface EstadoRuc {
     restantes: number;
     limite: number;
     vence: string | null;
+    // Con varios meses pagados, cuándo vuelve a tener sus consultas del mes
+    se_renuevan?: string | null;
     acceso_hasta: string | null;
     es_prueba?: boolean;
     empresa?: string;
@@ -47,7 +50,10 @@ export interface DatosPerfil {
 // El pago es manual por ahora: el cliente solicita, un asesor le envía la factura y, con el pago confirmado,
 // el equipo activa el período (o agrega las consultas) desde la intranet.
 export type TipoSolicitud = 'activacion' | 'renovacion' | 'consultas';
-export interface Solicitud { tipo: TipoSolicitud; fecha: string | null }
+export interface Solicitud { tipo: TipoSolicitud; fecha: string | null; meses?: number | null }
+
+// Compra directa: queda pendiente hasta que el equipo la acepta en la intranet
+export interface SolicitudCompra { correo: string; precio: Precio }
 
 export interface RegistroOk extends EstadoRuc {
     success: true;
@@ -79,10 +85,12 @@ export const PERFILES = [
     { valor: 'Otro', texto: 'Otro' },
 ];
 
-// Precio de la oferta vigente (el mismo de la página de membresía y del flyer)
-export const PRECIO_MENSUAL = 'USD 110 + IVA';
+// Se envía oculta en el formulario "Hablemos" para que el correo indique de qué oferta viene la solicitud
+export const PLAN_MEMBRESIA = 'Membresía MHORIZON · Precio de lanzamiento USD 110 + IVA';
 
-// Opciones del formulario "Solicitar membresía" / "Hablemos" (mismos valores que ya recibe /membresia/solicitar)
+export const enlaceAsesor = (mensaje: string) => `https://wa.me/593983643310?text=${encodeURIComponent(mensaje)}`;
+
+// Opciones del formulario "Hablemos" (mismos valores que ya recibe /membresia/solicitar)
 export const CIUDADES_SOLICITUD = [
     { valor: 'Guayaquil', texto: 'Guayaquil' }, { valor: 'Quito', texto: 'Quito' }, { valor: 'Cuenca', texto: 'Cuenca' },
     { valor: 'Manta', texto: 'Manta / Portoviejo' }, { valor: 'Machala', texto: 'Machala' }, { valor: 'Ambato', texto: 'Ambato' },
@@ -154,11 +162,16 @@ export const registrarMembresia = async (d: DatosRegistro): Promise<RegistroOk> 
     return data as RegistroOk;
 };
 
-// Con sesión (Portal Cliente) o, desde el chat, con el RUC
-export const solicitarMembresia = async (tipo: TipoSolicitud, ruc?: string): Promise<{ solicitud: Solicitud; correo: string }> => {
+export const contratarMembresia = async (d: DatosRegistro, meses: number): Promise<SolicitudCompra> => {
+    const { data } = await api.post('/membresia/contratar', { ...d, ruc: soloDigitos(d.ruc), correo: d.correo.trim().toLowerCase(), meses });
+    return data as SolicitudCompra;
+};
+
+// Con sesión (Portal Cliente, donde elige los meses) o, desde el chat, con el RUC
+export const solicitarMembresia = async (tipo: TipoSolicitud, ruc?: string, meses?: number): Promise<{ solicitud: Solicitud; correo: string }> => {
     const { data } = ruc
         ? await api.post('/membresia/solicitud', { ruc: soloDigitos(ruc), tipo })
-        : await api.post('/mi-membresia/solicitud', { tipo });
+        : await api.post('/mi-membresia/solicitud', { tipo, meses });
     return data;
 };
 

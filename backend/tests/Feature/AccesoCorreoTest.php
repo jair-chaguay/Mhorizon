@@ -37,6 +37,7 @@ class AccesoCorreoTest extends TestCase
             'database/migrations/2026_12_18_100000_add_datos_empresa_a_membresias.php',
             'database/migrations/2026_12_19_100000_add_aviso_vence_a_membresias.php',
             'database/migrations/2026_12_21_100000_add_perfil_tributario_a_membresias.php',
+            'database/migrations/2026_12_24_120000_solicitudes_membresia.php',
             'database/migrations/2026_03_20_230947_create_personal_access_tokens_table.php',
         ]]);
 

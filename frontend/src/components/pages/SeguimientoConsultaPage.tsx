@@ -106,7 +106,7 @@ function FormAclaracion({ token, onListo }: { token: string; onListo: (d: Seguim
 
       {enviada && (
         <p className="mt-4 flex items-center gap-2 rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-800" role="status">
-          <CheckCircle2 size={18} /> Recibimos su pregunta. Le responderemos a su correo.
+          <CheckCircle2 size={18} className="shrink-0" /> Recibimos su pregunta. Le responderemos en el mismo correo donde recibió la respuesta de su consulta.
         </p>
       )}
 

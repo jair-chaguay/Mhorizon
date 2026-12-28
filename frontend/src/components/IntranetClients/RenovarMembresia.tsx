@@ -2,10 +2,11 @@ import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import axios from 'axios';
 import { CircleCheck, FileText, LoaderCircle, X } from 'lucide-react';
-import { PRECIO_MENSUAL, fechaLarga, formatearRuc, solicitarMembresia, type Solicitud } from '../Membresia/membresiaApi';
+import { ElegirPlazo } from '../Membresia/ElegirPlazo';
+import { fechaLarga, formatearRuc, solicitarMembresia, type Solicitud } from '../Membresia/membresiaApi';
 
 // Activar (al terminar la prueba) o renovar desde el Portal Cliente. Por ahora el pago es manual: el cliente
-// confirma sus datos y lo solicita; un asesor le envía la factura y, con el pago confirmado, el equipo activa
+// elige los meses, confirma sus datos y lo solicita; un asesor le envía la factura y, con el pago confirmado, el equipo activa
 // el nuevo período desde la intranet. Los datos ya los tenemos, así que no vuelve a escribir nada.
 
 export interface DatosRenovacion {
@@ -22,6 +23,7 @@ export const RenovarMembresia = ({ m, onCerrar, onSolicitada }: { m: DatosRenova
     const [enviando, setEnviando] = useState(false);
     const [error, setError] = useState('');
     const [hecha, setHecha] = useState(false);
+    const [meses, setMeses] = useState(1);
     const activar = m.es_prueba;
     const vigente = m.estado === 'activa';
     const titulo = activar ? 'Activar membresía' : 'Renovar membresía';
@@ -43,7 +45,7 @@ export const RenovarMembresia = ({ m, onCerrar, onSolicitada }: { m: DatosRenova
         setEnviando(true);
         setError('');
         try {
-            const r = await solicitarMembresia(tipo);
+            const r = await solicitarMembresia(tipo, undefined, meses);
             setHecha(true);
             onSolicitada?.(r.solicitud);
         } catch (e) {
@@ -100,7 +102,8 @@ export const RenovarMembresia = ({ m, onCerrar, onSolicitada }: { m: DatosRenova
                         </button>
                     </div>
                 ) : (
-                    <div className="overflow-y-auto px-6 pb-6 pt-6 sm:px-7">
+                    <>
+                    <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-5 pt-6 sm:px-7">
                         <h2 id="renovar-titulo" className="pr-8 text-xl font-bold text-navy-900">{titulo}</h2>
                         <p className="mt-1 text-sm text-slate-500">
                             {activar
@@ -110,15 +113,12 @@ export const RenovarMembresia = ({ m, onCerrar, onSolicitada }: { m: DatosRenova
                                     : 'Retome sus consultas con nuestros especialistas.'}
                         </p>
 
-                        <div className="mt-5 rounded-xl border border-slate-200 p-4">
-                            <div className="flex items-baseline justify-between gap-3">
-                                <p className="font-semibold text-navy-900">Membresía MHORIZON</p>
-                                <p className="whitespace-nowrap font-semibold text-navy-900">{PRECIO_MENSUAL}</p>
-                            </div>
-                            <p className="mt-1 text-sm text-slate-500">30 días con hasta 10 consultas tributarias o contables, respondidas por escrito.</p>
+                        <div className="mt-5">
+                            <ElegirPlazo meses={meses} onMeses={setMeses} disabled={enviando} />
                         </div>
+                        <p className="mt-3 text-sm text-slate-500">Hasta 10 consultas tributarias o contables al mes, respondidas por escrito.</p>
 
-                        <dl className="mt-4 space-y-2 text-sm">
+                        <dl className="mt-5 space-y-2 border-t border-slate-100 pt-5 text-sm">
                             {datos.map(([k, v]) => (
                                 <div key={k} className="flex gap-3">
                                     <dt className="w-24 shrink-0 text-slate-500">{k}</dt>
@@ -126,22 +126,24 @@ export const RenovarMembresia = ({ m, onCerrar, onSolicitada }: { m: DatosRenova
                                 </div>
                             ))}
                         </dl>
-
-                        {error && <p role="alert" className="mt-4 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</p>}
-
+                        <p className="mt-4 text-[0.82rem] leading-relaxed text-slate-500">
+                            Un asesor le enviará la factura y coordinará el pago con usted. Activamos su {activar ? 'membresía' : 'nuevo período'} apenas se confirme.
+                        </p>
+                    </div>
+                    {/* El botón queda siempre a la vista, aunque el contenido no quepa en la pantalla */}
+                    <div className="border-t border-slate-100 px-6 py-4 sm:px-7">
+                        {error && <p role="alert" className="mb-3 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</p>}
                         <button
                             type="button"
                             onClick={solicitar}
                             disabled={enviando}
-                            className="mt-6 flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-3 text-[0.95rem] font-semibold text-white transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60"
+                            className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-brand-600 px-4 py-3 text-[0.95rem] font-semibold text-white transition hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-60"
                         >
                             {enviando ? <LoaderCircle size={18} className="animate-spin" /> : <FileText size={18} />}
                             {enviando ? 'Enviando…' : activar ? 'Solicitar activación' : 'Solicitar renovación'}
                         </button>
-                        <p className="mt-3 text-center text-xs leading-relaxed text-slate-500">
-                            Un asesor le enviará la factura y coordinará el pago con usted. Activamos su {activar ? 'membresía' : 'nuevo período'} apenas se confirme.
-                        </p>
                     </div>
+                    </>
                 )}
             </div>
         </div>,
