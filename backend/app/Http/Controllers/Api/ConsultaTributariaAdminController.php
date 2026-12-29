@@ -177,9 +177,12 @@ class ConsultaTributariaAdminController extends Controller
             $certificados = array_map(fn ($c) => (string) base64_decode($c, true), array_values($data['certificados']));
             $nombre = FirmaPdf::leerCertificado($certificados[0])['nombre'];
 
+            $motivo = "Informe de la consulta CTC-{$consulta->id}";
             $lugar = null;
-            $pdf = $this->generarPdf($consulta, $html, ['nombre' => $nombre, 'fecha' => now()->format('d/m/Y H:i')], $lugar);
-            $firma = FirmaPdf::preparar($pdf, $certificados, $nombre, "Informe de la consulta CTC-{$consulta->id}", $lugar);
+            $pdf = $this->generarPdf($consulta, $html, [
+                'nombre' => $nombre, 'fecha' => now()->format('d/m/Y H:i'), 'qr' => FirmaPdf::qr($nombre, $motivo),
+            ], $lugar);
+            $firma = FirmaPdf::preparar($pdf, $certificados, $nombre, $motivo, $lugar);
         } catch (\RuntimeException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         }

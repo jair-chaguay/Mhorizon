@@ -4,7 +4,8 @@ namespace App\Services;
 
 use Illuminate\Support\Str;
 use RuntimeException;
-
+use BaconQrCode\Common\ErrorCorrectionLevel;
+use BaconQrCode\Encoder\Encoder;
 /**
  * Firma electrónica de un PDF (PAdES básica, RSA con SHA-256), en dos pasos:
  *   1. preparar(): agrega al PDF el campo de firma vacío y calcula qué hay que firmar.
@@ -138,6 +139,30 @@ class FirmaPdf
         }
 
         return substr_replace($pdf, $cms, $a + 1, strlen($cms));
+    }
+
+    public static function qr(string $nombre, string $motivo): string {
+        $datos = "FIRMADO POR: {$nombre}\nRAZON: {$motivo}\nLOCALIZACION: Guayaquil, Ecuador\nFECHA: " . now()->toIso8601String()
+            . "\nVALIDAR CON: https://www.firmadigital.gob.ec";
+        $matriz = Encoder::encode(Str::ascii($datos), ErrorCorrectionLevel::L())->getMatrix();
+        $n = $matriz->getWidth();
+
+        $cuadros = '';
+        for ($y = 0; $y < $n; $y++) {
+            for ($x = 0; $x < $n; $x++){
+                $ini = $x;
+                while ($x < $n && $matriz->get($x, $y) === 1) {
+                    $x++;
+                }
+                if ($x > $ini){
+                    $cuadros .= '<rect x="' . $ini . '" y="' . $y . '" width="' . ($x - $ini) . '" height="1.02" fill="#000"/>';
+                }
+            }
+        }
+
+         return 'data:image/svg+xml;base64,' . base64_encode(
+            "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{$n}\" height=\"{$n}\" viewBox=\"0 0 {$n} {$n}\">{$cuadros}</svg>"
+        );
     }
 
     // ---------------------------------------------------------------- PDF

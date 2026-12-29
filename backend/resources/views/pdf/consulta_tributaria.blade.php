@@ -46,8 +46,11 @@
 
     .cierre { page-break-inside: avoid; }
     .firma { margin-top: 36pt; line-height: 1.15; }
-    .sello { width: 215pt; margin: -14pt 0 8pt; padding: 5pt 8pt; border: 0.75pt solid #ED7D31; font-family: Helvetica, Arial, sans-serif; font-size: 7.5pt; line-height: 1.3; }
-    .sello strong { font-size: 9pt; }
+    .sello { width: 260pt; margin: -20pt 0 8pt; border-collapse: collapse; }
+    .sello td { padding: 0; vertical-align: middle; font-family: Helvetica, Arial, sans-serif; font-size: 7pt; line-height: 1.3; color: #444; }
+    .sello .qr { width: 66pt; }
+    .sello .qr img { width: 60pt; height: 60pt; }
+    .sello .nombre { font-size: 11.5pt; font-weight: bold; line-height: 1.1; color: #000; margin-bottom: 4pt; }
 
 </style>
 </head>
@@ -91,11 +94,21 @@
         <p>Atentamente,</p>
         <div class="firma">
             @if (!empty($firma))
-                <div class="sello" id="sello-firma">
-                Firmado electrónicamente por:<br>
-                <strong>{{ $firma['nombre'] }}</strong><br>
-                Fecha: {{ $firma['fecha'] }}
-                </div>
+                <table class="sello" id="sello-firma">
+                    <tr>
+                        <td class="qr"><img src="{{ $firma['qr'] }}" alt=""></td>
+                        <td>
+                            {{-- Nombres arriba y apellidos abajo --}}
+                            <div class="nombre">
+                                @foreach (collect(explode(' ', mb_convert_case($firma['nombre'], MB_CASE_TITLE, 'UTF-8')))->split(2) as $linea)
+                                    {{ $linea->implode(' ') }}<br>
+                                @endforeach
+                            </div>
+                            Firmado electrónicamente<br>
+                            {{ $firma['fecha'] }}
+                        </td>
+                    </tr>
+                </table>
             @endif
             <strong>Milton Montecé</strong><br>
             SOCIO
