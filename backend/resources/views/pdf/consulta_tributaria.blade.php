@@ -100,7 +100,7 @@
                         <td>
                             {{-- Nombres arriba y apellidos abajo --}}
                             <div class="nombre">
-                                @foreach (collect(explode(' ', mb_convert_case($firma['nombre'], MB_CASE_TITLE, 'UTF-8')))->split(2) as $linea)
+                                @foreach (collect(explode(' ', mb_convert_case($firma['nombre'], MB_CASE_UPPER, 'UTF-8')))->split(2) as $linea)
                                     {{ $linea->implode(' ') }}<br>
                                 @endforeach
                             </div>
@@ -111,7 +111,6 @@
                 </table>
             @endif
             <strong>Milton Montecé</strong><br>
-            SOCIO
         </div>
     </div>
 </body>

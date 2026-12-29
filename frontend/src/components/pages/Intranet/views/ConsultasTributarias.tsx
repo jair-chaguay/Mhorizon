@@ -88,6 +88,7 @@ interface ConsultaDetalle extends ConsultaResumen {
   resumen_ia: string | null;
   documento: string | null;
   firmado_por: string | null;
+  puede_firmar: boolean;
   archivos: { indice: number; nombre: string; tamano: number | null }[];
   enviada_por: { nombre: string; apellido: string } | null;
   informacion_faltante_ia: string | null;
@@ -303,13 +304,15 @@ export interface LugarConsultorias {
 
 interface Props {
   lugar: LugarConsultorias;
+  consultaInicial?: number | null;
+  onConsultaInicial?: () => void;
   onLugar: (l: LugarConsultorias) => void;
   pendientes: AclaracionPendiente[] | null;
   errorPendientes: boolean;
   actualizarPendientes: () => Promise<void>;
 }
 
-const ConsultasTributarias: React.FC<Props> = ({ lugar, onLugar, pendientes, errorPendientes, actualizarPendientes }) => {
+const ConsultasTributarias: React.FC<Props> = ({ lugar, consultaInicial, onConsultaInicial,onLugar, pendientes, errorPendientes, actualizarPendientes }) => {
   // Alto visible de la barra superior fija: la barra del editor se queda justo debajo al bajar
   const [altoBarra, setAltoBarra] = useState(0);
   const observador = useRef<ResizeObserver | null>(null);
@@ -435,6 +438,12 @@ const ConsultasTributarias: React.FC<Props> = ({ lugar, onLugar, pendientes, err
     }
   };
 
+  useEffect(() => {
+    if (!consultaInicial) return;
+    void abrir(consultaInicial);
+    onConsultaInicial?.();
+  }, [consultaInicial, onConsultaInicial]);
+
   // Ir a otra consulta (o a la lista) avisando si hay cambios sin guardar
   const irA = (destino: number | null | RefAclaracion) => {
     if (sinGuardar) return setPregunta({ tipo: 'salir', destino });
@@ -512,10 +521,10 @@ const ConsultasTributarias: React.FC<Props> = ({ lugar, onLugar, pendientes, err
     if (!detalle) return;
     setEnviando(true);
     try {
-      await api.post(`/consultas-tributarias/${detalle.id}/por-firmar`, { respuesta: texto, lista });
+      const { data } = await api.post(`/consultas-tributarias/${detalle.id}/por-firmar`, { respuesta: texto, lista });
       setGuardado(texto);
       setDetalle((d) => d && { ...d, por_firmar_at: lista ? new Date().toISOString() : null });
-      setAviso({ tipo: 'ok', texto: lista ? 'Quedó lista para la firma. Está en «Por firmar».' : 'Volvió a «Por revisar».' });
+      setAviso({ tipo: 'ok', texto: data.message });
     } catch (e) {
       setAviso({ tipo: 'error', texto: mensajeError(e, 'No se pudo cambiar el estado. Intente de nuevo.') });
     } finally {
@@ -884,15 +893,23 @@ const ConsultasTributarias: React.FC<Props> = ({ lugar, onLugar, pendientes, err
                   <Boton onClick={vistaPrevia} disabled={enviando || vacia}>
                     <Eye size={15} /> Vista previa PDF
                   </Boton>
-                  <Boton onClick={() => marcarPorFirmar(!detalle.por_firmar_at)} disabled={enviando || vacia || detalle.estado === 'procesando'}>
+                  <Boton
+                    variante={!detalle.puede_firmar && !detalle.por_firmar_at ? 'principal' : 'secundario'}
+                    onClick={() => marcarPorFirmar(!detalle.por_firmar_at)}
+                    disabled={enviando || vacia || detalle.estado === 'procesando'}
+                    title={detalle.por_firmar_at ? undefined : 'Avisa por correo a Milton Montecé para que la firme'}
+                  >
                     {detalle.por_firmar_at ? <><RotateCcw size={15} /> Volver a revisión</> : <><CheckCircle2 size={15} /> Lista para firmar</>}
                   </Boton>
                   <Boton onClick={() => setPregunta({ tipo: 'enviar' })} disabled={enviando || vacia || detalle.estado === 'procesando'}>
                     <Send size={15} /> Enviar sin firma
                   </Boton>
-                  <Boton variante="principal" onClick={() => setPregunta({ tipo: 'firmar' })} disabled={enviando || vacia || detalle.estado === 'procesando'}>
-                    <PenLine size={15} /> Firmar y enviar
-                  </Boton>
+                  {detalle.puede_firmar && (
+                    <Boton variante="principal" onClick={() => setPregunta({ tipo: 'firmar' })} disabled={enviando || vacia || detalle.estado === 'procesando'}>
+                      <PenLine size={15} /> Firmar y enviar
+                    </Boton>
+                  )}
+                  
                 </div>
               </>
             )}

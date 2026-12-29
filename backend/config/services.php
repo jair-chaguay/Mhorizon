@@ -38,6 +38,7 @@ return [
         // Nombre que debe constar en la firma electrónica de los informes
     'firma' => [
         'titular' => env('FIRMA_TITULAR', 'MILTON MONTECE'),
+        'correo' => env('FIRMA_CORREO', 'mmontece@mhorizon.com.ec'),
     ],
     
     'payphone' => [

@@ -14,6 +14,9 @@ use Illuminate\Support\Str;
 use Dompdf\Options;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use App\Mail\ConsultaPorFirmarMail;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 
 class ConsultaTributariaAdminController extends Controller
 {
@@ -34,7 +37,7 @@ class ConsultaTributariaAdminController extends Controller
         );
     }
 
-    public function show(int $id)
+    public function show(Request $request, int $id)
     {
         $consulta = ConsultaTributaria::with([
             'consultante', 'membresia', 'enviadaPor:id,nombre,apellido', 'solicitadaPor:id,nombre,apellido',
@@ -57,6 +60,7 @@ class ConsultaTributariaAdminController extends Controller
                 'vence' => $m->periodo_vence_at?->toIso8601String(),
             ];
         }
+        $data['puede_firmar'] = $this->puedeFirmar($request);
         unset($data['reestructuracion']);
 
         return response()->json($data);
@@ -145,22 +149,47 @@ class ConsultaTributariaAdminController extends Controller
     public function porFirmar(Request $request, int $id)
     {
         $data = $request->validate(['respuesta' => 'required|string|max:300000', 'lista' => 'required|boolean']);
-        $consulta = ConsultaTributaria::findOrFail($id);
+        $consulta = ConsultaTributaria::with(['consultante', 'membresia'])->findOrFail($id);
         $html = $this->limpiar($data['respuesta']);
 
         if ($error = $this->noSePuedeEnviar($consulta, $html)) {
             return $error;
         }
 
+        $yaEstaba = $consulta->por_firmar_at !== null;
         $consulta->update(['respuesta' => $html, 'por_firmar_at' => $data['lista'] ? now() : null]);
 
-        return response()->json(['success' => true]);
+        if (!$data['lista']) {
+            return response()->json(['success' => true, 'message' => 'Volvió a «Por revisar».']);
+        }
+        if ($yaEstaba || $this->puedeFirmar($request)) { // ya se le avisó, o la marcó él mismo
+            return response()->json(['success' => true, 'message' => 'Quedó lista para la firma. Está en «Por firmar».']);
+        }
+
+        // Si el correo falla, la consulta igual queda en «Por firmar»
+        try {
+            Mail::to(config('services.firma.correo'))
+                ->send(new ConsultaPorFirmarMail($consulta, $request->user(), $this->generarPdf($consulta, $html)));
+        } catch (\Throwable $e) {
+            Log::error('No se pudo avisar que hay una consulta por firmar', ['consulta' => $consulta->id, 'error' => $e->getMessage()]);
+            return response()->json(['success' => true, 'message' => 'Quedó lista para la firma, pero no se pudo enviar el correo a Milton Montecé. Avísele usted.']);
+        }
+
+        return response()->json(['success' => true, 'message' => 'Quedó lista para la firma y se avisó por correo a Milton Montecé.']);
+    }
+
+    private function puedeFirmar(Request $request): bool
+    {
+        return strcasecmp(trim((string) $request->user()->correo), config('services.firma.correo')) === 0;
     }
 
     // Firma electrónica, paso 1: genera el informe con el espacio de la firma y devuelve lo que hay que firmar.
     // El .p12 y su contraseña se quedan en el navegador: aquí solo llegan los certificados, que son públicos.
     public function prepararFirma(Request $request, int $id)
     {
+        if (!$this->puedeFirmar($request)) {
+            return response()->json(['message' => 'Solo Milton Montecé puede firmar los informes.'], 403);
+        }
         $data = $request->validate([
             'respuesta'      => 'required|string|max:300000',
             'certificados'   => 'required|array|min:1|max:6',
@@ -206,6 +235,9 @@ class ConsultaTributariaAdminController extends Controller
     // Firma electrónica, paso 2: coloca la firma en el informe y lo envía al cliente
     public function enviarFirmado(Request $request, int $id)
     {
+        if (!$this->puedeFirmar($request)) {
+            return response()->json(['message' => 'Solo Milton Montecé puede firmar los informes.'], 403);
+        }
         $data = $request->validate(['token' => 'required|string|alpha_num|size:40', 'firma' => 'required|string|max:2000']);
         $consulta = ConsultaTributaria::with('consultante')->findOrFail($id);
         $html = (string) $consulta->respuesta;

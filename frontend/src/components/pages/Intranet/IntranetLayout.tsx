@@ -45,8 +45,9 @@ const IntranetLayout: React.FC = () => {
     const [parametros, setParametros] = useSearchParams();
     const [enlazada] = useState(() => aclaracionDelEnlace(parametros.get('aclaracion')));
     const [solicitudEnlazada] = useState(() => Number(parametros.get('solicitud')) || null);
-    const [activeView, setActiveView] = useState<ViewID>(enlazada ? 'view-consultas' : solicitudEnlazada ? 'view-membresias' : 'view-directorio');
-    const [bibliotecaDirectTo, setBibliotecaDirectTo] = useState<{ clienteId: number; periodoId: number } | null>(null); const [viewTitle, setViewTitle] = useState(enlazada ? 'Consultorías' : solicitudEnlazada ? 'Membresías tributarias' : 'Directorio de Clientes');
+    const [consultaEnlazada, setConsultaEnlazada] = useState(() => Number(parametros.get('firmar')) || null);
+    const [activeView, setActiveView] = useState<ViewID>(enlazada || consultaEnlazada ? 'view-consultas' : solicitudEnlazada ? 'view-membresias' : 'view-directorio');
+    const [bibliotecaDirectTo, setBibliotecaDirectTo] = useState<{ clienteId: number; periodoId: number } | null>(null); const [viewTitle, setViewTitle] = useState(enlazada || consultaEnlazada ? 'Consultorías' : solicitudEnlazada ? 'Membresías tributarias' : 'Directorio de Clientes');
     const [isSidebarOpen, setIsSidebarOpen] = useState(false);
     const [infoAEditar, setInfoAEditar] = useState<any>(null);
 
@@ -92,8 +93,8 @@ const IntranetLayout: React.FC = () => {
 
     // Ya abierta, se quita de la dirección para que al recargar la página no vuelva a abrirse
     useEffect(() => {
-        if (enlazada || solicitudEnlazada) setParametros({}, { replace: true });
-    }, [enlazada, solicitudEnlazada, setParametros]);
+        if (enlazada || solicitudEnlazada || consultaEnlazada) setParametros({}, { replace: true });
+    }, [enlazada, solicitudEnlazada, consultaEnlazada, setParametros]);
 
     const handleConfirmEliminar = async () => {
         try {
@@ -231,6 +232,8 @@ const IntranetLayout: React.FC = () => {
                         {activeView === 'view-consultas' && (
                             <ConsultasTributarias
                                 lugar={lugarConsultorias}
+                                consultaInicial={consultaEnlazada}
+                                onConsultaInicial={() => setConsultaEnlazada(null)}
                                 onLugar={(l) => {
                                     if (l.seccion === 'aclaraciones') cerrarNueva();
                                     setLugarConsultorias(l);
