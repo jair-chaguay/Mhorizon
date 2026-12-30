@@ -8,6 +8,9 @@ use Illuminate\Support\Facades\DB;
 
 class LeadController extends Controller
 {
+    // IMPORTANTE: worker_campanas.py usa leadss.updated_at como fecha del último correo de la secuencia para calcular
+    // cuándo toca la siguiente fase. Cargar un CSV, cambiar etiquetas o editar el contacto NO debe modificarla
+
     // Campos de contacto que se editan desde la ficha del prospecto
     private const CAMPOS_CONTACTO = ['nombre', 'empresa', 'telefono', 'responsable', 'proxima_accion', 'proxima_fecha', 'notas'];
 
@@ -53,7 +56,9 @@ class LeadController extends Controller
             }
         }
 
-        DB::table('leadss')->where('email', $request->email)->update($datos + ['updated_at' => now()]);
+        if (!empty($datos)) {
+            DB::table('leadss')->where('email', $request->email)->update($datos);
+        }
         return response()->json(['message' => 'Datos del prospecto actualizados']);
     }
 
@@ -121,8 +126,7 @@ class LeadController extends Controller
                     $yaEnFases++;
                 }
                 DB::table('leadss')->where('email', $email)->update($contacto + $cambioFase + [
-                    'etiquetas'=>json_encode($etiquetasFinales),
-                    'updated_at'=>now()
+                    'etiquetas'=>json_encode($etiquetasFinales)
                 ]);
             }else{
                 DB::table('leadss')->insert($contacto + [
@@ -173,8 +177,7 @@ class LeadController extends Controller
             $etiquetasFinales = array_values(array_unique(array_merge($etiquetasActuales, $etiquetasNuevas)));
 
             DB::table('leadss')->where('email',$request->email)->update([
-                'etiquetas'=>json_encode($etiquetasFinales),
-                'updated_at'=>now()
+                'etiquetas'=>json_encode($etiquetasFinales)
             ]);
             return response()->json(['message'=>'Etiqueta agregada correctamente']);
         }
@@ -217,8 +220,7 @@ class LeadController extends Controller
                     }));
 
                     DB::table('leadss')->where('id', $lead->id)->update([
-                        'etiquetas' => json_encode($etiquetasFinales),
-                        'updated_at' => now()
+                        'etiquetas' => json_encode($etiquetasFinales)
                     ]);
                     $actualizados++;
                 }
@@ -243,8 +245,7 @@ class LeadController extends Controller
             }));
 
             DB::table('leadss')->where('email', $request->email)->update([
-                'etiquetas'=>json_encode($etiquetasFinales),
-                'updated_at'=>now()
+                'etiquetas'=>json_encode($etiquetasFinales)
             ]);
             return response()->json(['message'=>'Etiqueta eliminada']);
         }
